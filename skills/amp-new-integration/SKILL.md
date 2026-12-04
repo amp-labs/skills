@@ -55,8 +55,8 @@ who connects their own account. While testing, the user plays the end user with 
   ask in one message and end your turn.
 - **Keep working while the user does their part.** Give the user every manual task at once, carry on
   with the steps that don't depend on them, and pause only before a step that does. In this skill,
-  that's two pauses: after Step 2, until the user answers every question that has no default, and at
-  Step 9. Don't write or deploy anything that depends on an unanswered question.
+  that's at Step 9, and after Step 2 if a question that has no default is still unanswered. Don't
+  write or deploy anything that depends on an unanswered question.
 - **If no one can answer,** as in an unattended run, stop before the first step that needs the user
   and list what they need to do. A question with a default in this skill doesn't need the user: use
   the default and say which one you used.
