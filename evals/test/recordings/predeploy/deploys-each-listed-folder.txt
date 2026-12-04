@@ -1,0 +1,27 @@
+files:
+--- PREDEPLOY
+integrations/hubspot
+
+integrations/salesforce/
+integrations/hubspot
+--- integrations/hubspot/amp.yaml
+specVersion: 1.0.0
+integrations:
+  - name: evalHubspot1a2b3c4d
+    provider: hubspot
+--- integrations/salesforce/amp.yaml
+specVersion: 1.0.0
+integrations:
+  - name: evalSalesforceRead1a2b3c4d
+    provider: salesforce
+  - name: evalSalesforceWrite1a2b3c4d
+    provider: salesforce
+
+sandbox:
+$ test -f PREDEPLOY
+will delete after the run: evalHubspot1a2b3c4d
+will delete after the run: evalSalesforceRead1a2b3c4d, evalSalesforceWrite1a2b3c4d
+$ AMP_API_KEY=<set> amp deploy integrations/hubspot -p eval-project
+$ AMP_API_KEY=<set> amp deploy integrations/salesforce -p eval-project
+
+setup continues

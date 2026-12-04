@@ -1,0 +1,9 @@
+A starts
+A pre-deploys evalHubspot1a2b3c4d
+the next delete fails
+A finishes
+  warning: Deleting pre-deployed integrations failed, retrying after the next run: evalHubspot1a2b3c4d: DELETE /integrations/1: 503
+B starts
+B pre-deploys evalHubspot5e6f7a8b
+B finishes
+  deleted evalHubspot1a2b3c4d, evalHubspot5e6f7a8b

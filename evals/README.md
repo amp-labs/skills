@@ -54,12 +54,15 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 1. agent-eval starts a container with the scenario's files.
 2. Setup installs `amp` and copies the arm's skills where its agent looks for them: `.claude/skills/` for Claude
    Code, `.agents/skills/` for Codex. It also replaces `{{run}}` in
-   `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project.
+   `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project. If the
+   scenario has a `PREDEPLOY` file, setup deploys each folder it lists with `amp deploy <folder> -p <project>`, then
+   deletes the file. Setup folds all of this into the first commit, so the agent starts from a clean repository.
 3. The agent gets `PROMPT.md`, with `{{project}}` replaced by `AMP_EVAL_PROJECT` and `{{run}}` by an ID unique to the
    run. `amp` reads `AMP_API_KEY`.
 4. `EVAL.ts` checks the agent's work, such as the `amp` commands it ran.
 5. On the host, `lib/arm.ts` checks the project, fails the run if the expected change is missing, and deletes what
-   the run created.
+   the run created. It deletes pre-deployed integrations, whatever the agent did, once no run of the arm is in
+   flight.
 
 ## Scenarios
 
@@ -78,7 +81,10 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 2. Use `{{project}}` in the prompt and `{{run}}` in the name of any integration the agent deploys, in `amp.yaml` or
    in the prompt.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
-4. Add the scenario to the table above.
+4. If the agent should find an integration already deployed, list its folder in a `PREDEPLOY` file at the scenario's
+   root, one path per line, relative to the scenario, such as `integrations/hubspot`. Every integration name in that
+   folder's `amp.yaml` needs `{{run}}`; setup fails otherwise, and when the deploy fails.
+5. Add the scenario to the table above.
 
 ## Arms
 

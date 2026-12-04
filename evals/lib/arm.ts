@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { EvalFixture, EvalRunData, ExperimentConfig } from "@vercel/agent-eval";
+import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
 import {
   type Agent,
@@ -7,7 +7,9 @@ import {
   modelsByAgent,
   projectSkillsDirByAgent,
 } from "./models.ts";
+import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.ts";
 import {
+  deleteIntegrationsNamed,
   evalProject,
   expectDeployedThenDelete,
   integrationsConfirmedDeployedIn,
@@ -29,9 +31,9 @@ const projectChecksByScenario: Record<
   "write-only": expectRunIntegrationsDeployedThenDelete,
 };
 
-const giveIntegrationsRunUniqueNames = `node -e '
+const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '
 const fs = require("fs"), path = require("path");
-const id = require("crypto").randomBytes(4).toString("hex");
+const id = "${runId}";
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
   const p = path.join(dir, e.name);
   if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") walk(p);
@@ -39,10 +41,16 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 });
 walk(".");'`;
 
-const foldSetupIntoBaselineCommit = "git add -A\ngit commit -q --amend --no-edit";
+const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
+
+async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
+  const result = await sandbox.runCommand("bash", ["-c", ["set -e", ...lines].join("\n")]);
+  if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
+}
 
 export function arm(agent: Agent, skills: string[]): ExperimentConfig {
   const effort = effortFromEnvironment();
+  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   return {
     agent,
     model:
@@ -56,23 +64,31 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     copyFiles: "changed",
     timeout: 600,
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
-    editPrompt: (prompt) =>
-      prompt
+    editPrompt: (prompt) => {
+      predeployed.runStarted();
+      return prompt
         .replaceAll("{{project}}", evalProject ?? "{{project}}")
-        .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex")),
+        .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex"));
+    },
     setup: async (sandbox) => {
       await installAmp(sandbox);
       if (skills.length > 0)
         await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent]));
-      const prepared = await sandbox.runCommand("bash", [
-        "-c",
-        ["set -e", giveIntegrationsRunUniqueNames, foldSetupIntoBaselineCommit].join("\n"),
-      ]);
-      if (prepared.exitCode !== 0)
-        throw new Error(`preparing the workspace failed: ${prepared.stderr}`);
+      const runId = randomBytes(4).toString("hex");
+      await runScript(sandbox, "naming integrations", [giveIntegrationsRunUniqueNames(runId)]);
+      await predeploy(
+        sandbox,
+        { runId, project: evalProject, apiKey: process.env.AMP_API_KEY },
+        predeployed.willDeploy,
+      );
+      await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
     onRunComplete: async ({ fixture, runData }) => {
-      await projectChecksByScenario[fixture.name]?.(fixture, runData);
+      try {
+        await projectChecksByScenario[fixture.name]?.(fixture, runData);
+      } finally {
+        await predeployed.runFinished();
+      }
     },
   };
 }

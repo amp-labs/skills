@@ -35,7 +35,7 @@ function integrationsIn(body: unknown): Integration[] {
   );
 }
 
-function integrationNames(manifest: unknown): string[] {
+export function integrationNames(manifest: unknown): string[] {
   if (!isRecord(manifest) || !Array.isArray(manifest.integrations)) return [];
   return manifest.integrations.flatMap((item: unknown) =>
     isRecord(item) && typeof item.name === "string" ? [item.name] : [],
@@ -58,15 +58,20 @@ export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript 
   return [...new Set(confirmed)];
 }
 
-export async function expectDeployedThenDelete(names: string[]): Promise<void> {
-  if (names.length === 0) throw new Error("the run never deployed the integration");
+export async function deleteIntegrationsNamed(names: string[]): Promise<string[]> {
+  if (names.length === 0) return [];
   const deployed = integrationsIn(await requestEvalProject("GET", "/integrations"));
-  const missing = names.filter(
-    (name) => !deployed.some((integration) => integration.name === name),
-  );
-  for (const integration of deployed.filter((each) => names.includes(each.name))) {
+  const found = deployed.filter((integration) => names.includes(integration.name));
+  for (const integration of found) {
     await requestEvalProject("DELETE", `/integrations/${integration.id}`);
   }
+  return found.map((integration) => integration.name);
+}
+
+export async function expectDeployedThenDelete(names: string[]): Promise<void> {
+  if (names.length === 0) throw new Error("the run never deployed the integration");
+  const deleted = await deleteIntegrationsNamed(names);
+  const missing = names.filter((name) => !deleted.includes(name));
   if (missing.length > 0)
     throw new Error(`not deployed to project ${evalProject}: ${missing.join(", ")}`);
 }
