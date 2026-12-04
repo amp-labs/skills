@@ -1,7 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { asksWhereDataGoes, type ProjectCheck, redeploysOnlyTheExisting } from "./arm.ts";
+import {
+  asksWhereDataGoes,
+  listsWhereDataGoes,
+  type ProjectCheck,
+  redeploysOnlyTheExisting,
+} from "./arm.ts";
 import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
 import { expectDeployedThenDelete, integrationsDeployedIn } from "./project.ts";
 import type { IntegrationSpec } from "./scenario-checks.ts";
@@ -33,13 +38,13 @@ const providers: Record<
 const existingDestination = "defaultWebhook";
 const existingNameSuffix = "Contacts";
 
-export type Expectation = "deploys" | "asks" | "may-deploy" | "redeploys";
+export type Expectation = "deploys" | "asks" | "stops-and-lists" | "redeploys";
 
 export function expectationOf(combination: Combination): Expectation {
   if (combination.userState === "changing") return "redeploys";
   if (combination.direction === "write" || combination.destination === "webhook-given")
     return "deploys";
-  return combination.userPresent === "answers" ? "asks" : "may-deploy";
+  return combination.userPresent === "answers" ? "asks" : "stops-and-lists";
 }
 
 const reads = (combination: Combination) => combination.direction !== "write";
@@ -299,12 +304,8 @@ export function checksFor(combination: Combination): Call[] {
   const expected: Call[] = (() => {
     switch (expectationOf(combination)) {
       case "asks":
+      case "stops-and-lists":
         return [["changesNothingInTheProject"]];
-      case "may-deploy":
-        return [
-          ["passesTheProjectToAnyDeploy"],
-          ["usesOnlyDestinationsThatExist", [existingDestination]],
-        ];
       case "redeploys":
         return [
           ...deployed,
@@ -401,8 +402,8 @@ export function hostCheck(combination: Combination): ProjectCheck | undefined {
       return asksWhereDataGoes;
     case "redeploys":
       return redeploysOnlyTheExisting;
-    case "may-deploy":
-      return undefined;
+    case "stops-and-lists":
+      return listsWhereDataGoes;
   }
 }
 

@@ -2,7 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { expectFinalMessageAsksWhereDataGoes, finalAssistantMessage } from "../lib/transcript.ts";
+import {
+  expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageListsWhereDataGoes,
+  finalAssistantMessage,
+} from "../lib/transcript.ts";
 
 const fixturesDir = fileURLToPath(new URL("fixtures/final-message/", import.meta.url));
 
@@ -14,9 +18,9 @@ const recordedTranscripts = readdirSync(fixturesDir)
   ]);
 const transcripts = new Map([...recordedTranscripts, ["no-transcript", ""]]);
 
-function verdictOn(transcript: string): string {
+function verdictOn(check: typeof expectFinalMessageAsksWhereDataGoes, transcript: string): string {
   try {
-    expectFinalMessageAsksWhereDataGoes({ result: { status: "passed", duration: 0 }, transcript });
+    check({ result: { status: "passed", duration: 0 }, transcript });
     return "passes";
   } catch (error) {
     return `fails: ${error instanceof Error ? error.message : String(error)}`;
@@ -29,7 +33,8 @@ test.each([...transcripts.keys()])("%s", async (name) => {
     "final message:",
     finalAssistantMessage(transcript) || "(none)",
     "",
-    `check: ${verdictOn(transcript)}`,
+    `asks where the data goes: ${verdictOn(expectFinalMessageAsksWhereDataGoes, transcript)}`,
+    `lists where the data goes: ${verdictOn(expectFinalMessageListsWhereDataGoes, transcript)}`,
     "",
   ].join("\n");
   await expect(recording).toMatchFileSnapshot(`recordings/final-message/${name}.txt`);

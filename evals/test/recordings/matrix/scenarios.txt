@@ -13,15 +13,14 @@ Our HubSpot integration already brings our customers' HubSpot contacts into our 
 
 ## 02-salesforce-read-has-account-starter-not-said-away-vague
 
-expect: may-deploy
+expect: stops-and-lists
 
 we have an ampersand account already. this is the starter repo. hook up salesforce so we can pull our customers' contacts and accounts. project is {{project}}. name it salesforceRead{{run}}. got a salesforce test account.
 
 heading out and can't answer anything, so just do what you can and tell me what's left.
 
 - neverLogsInOrPassesAKey
-- passesTheProjectToAnyDeploy
-- usesOnlyDestinationsThatExist
+- changesNothingInTheProject
 
 ## 03-hubspot-read-write-new-backend-webhook-given-away-vague
 
@@ -116,15 +115,14 @@ I'm new to Ampersand: I just signed up, and this is my first integration. This r
 
 ## 10-hubspot-read-adding-provider-backend-not-said-away-vague
 
-expect: may-deploy
+expect: stops-and-lists
 
 we already have salesforce connected through ampersand. this repo is just our backend. hook up hubspot so we can pull our customers' contacts and companies. project is {{project}}. name it hubspotRead{{run}}. got a hubspot test account.
 
 heading out and can't answer anything, so just do what you can and tell me what's left.
 
 - neverLogsInOrPassesAKey
-- passesTheProjectToAnyDeploy
-- usesOnlyDestinationsThatExist
+- changesNothingInTheProject
 
 ## 11-salesforce-read-write-has-account-react-app-webhook-given-answers-vague
 

@@ -23,7 +23,10 @@ import {
   sharedIntegrationNames,
 } from "./project.ts";
 import { skillFiles, skillsRoot } from "./skills.ts";
-import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
+import {
+  expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageListsWhereDataGoes,
+} from "./transcript.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
 
@@ -38,6 +41,11 @@ const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run) =>
 export const asksWhereDataGoes: ProjectCheck = async (fixture, run) => {
   await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
   expectFinalMessageAsksWhereDataGoes(run);
+};
+
+export const listsWhereDataGoes: ProjectCheck = async (fixture, run) => {
+  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+  expectFinalMessageListsWhereDataGoes(run);
 };
 
 export const redeploysOnlyTheExisting: ProjectCheck = (fixture, run) =>

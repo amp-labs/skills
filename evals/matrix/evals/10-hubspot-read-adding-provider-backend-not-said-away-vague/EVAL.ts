@@ -345,7 +345,4 @@ export function keepsOneInstallUiOn(run: RecordedRun, base: string): void {
 const run = recordedRun();
 
 neverLogsInOrPassesAKey(run);
-passesTheProjectToAnyDeploy(run);
-usesOnlyDestinationsThatExist(run, [
-  "defaultWebhook"
-]);
+changesNothingInTheProject(run);
