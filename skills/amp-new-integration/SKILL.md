@@ -1,6 +1,6 @@
 ---
 name: amp-new-integration
-description: Set up a new Ampersand integration end to end, from connecting a provider to data arriving, whether it's the user's first integration or another provider for an app that already uses Ampersand. Use when the user wants to start with Ampersand or connect a provider such as HubSpot, Salesforce, GitHub or NetSuite to their app, including to read their customers' data or to write to it from the app's backend. Not for adding objects or fields to an integration that already works, or for fixing one that broke.
+description: Set up an Ampersand integration end to end, from connecting a provider to data arriving, whether it's the user's first integration or another provider for an app that already uses Ampersand. Use when the user wants to start with Ampersand or connect a provider such as HubSpot, Salesforce, GitHub or NetSuite to their app, to read their customers' data or write to it from the app's backend. Also use for one part of that setup on its own, such as adding Ampersand's React install UI (@amp-labs/react, InstallIntegration) so customers can connect, or writing the backend endpoint that receives Ampersand webhook deliveries. Not for adding objects or fields to an integration that already works, or finding out why one stopped (use amp-cli).
 ---
 
 # Set up a new Ampersand integration
@@ -10,6 +10,9 @@ description: Set up a new Ampersand integration end to end, from connecting a pr
 It takes the user from "I want to connect HubSpot" to a test account connected and data arriving. It
 works for a first integration and for adding another provider: it first checks what's already set up
 and skips those steps. Plan for about 20 minutes the first time, most of it creating accounts.
+
+If the user wants only one part, such as the install UI for an integration that's already deployed
+or the handler that receives its data, do Step 1, then go straight to the step that covers it.
 
 ## Ampersand in one minute
 

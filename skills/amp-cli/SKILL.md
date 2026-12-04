@@ -1,6 +1,6 @@
 ---
 name: amp-cli
-description: Run the installed public Ampersand amp CLI to test, inspect, or maintain integrations. Use only to operate integrations through existing amp commands for projects, destinations, manifests, provider apps, connections, installations, operations, local webhooks, or tunnels. Do not use for work on the amp CLI product itself, including its code, commands, tests, bugs, or documentation. Do not use for provider websites, credentials, raw APIs, or embedded UI.
+description: Run the installed Ampersand amp CLI to deploy, inspect or maintain integrations. Use for any amp command, to change an integration that already works, such as reading another object or more fields or adding writes, and redeploy it, or to find out why one stopped delivering data. Covers projects, destinations, manifests, provider apps, connections, installations, operations, local webhooks and tunnels. Not for setting up a new integration or provider, the install UI or the webhook handler (use amp-new-integration). Not for work on the amp CLI product itself, including its code, commands, tests, bugs or documentation, or for provider websites, credentials or raw APIs.
 ---
 
 # Amp CLI
@@ -41,9 +41,10 @@ meets the user's goal.
 - Inspect existing state before creating, updating, or deleting a resource.
 - Before a remote change, state the project and resource. Ask for confirmation unless the user
   already requested that exact change.
-- Asking for an integration in a project the user named is asking to deploy it there, so deploy
-  without asking again. Its name can't change once deployed: before any customer connects, fix a
-  wrong name by deploying under the right one and deleting the old one.
+- Asking for an integration, or for a change to one that already works, in a project the user
+  named is asking to deploy it there, so deploy without asking again. A change keeps the deployed
+  name. A name can't change once deployed: before any customer connects, fix a wrong name by
+  deploying under the right one and deleting the old one.
 - Prefer JSON output when the command supports it.
 - Check both the exit status and output. After a change, verify it with a public read command when
   one exists.

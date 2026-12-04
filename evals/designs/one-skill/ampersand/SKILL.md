@@ -55,9 +55,10 @@ who connects their own account. While testing, the user plays the end user with 
   identify the exact resource; don't pick a likely match from names or past activity.
 - Before a remote change, state the project and the resource. Ask for confirmation unless the user
   already asked for that exact change.
-- Asking for an integration in a project the user named is asking to deploy it there, so deploy
-  without asking again. Its name can't change once deployed: before any customer connects, fix a
-  wrong name by deploying under the right one and deleting the old one.
+- Asking for an integration, or for a change to one that already works, in a project the user
+  named is asking to deploy it there, so deploy without asking again. A change keeps the deployed
+  name. A name can't change once deployed: before any customer connects, fix a wrong name by
+  deploying under the right one and deleting the old one.
 - Names must match exactly. Keep the names the user gives. The `name` in `amp.yaml` must equal
   `integration` in the app, and every `destination` in `amp.yaml` must equal a destination in the
   dashboard.
