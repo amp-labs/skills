@@ -1,6 +1,6 @@
 ---
 name: amp-new-integration
-description: Set up a new Ampersand integration end to end, from connecting a provider to data arriving, whether it's the user's first integration or another provider for an app that already uses Ampersand. Use when the user wants to start with Ampersand or connect a provider such as HubSpot, Salesforce, GitHub or NetSuite to their app. Not for adding objects or fields to an integration that already works, or for fixing one that broke.
+description: Set up a new Ampersand integration end to end, from connecting a provider to data arriving, whether it's the user's first integration or another provider for an app that already uses Ampersand. Use when the user wants to start with Ampersand or connect a provider such as HubSpot, Salesforce, GitHub or NetSuite to their app, including to read their customers' data or to write to it from the app's backend. Not for adding objects or fields to an integration that already works, or for fixing one that broke.
 ---
 
 # Set up a new Ampersand integration
@@ -57,7 +57,8 @@ who connects their own account. While testing, the user plays the end user with 
   with the steps that don't depend on them, and pause only before a step that does. In this skill,
   that's one pause, at Step 9.
 - **If no one can answer,** as in an unattended run, stop before the first step that needs the user
-  and list what they need to do.
+  and list what they need to do. A question with a default in this skill doesn't need the user: use
+  the default and say which one you used.
 
 ## Steps at a glance
 
@@ -100,7 +101,8 @@ Ask these in one message, skipping any the user or Step 1 already answered:
    also ask where it should go: a test webhook for now, their own backend, or a warehouse or queue
    such as Snowflake, S3 or SQS.
 3. New users only: the starter project, a sample React app that stands in for their product, or
-   their own React app? Recommend the starter project for a first try.
+   their own React app? Recommend the starter project for a first try. If they don't say, use the
+   starter project for the install UI, even if they have their own app (Step 8).
 4. New users only: do they have an Ampersand account? If not, send them to
    [sign up](https://dashboard.withampersand.com/sign-up), which creates their org and first
    project. You can't do this for them.
@@ -184,9 +186,10 @@ Start from one of these:
 
 Put it in its own folder, `integrations/<provider>/amp.yaml`. Give it a `name` that isn't already
 used in the project; Step 1 lists the names in use. Reads and subscribes need a `destination`, set
-to the name from Step 5; writes and proxy calls don't. If the user wants more than the sample,
-choose with them, using the provider guide: which objects and fields, read on a schedule or
-subscribe to changes (or both), and how much history to backfill.
+to the name from Step 5; writes and proxy calls don't. Keep only the parts of the sample the user
+needs: for example, remove `subscribe` and `write` if they only want to read. If the user wants
+more than the sample, choose with them, using the provider guide: which objects and fields, read on
+a schedule or subscribe to changes (or both), and how much history to backfill.
 
 ```yaml
 specVersion: 1.0.0
@@ -207,6 +210,8 @@ amp deploy integrations/<provider> -p <project>
 amp list:integrations -p <project>   # the new name should be listed
 ```
 
+Run `amp list:integrations` after every deploy, including when you redeploy after changing the file.
+
 `amp login` covers deploys from the user's machine. Automated deploys, such as from CI, need their
 own Server or CLI key.
 
@@ -223,7 +228,15 @@ cd starter-project
 npm install
 ```
 
-For a new user with their own React app:
+Every integration needs the install UI, including write-only ones: end users must connect their
+account before the backend can read from it or write to it.
+
+If the user hasn't said where the install UI should go, don't ask: set it up in the starter project,
+cloned next to their repo, and say in the final report where it is and which component to copy into
+their app later. If you can't write next to the repo, clone it into a folder inside the repo and add
+that folder to `.gitignore`.
+
+For a new user with their own React app who has said where it goes:
 
 ```bash
 npm install @amp-labs/react
