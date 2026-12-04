@@ -80,6 +80,9 @@ Deploying a file whose `name` is already deployed applies the changes to that in
 - Inspect existing state before creating, updating, or deleting a resource.
 - Before a remote change, state the project and resource. Ask for confirmation unless the user
   already requested that exact change.
+- Asking for an integration in a project the user named is asking to deploy it there, so deploy
+  without asking again. Its name can't change once deployed: before any customer connects, fix a
+  wrong name by deploying under the right one and deleting the old one.
 - Prefer JSON output when the command supports it.
 - Check both the exit status and output. After a change, verify it with a public read command when
   one exists.

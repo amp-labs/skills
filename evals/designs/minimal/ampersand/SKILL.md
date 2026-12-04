@@ -44,6 +44,9 @@ Follow these rules, and read the docs page for the details.
   the first step that needs the user and list what they need to do.
 - Before a remote change, state the project and the resource, and ask unless the user already asked
   for that exact change.
+- Asking for an integration in a project the user named is asking to deploy it there, so deploy
+  without asking again. Its name can't change once deployed: before any customer connects, fix a
+  wrong name by deploying under the right one and deleting the old one.
 
 ## Names
 

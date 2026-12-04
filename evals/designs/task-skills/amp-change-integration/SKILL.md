@@ -18,6 +18,9 @@ delivering data. Exact commands are in `amp-cli`.
   dashboard.
 - Before a remote change, state the project and the resource. Ask for confirmation unless the user
   already asked for that exact change.
+- Asking for an integration in a project the user named is asking to deploy it there, so deploy
+  without asking again. Its name can't change once deployed: before any customer connects, fix a
+  wrong name by deploying under the right one and deleting the old one.
 - If no one can answer, as in an unattended run, stop before the first step that needs the user and
   list what they need to do.
 
