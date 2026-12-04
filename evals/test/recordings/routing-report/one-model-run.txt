@@ -1,0 +1,23 @@
+$ node scripts/routing-report.ts test/fixtures/routing/results codex-current
+exit code: 0
+stdout:
+### codex-current
+
+Routing accuracy: 2/4 (50.0%) of the runs with a transcript. Runs without one: 0.
+
+| Job | Expected | amp-cli | amp-new-integration | none | amp-cli + amp-new-integration |
+| --- | --- | --- | --- | --- | --- |
+| set-up-integration | amp-new-integration | 0 | 1 | 0 | 0 |
+| install-ui | amp-new-integration | 0 | 0 | 0 | 0 |
+| receive-webhooks | amp-new-integration | 0 | 0 | 0 | 0 |
+| change-integration | amp-cli | 0 | 0 | 1 | 0 |
+| troubleshoot | amp-cli | 0 | 0 | 0 | 0 |
+| cli-only | amp-cli | 0 | 0 | 0 | 1 |
+| not-ampersand | none | 0 | 0 | 1 | 0 |
+
+Misrouted:
+
+- change-05 (change-integration): loaded none, expected amp-cli
+- cli-02 (cli-only): loaded amp-cli + amp-new-integration, expected amp-cli
+
+stderr:

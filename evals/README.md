@@ -167,12 +167,46 @@ EVAL_SCENARIOS_DIR=matrix/evals node scripts/summarize-results.ts matrix/results
 Each arm runs 90 runs per model, so run one model at a time. `npm test` fails when `matrix/evals/` differs from what
 the generator writes.
 
+## Routing
+
+`routing/` answers one question cheaply: which skills does the agent load for a request? It doesn't check whether the
+task succeeds. Like `matrix/`, it is a separate agent-eval project.
+
+`routing/prompts.yaml` labels each prompt with the job it asks for: `set-up-integration`, `install-ui`,
+`receive-webhooks`, `change-integration`, `troubleshoot`, `cli-only` or `not-ampersand`. The labels don't depend on
+how the skills are split. A design in `lib/routing.ts` names its skills and the skills each job should load; `current`
+is `skills/` as it is. A routing arm is named `<claude|codex>-<design>`.
+
+`npm run eval:routing` writes one scenario per prompt to `routing/evals/` (not committed), each with an empty
+`package.json`, then runs the arms. Each run:
+
+- installs `amp` and the design's skills, but gets no `AMP_API_KEY`, so it can't deploy or change the project;
+- starts a watchdog in the sandbox that stops the agent at its fourth tool call or after 120 seconds. It counts tool
+  calls in the agent's session log, under `~/.claude/projects/` or `~/.codex/sessions/`, so the agent's transcript
+  survives. A run that hits agent-eval's own `timeout` has no transcript at all, so the timeout is left long;
+- passes when the agent loaded exactly the skills the design expects for the prompt's job, so `summary.json` pass
+  rates are routing accuracy per prompt.
+
+At most 10 runs set up and run at once; the rest wait in setup.
+
+A skill counts as loaded when the agent calls Claude Code's `Skill` tool with its name, or a tool call reads a path
+ending in `skills/<name>/SKILL.md`, as Codex does with a shell command. Only the design's own skills count.
+
+```sh
+EVAL_MODEL=claude-opus-5-5 npm run eval:routing -- claude-current
+node scripts/routing-report.ts routing/results claude-current
+```
+
+The report prints, for each arm and model, the routing accuracy, a table of expected job against the skills loaded
+(`none` when the agent loaded none), and the misrouted prompts.
+
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
 transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
-where the data goes, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
+where the data goes, the result tables, the matrix sample and the generated checks on recorded agent outcomes, and
+the skills loaded in recorded Claude Code and Codex transcripts. The summary tests read scenarios from `test/fixtures/scenarios/`
 through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
 `npx vp test -u` to update the recording.
 
