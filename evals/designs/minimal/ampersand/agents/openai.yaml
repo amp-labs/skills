@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ampersand"
+  short_description: "Build and maintain Ampersand integrations"
+  default_prompt: "Use $ampersand to connect a provider to this app with Ampersand."
