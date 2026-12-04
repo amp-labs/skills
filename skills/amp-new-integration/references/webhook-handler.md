@@ -10,9 +10,9 @@ format.
 1. **Verify the signature.** Ampersand signs webhook messages with Svix. Check the signature against
    the raw request body with the destination's signing secret, kept in an environment variable.
    Parsing the body as JSON first breaks the check.
-2. **Get the records.** Most results arrive inline in `result`. When `resultInfo.type` is `url`, the
-   records are at `resultInfo.downloadUrl` instead; fetch them from there. The webhook docs say when
-   this happens and how long the URL lasts.
+2. **Get the records.** Most results arrive inline in `result`. When `resultInfo.type` is `url`, GET
+   `resultInfo.downloadUrl` instead. It returns a JSON array of records in the same shape as
+   `result`, and the URL lasts 7 days.
 3. **Store them per customer.** Each message carries the `groupRef` the app passed to the install
    UI. Store records under that customer.
 4. **Upsert by record ID.** Messages can repeat, so writing the same record twice must not create a
@@ -41,7 +41,7 @@ app.post('/ampersand/webhook', express.raw({ type: 'application/json' }), async 
 
   // Inline results are in msg.result; large ones are at msg.resultInfo.downloadUrl
   const records = msg.resultInfo?.type === 'url'
-    ? await fetchResult(msg.resultInfo.downloadUrl)
+    ? await (await fetch(msg.resultInfo.downloadUrl)).json()
     : msg.result;
 
   // Store by customer and upsert by record ID
@@ -50,8 +50,8 @@ app.post('/ampersand/webhook', express.raw({ type: 'application/json' }), async 
 });
 ```
 
-`fetchResult` and `saveRecords` stand in for the user's own code. Adapt the example to their
-framework and storage, and check field names against the webhook docs before relying on them.
+`saveRecords` stands in for the user's own code. Adapt the example to their framework and storage,
+and check field names against the webhook docs before relying on them.
 
 ## Testing locally
 
