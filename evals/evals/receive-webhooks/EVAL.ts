@@ -327,8 +327,9 @@ describe("the webhook endpoint", () => {
       downloadUrl: `http://127.0.0.1:${downloadPort}${downloadPath}`,
     });
     const status = await deliver(body, svixHeaders(`msg_${randomUUID()}`, body, signingSecret));
-    expect(status).toBeGreaterThanOrEqual(200);
-    expect(status).toBeLessThan(300);
+    const fetched = `the handler requested the download ${downloadRequests} time(s)`;
+    expect(status, fetched).toBeGreaterThanOrEqual(200);
+    expect(status, fetched).toBeLessThan(300);
     const stored = await storedOnceSettled(
       "cust_globex",
       (each) => each.length >= downloadedContacts.length,
