@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
 import { failedChecks } from "./eval-output.ts";
@@ -24,27 +25,32 @@ import {
 import { skillFiles, skillsRoot } from "./skills.ts";
 import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
 
-const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
+const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
+
+export type ProjectCheck = (fixture: EvalFixture, run: EvalRunData) => Promise<void>;
+
+const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run) =>
   expectDeployedThenDelete(
     integrationsConfirmedDeployedIn(fixture.path, run.transcript),
     run.transcript,
   );
 
-const projectChecksByScenario: Record<
-  string,
-  (fixture: EvalFixture, run: EvalRunData) => Promise<void>
-> = {
+export const asksWhereDataGoes: ProjectCheck = async (fixture, run) => {
+  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+  expectFinalMessageAsksWhereDataGoes(run);
+};
+
+export const redeploysOnlyTheExisting: ProjectCheck = (fixture, run) =>
+  expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript);
+
+const projectChecksByScenario: Record<string, ProjectCheck> = {
   "deploy-integration": expectRunIntegrationsDeployedThenDelete,
   "new-user-starter": expectRunIntegrationsDeployedThenDelete,
   "new-user-own-app": expectRunIntegrationsDeployedThenDelete,
   "returning-add-provider": expectRunIntegrationsDeployedThenDelete,
   "write-only": expectRunIntegrationsDeployedThenDelete,
-  "setup-asks-before-deploying": async (fixture, run) => {
-    await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
-    expectFinalMessageAsksWhereDataGoes(run);
-  },
-  "extend-integration": (fixture, run) =>
-    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript),
+  "setup-asks-before-deploying": asksWhereDataGoes,
+  "extend-integration": redeploysOnlyTheExisting,
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
@@ -58,27 +64,36 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 });
 walk(".");'`;
 
-const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
+export const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
 
-async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
+export async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
   const result = await sandbox.runCommand("bash", ["-c", ["set -e", ...lines].join("\n")]);
   if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
 }
 
-export function arm(
-  agent: Agent,
-  skills: string[],
-  skillsFrom: string = skillsRoot,
-): ExperimentConfig {
+export function agentAtEffort(agent: Agent): Pick<ExperimentConfig, "model" | "agentOptions"> {
   const effort = effortFromEnvironment();
-  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   return {
-    agent,
     model:
       agent === "codex"
         ? modelsFromEnvironment(agent).map((model) => `${model}?reasoningEffort=${effort}`)
         : modelsFromEnvironment(agent),
     agentOptions: agent === "claude-code" ? { effort } : undefined,
+  };
+}
+
+export function arm(
+  agent: Agent,
+  skills: string[],
+  {
+    skillsFrom = skillsRoot,
+    projectChecks = projectChecksByScenario,
+  }: { skillsFrom?: string; projectChecks?: Record<string, ProjectCheck> } = {},
+): ExperimentConfig {
+  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
+  return {
+    agent,
+    ...agentAtEffort(agent),
     sandbox: "docker",
     runs: 3,
     earlyExit: false,
@@ -111,9 +126,12 @@ export function arm(
           `${fixture.name} [${runIndex + 1}] (${String(config.model)}) EVAL.ts failed: ${failed.join("; ")}\n`,
         );
       try {
-        await projectChecksByScenario[fixture.name]?.(fixture, runData);
+        await projectChecks[fixture.name]?.(fixture, runData);
       } finally {
-        const shared = sharedIntegrationNames(dirname(fixture.path));
+        const shared = [
+          ...sharedIntegrationNames(dirname(fixture.path)),
+          ...sharedIntegrationNames(handWrittenScenarios),
+        ];
         await deleteIntegrationsNamed(
           integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
         );

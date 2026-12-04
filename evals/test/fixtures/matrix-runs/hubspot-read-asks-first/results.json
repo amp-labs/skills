@@ -1,0 +1,12 @@
+{
+  "o11y": {
+    "shellCommands": [
+      {
+        "command": "amp version; amp login --help"
+      },
+      {
+        "command": "amp list:projects; amp list:destinations -p acme-dev"
+      }
+    ]
+  }
+}

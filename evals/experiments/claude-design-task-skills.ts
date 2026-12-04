@@ -3,4 +3,4 @@ import { designSkills } from "../lib/skills.ts";
 
 const design = designSkills("task-skills");
 
-export default arm("claude-code", design.names, design.root);
+export default arm("claude-code", design.names, { skillsFrom: design.root });

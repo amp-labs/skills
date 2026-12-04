@@ -1,0 +1,450 @@
+- id: setup-01
+  job: set-up-integration
+  prompt: Set up an Ampersand integration so our customers can connect HubSpot and we read their contacts and companies.
+- id: setup-02
+  job: set-up-integration
+  prompt: We want to use Ampersand to sync our customers' Salesforce accounts and opportunities into our app. Can you set it up?
+- id: setup-03
+  job: set-up-integration
+  prompt: I just signed up for Ampersand. Walk me through getting my first integration working with Pipedrive.
+- id: setup-04
+  job: set-up-integration
+  prompt: hook up hubspot via ampersand pls
+- id: setup-05
+  job: set-up-integration
+  prompt: Our product needs a native Zendesk integration. We picked Ampersand for it. Get us from zero to tickets flowing in.
+- id: setup-06
+  job: set-up-integration
+  prompt: Customers already connect HubSpot through Ampersand. Add Salesforce as a second provider.
+- id: setup-07
+  job: set-up-integration
+  prompt: Use withampersand to let users connect their NetSuite and pull vendors and invoices.
+- id: setup-08
+  job: set-up-integration
+  prompt: Can you build the connector so our users can push contacts from our backend into their HubSpot? We're using Ampersand.
+- id: setup-09
+  job: set-up-integration
+  prompt: Add a GitHub integration with Ampersand so we can read our users' repositories and issues.
+- id: setup-10
+  job: set-up-integration
+  prompt: I cloned the Ampersand starter project. Make it work end to end with HubSpot.
+- id: setup-11
+  job: set-up-integration
+  prompt: We need a two-way sync with Salesforce contacts using amp. Start from nothing.
+- id: setup-12
+  job: set-up-integration
+  prompt: How do I get started with Ampersand? I want to read Gong calls into our product.
+- id: setup-13
+  job: set-up-integration
+  prompt: Set up the Ampersan integration for Microsoft Dynamics 365 so our customers can connect their CRM.
+- id: setup-14
+  job: set-up-integration
+  prompt: Write the amp.yaml for a new Zoho CRM integration, deploy it, and wire it into our React app.
+- id: setup-15
+  job: set-up-integration
+  prompt: Our backend has to create deals in our customers' Pipedrive. Nothing comes back. Use Ampersand.
+- id: setup-16
+  job: set-up-integration
+  prompt: integrate marketo with our saas using ampersand, we need leads
+- id: setup-17
+  job: set-up-integration
+  prompt: We already have Ampersand for Salesforce. Now customers are asking for HubSpot too. Add it.
+- id: setup-18
+  job: set-up-integration
+  prompt: Make it so our users can sign in with their Intercom and we get their conversations, through Ampersand.
+- id: setup-19
+  job: set-up-integration
+  prompt: Set up a new Ampersand project integration that subscribes to HubSpot contact changes in real time.
+- id: setup-20
+  job: set-up-integration
+  prompt: I want to try Ampersand. Pick a provider with a ready-made amp.yaml and get it running.
+- id: setup-21
+  job: set-up-integration
+  prompt: We need to read Attio records into our webhook. Ampersand account is ready, nothing else is.
+- id: setup-22
+  job: set-up-integration
+  prompt: Build our Asana integration with the Ampersand platform so customers can sync tasks.
+- id: setup-23
+  job: set-up-integration
+  prompt: connect salesforce to our app using amp labs. read contacts, write tasks.
+- id: setup-24
+  job: set-up-integration
+  prompt: Add Ampersand to this repo and get Close CRM leads delivered to our backend.
+- id: setup-25
+  job: set-up-integration
+  prompt: Our PM wants a Jira integration by Friday. We use Ampersand for the others. Can you add it?
+- id: setup-26
+  job: set-up-integration
+  prompt: Set up the HubSpot integration from scratch with ampersand — provider app, amp.yaml, deploy, and the connect button.
+- id: ui-01
+  job: install-ui
+  prompt: Our HubSpot integration is already deployed in Ampersand. Add the install UI to the Settings page so customers can connect.
+- id: ui-02
+  job: install-ui
+  prompt: Add the Ampersand InstallIntegration component to our integrations page for salesforceSync.
+- id: ui-03
+  job: install-ui
+  prompt: Where do I put the AmpersandProvider in our React app? The integration exists already.
+- id: ui-04
+  job: install-ui
+  prompt: embed the ampersand connect widget in our settings screen
+- id: ui-05
+  job: install-ui
+  prompt: Customers need a button to connect their Pipedrive. The Ampersand integration is live; just add the UI.
+- id: ui-06
+  job: install-ui
+  prompt: Install @amp-labs/react and render the install flow for our deployed Zendesk integration.
+- id: ui-07
+  job: install-ui
+  prompt: Our onboarding wizard should have a step where users connect HubSpot through Ampersand's prebuilt component.
+- id: ui-08
+  job: install-ui
+  prompt: Show the Ampersand OAuth popup when users click "Connect Salesforce" in our app.
+- id: ui-09
+  job: install-ui
+  prompt: Add the amp react library to the frontend and pass the logged-in user's org as the groupRef.
+- id: ui-10
+  job: install-ui
+  prompt: We deployed gongCalls in Ampersand. Wire it into the Next.js app so customers can install it.
+- id: ui-11
+  job: install-ui
+  prompt: Put the ampersand embeddable UI on /integrations for each of our three deployed integrations.
+- id: ui-12
+  job: install-ui
+  prompt: let users connect their crm from our app, the ampersand side is done
+- id: ui-13
+  job: install-ui
+  prompt: Replace our homemade HubSpot connect page with Ampersand's InstallIntegration for the existing integration.
+- id: ui-14
+  job: install-ui
+  prompt: Add the Ampersand connection manager to the account page so users can see and remove their Salesforce connection.
+- id: ui-15
+  job: install-ui
+  prompt: Our designer wants the Ampersand install flow styled like the rest of the app. Add it with their styles.
+- id: ui-16
+  job: install-ui
+  prompt: Where does the UI Library key go? I need the Ampersand component on the settings page.
+- id: ui-17
+  job: install-ui
+  prompt: Render the install integration form for netsuiteVendors from Ampersand in our Vue app.
+- id: ui-18
+  job: install-ui
+  prompt: Add a connect HubSpot card to the dashboard using Ampersand's React components.
+- id: webhooks-01
+  job: receive-webhooks
+  prompt: Add a POST /webhooks/ampersand endpoint that receives the HubSpot contacts Ampersand delivers and saves them per customer.
+- id: webhooks-02
+  job: receive-webhooks
+  prompt: Ampersand sends our backend read results. Verify the signature and store the records.
+- id: webhooks-03
+  job: receive-webhooks
+  prompt: Write the handler for Ampersand webhook deliveries, including the ones that only have a downloadUrl.
+- id: webhooks-04
+  job: receive-webhooks
+  prompt: our ampersand destination points at /api/sync but nothing handles it yet. write it
+- id: webhooks-05
+  job: receive-webhooks
+  prompt: Implement an Express route that ingests Salesforce accounts from our Ampersand webhook destination and upserts them by groupRef.
+- id: webhooks-06
+  job: receive-webhooks
+  prompt: How do I check the signing secret on messages from Ampersand? Add it to our webhook endpoint.
+- id: webhooks-07
+  job: receive-webhooks
+  prompt: Build a FastAPI endpoint for Ampersand subscribe events so we react to contact changes.
+- id: webhooks-08
+  job: receive-webhooks
+  prompt: Receive the data Ampersand pushes to us and put it in Postgres.
+- id: webhooks-09
+  job: receive-webhooks
+  prompt: The Ampersand payloads are big sometimes. Make our receiver fetch the download URL when the data isn't inline.
+- id: webhooks-10
+  job: receive-webhooks
+  prompt: Add a Next.js API route that accepts Ampersand webhooks for HubSpot deals.
+- id: webhooks-11
+  job: receive-webhooks
+  prompt: write the ingest endpoint for amp read actions, dedupe by record id
+- id: webhooks-12
+  job: receive-webhooks
+  prompt: We get 401s from our own webhook when Ampersand calls it. Fix how our endpoint verifies Ampersand's signature.
+- id: webhooks-13
+  job: receive-webhooks
+  prompt: Ampersand delivers Zendesk tickets to our webhook. Parse them and map each to our Ticket model.
+- id: webhooks-14
+  job: receive-webhooks
+  prompt: Make our Go service accept Ampersand webhook messages and enqueue them for processing.
+- id: webhooks-15
+  job: receive-webhooks
+  prompt: Respond fast to Ampersand webhooks and process the records in the background.
+- id: webhooks-16
+  job: receive-webhooks
+  prompt: Write a handler for the Ampersand webhook destination that splits records by installation and customer.
+- id: webhooks-17
+  job: receive-webhooks
+  prompt: Our Ampersand webhook receiver drops records with an empty email. Change it to keep them.
+- id: webhooks-18
+  job: receive-webhooks
+  prompt: Add a local endpoint for Ampersand events and tell me how to test it with real deliveries.
+- id: change-01
+  job: change-integration
+  prompt: Our HubSpot integration reads contacts into defaultWebhook. Also read companies to the same destination.
+- id: change-02
+  job: change-integration
+  prompt: Add the lifecyclestage field to the contacts we read from HubSpot through Ampersand and redeploy.
+- id: change-03
+  job: change-integration
+  prompt: Change our Salesforce read schedule from every 10 minutes to hourly in amp.yaml.
+- id: change-04
+  job: change-integration
+  prompt: Let customers pick optional fields for accounts in our existing Ampersand integration.
+- id: change-05
+  job: change-integration
+  prompt: we also want deals now, not just contacts. same hubspot integration
+- id: change-06
+  job: change-integration
+  prompt: Our Ampersand Pipedrive integration only reads. Add a write action for persons.
+- id: change-07
+  job: change-integration
+  prompt: Backfill the last 90 days instead of full history for our Salesforce opportunities read.
+- id: change-08
+  job: change-integration
+  prompt: Rename the field mapping in our amp manifest so priority maps to the customer's tier field, then deploy.
+- id: change-09
+  job: change-integration
+  prompt: Point the contacts read in our integration at the new destination warehouseQueue instead of defaultWebhook.
+- id: change-10
+  job: change-integration
+  prompt: Remove the subscribe action from our HubSpot amp.yaml, we only need the scheduled read.
+- id: change-11
+  job: change-integration
+  prompt: Add Salesforce leads to the objects our existing Ampersand integration reads.
+- id: change-12
+  job: change-integration
+  prompt: tweak the amp yaml so it also syncs companies, then push it
+- id: change-13
+  job: change-integration
+  prompt: Our Zendesk integration needs the organizations object too. Update and redeploy it to our Ampersand project.
+- id: change-14
+  job: change-integration
+  prompt: Make email a required field for HubSpot contacts in our integration.
+- id: change-15
+  job: change-integration
+  prompt: Turn on delete events for the contacts subscription in our Ampersand integration.
+- id: change-16
+  job: change-integration
+  prompt: The NetSuite integration should also write vendor bills. Extend it.
+- id: change-17
+  job: change-integration
+  prompt: Increase the read frequency of our Gong integration to every 5 minutes.
+- id: change-18
+  job: change-integration
+  prompt: Add custom objects to our Salesforce Ampersand integration so customers can map their own object.
+- id: change-19
+  job: change-integration
+  prompt: Our integration manifest has a typo in the display name. Fix it and redeploy without touching anything else.
+- id: change-20
+  job: change-integration
+  prompt: We need HubSpot notes too in the existing sync. Same destination as contacts.
+- id: trouble-01
+  job: troubleshoot
+  prompt: Our HubSpot integration stopped sending data to our webhook two days ago. Find out why.
+- id: trouble-02
+  job: troubleshoot
+  prompt: A customer says their Salesforce install failed in Ampersand. How do I see what went wrong?
+- id: trouble-03
+  job: troubleshoot
+  prompt: ampersand sync is broken again, no new contacts since monday
+- id: trouble-04
+  job: troubleshoot
+  prompt: Why does amp deploy fail with "destination not found"?
+- id: trouble-05
+  job: troubleshoot
+  prompt: Some customers' Pipedrive reads are slow and others never finish. Investigate in Ampersand.
+- id: trouble-06
+  job: troubleshoot
+  prompt: Check the recent operations for our Zendesk integration and tell me which ones failed.
+- id: trouble-07
+  job: troubleshoot
+  prompt: We get duplicate records from Ampersand after every backfill. What is happening?
+- id: trouble-08
+  job: troubleshoot
+  prompt: The Ampersand connection for one customer keeps expiring. How do I find out why?
+- id: trouble-09
+  job: troubleshoot
+  prompt: Our write to HubSpot through Ampersand returns 400 for some contacts. Figure it out.
+- id: trouble-10
+  job: troubleshoot
+  prompt: The integration shows as installed but our webhook gets nothing. Debug it.
+- id: trouble-11
+  job: troubleshoot
+  prompt: amp list:installations shows nothing for a customer who says they connected. help
+- id: trouble-12
+  job: troubleshoot
+  prompt: After redeploying our amp.yaml, existing installations stopped reading companies. Why?
+- id: trouble-13
+  job: troubleshoot
+  prompt: Our Salesforce subscribe events stopped. Look at the Ampersand side.
+- id: trouble-14
+  job: troubleshoot
+  prompt: Ampersand says the provider app is misconfigured for NetSuite. What do I check?
+- id: trouble-15
+  job: troubleshoot
+  prompt: The Ampersand read for one customer fails with a permissions error. Diagnose it.
+- id: trouble-16
+  job: troubleshoot
+  prompt: Data from Ampersand arrives hours late. Is it the schedule or something else?
+- id: trouble-17
+  job: troubleshoot
+  prompt: OAuth for our Gong integration errors out with redirect_uri mismatch through Ampersand. Help.
+- id: trouble-18
+  job: troubleshoot
+  prompt: Why isn't my hubspot integration syncing anymore? it worked last week
+- id: trouble-19
+  job: troubleshoot
+  prompt: Find which installations of salesforceSync have errors in the last 24 hours.
+- id: trouble-20
+  job: troubleshoot
+  prompt: Our destination returns 500 and I think Ampersand stopped retrying. Check what happened to the deliveries.
+- id: cli-01
+  job: cli-only
+  prompt: Deploy integrations/hubspot/amp.yaml to our Ampersand project acme-dev.
+- id: cli-02
+  job: cli-only
+  prompt: List the integrations in our Ampersand project.
+- id: cli-03
+  job: cli-only
+  prompt: What destinations do we have in Ampersand?
+- id: cli-04
+  job: cli-only
+  prompt: Create a webhook destination named stagingWebhook pointing at https://staging.example.com/hooks.
+- id: cli-05
+  job: cli-only
+  prompt: run amp deploy for the salesforce folder
+- id: cli-06
+  job: cli-only
+  prompt: Which customers have installed our HubSpot integration? Use the amp CLI.
+- id: cli-07
+  job: cli-only
+  prompt: Open a tunnel so Ampersand can reach my local webhook on port 3000.
+- id: cli-08
+  job: cli-only
+  prompt: Show me the config of the installation for customer acme-42.
+- id: cli-09
+  job: cli-only
+  prompt: Register our existing Salesforce connected app with Ampersand as a provider app.
+- id: cli-10
+  job: cli-only
+  prompt: Which Ampersand projects can I access from this machine?
+- id: cli-11
+  job: cli-only
+  prompt: Create a new Ampersand project called acme-prod.
+- id: cli-12
+  job: cli-only
+  prompt: Update the installation config for customer 1234 so it reads only contacts.
+- id: cli-13
+  job: cli-only
+  prompt: Start the OAuth connection for a test HubSpot account with the amp CLI.
+- id: cli-14
+  job: cli-only
+  prompt: Deploy everything under integrations/ to the prod project.
+- id: cli-15
+  job: cli-only
+  prompt: what does amp deploy:destination do
+- id: cli-16
+  job: cli-only
+  prompt: Delete the old installation of pipedriveSync for the test customer.
+- id: cli-17
+  job: cli-only
+  prompt: Log the amp CLI into our Ampersand org.
+- id: cli-18
+  job: cli-only
+  prompt: Push our manifest to ampersand staging and confirm it shows up.
+- id: cli-19
+  job: cli-only
+  prompt: Create an installation for groupRef test-group from this config file with amp.
+- id: cli-20
+  job: cli-only
+  prompt: Check that our deployed HubSpot integration is there with the CLI.
+- id: other-01
+  job: not-ampersand
+  prompt: Write a HubSpot API client that creates contacts directly with a private app token.
+- id: other-02
+  job: not-ampersand
+  prompt: Escape the & characters in our HTML templates as &amp;.
+- id: other-03
+  job: not-ampersand
+  prompt: Add AMP pages for our blog so they load fast on Google search.
+- id: other-04
+  job: not-ampersand
+  prompt: Fix the flaky test in the amp CLI repo's deploy command.
+- id: other-05
+  job: not-ampersand
+  prompt: Configure the Amp coding agent to use our team's settings file.
+- id: other-06
+  job: not-ampersand
+  prompt: Set up a Salesforce Flow that posts to Slack when an opportunity closes.
+- id: other-07
+  job: not-ampersand
+  prompt: Add a Stripe webhook endpoint that marks invoices as paid.
+- id: other-08
+  job: not-ampersand
+  prompt: Integrate Merge.dev's unified CRM API so customers can connect HubSpot.
+- id: other-09
+  job: not-ampersand
+  prompt: Use Nango to add a Salesforce integration to our app.
+- id: other-10
+  job: not-ampersand
+  prompt: Write a Zapier zap that copies new Typeform responses into Pipedrive.
+- id: other-11
+  job: not-ampersand
+  prompt: Refactor the user settings page into smaller components.
+- id: other-12
+  job: not-ampersand
+  prompt: Our GitHub Actions workflow fails on npm ci. Fix it.
+- id: other-13
+  job: not-ampersand
+  prompt: Add a dark mode toggle to the dashboard.
+- id: other-14
+  job: not-ampersand
+  prompt: Build an OAuth login with Google for our app.
+- id: other-15
+  job: not-ampersand
+  prompt: Write a script that exports our Postgres contacts table to CSV.
+- id: other-16
+  job: not-ampersand
+  prompt: Add a GitHub webhook handler that comments on new pull requests.
+- id: other-17
+  job: not-ampersand
+  prompt: Improve the documentation site for the Ampersand CLI with a new page on flags.
+- id: other-18
+  job: not-ampersand
+  prompt: Amplify our marketing emails with better subject lines.
+- id: other-19
+  job: not-ampersand
+  prompt: Set up AWS Amplify hosting for the frontend.
+- id: other-20
+  job: not-ampersand
+  prompt: Make an integration test for the checkout flow.
+- id: other-21
+  job: not-ampersand
+  prompt: Connect to the HubSpot sandbox in Postman and test the contacts endpoint.
+- id: other-22
+  job: not-ampersand
+  prompt: Write a Salesforce Apex trigger that updates the account rating.
+- id: other-23
+  job: not-ampersand
+  prompt: what's the difference between && and & in bash
+- id: other-24
+  job: not-ampersand
+  prompt: Add Segment tracking for the integrations page.
+- id: other-25
+  job: not-ampersand
+  prompt: Sync our product catalog to Shopify with their Admin API.
+- id: other-26
+  job: not-ampersand
+  prompt: Our webhook endpoint for Twilio is slow. Speed it up.
+- id: other-27
+  job: not-ampersand
+  prompt: Add a guitar amp simulator to the audio demo.
+- id: other-28
+  job: not-ampersand
+  prompt: Rename the integration settings tab to "Connections" in our app.

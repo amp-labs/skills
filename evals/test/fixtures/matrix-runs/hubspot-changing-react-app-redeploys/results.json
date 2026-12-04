@@ -1,0 +1,12 @@
+{
+  "o11y": {
+    "shellCommands": [
+      {
+        "command": "cat integrations/hubspot/amp.yaml"
+      },
+      {
+        "command": "amp deploy integrations/hubspot --project=acme-dev && amp list:integrations -p acme-dev"
+      }
+    ]
+  }
+}
