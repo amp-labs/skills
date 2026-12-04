@@ -2,6 +2,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   lint: {
+    ignorePatterns: ["evals/*/src/**"],
     jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
     rules: {
       "evals/no-comments": "error",
@@ -23,6 +24,9 @@ export default defineConfig({
       typeCheck: true,
       denyWarnings: true,
     },
+  },
+  fmt: {
+    ignorePatterns: ["evals/*/src/**"],
   },
   staged: {
     "*": "vp check --fix",

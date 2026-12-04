@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 
@@ -43,12 +43,13 @@ function integrationNames(manifest: unknown): string[] {
 }
 
 export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript = ""): string[] {
-  const runSpecificNames = ampYamlFiles(scenarioDir)
-    .flatMap((path) => {
+  const runSpecificNames = [
+    ...ampYamlFiles(scenarioDir).flatMap((path) => {
       const manifest: unknown = parse(readFileSync(path, "utf-8"));
       return integrationNames(manifest);
-    })
-    .filter((name) => name.includes(runIdPlaceholder));
+    }),
+    ...namesInPrompt(scenarioDir),
+  ].filter((name) => name.includes(runIdPlaceholder));
   const confirmed = runSpecificNames.flatMap((template) => {
     const name = template.split(runIdPlaceholder).map(escapeRegExp).join(runIdPattern);
     const deployConfirmation = new RegExp(`Successfully deployed your integration (${name})`, "g");
@@ -68,6 +69,13 @@ export async function expectDeployedThenDelete(names: string[]): Promise<void> {
   }
   if (missing.length > 0)
     throw new Error(`not deployed to project ${evalProject}: ${missing.join(", ")}`);
+}
+
+function namesInPrompt(scenarioDir: string): string[] {
+  const prompt = join(scenarioDir, "PROMPT.md");
+  if (!existsSync(prompt)) return [];
+  const name = new RegExp(`\\w+${escapeRegExp(runIdPlaceholder)}`, "g");
+  return readFileSync(prompt, "utf-8").match(name) ?? [];
 }
 
 function ampYamlFiles(dir: string): string[] {

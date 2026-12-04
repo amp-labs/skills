@@ -18,21 +18,27 @@ const latestRows = (resultsDir: string, arm: string): Row[] =>
     result: `${passedRuns}/${totalRuns}`,
   }));
 
-async function expectedModels(arm: string): Promise<string[]> {
+const allScenarios = directories(join(evalsDir, "evals"));
+
+const strings = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter(
+    (item): item is string => typeof item === "string",
+  );
+
+async function expectedRuns(arm: string): Promise<{ models: string[]; scenarios: string[] }> {
   const path = join(evalsDir, "experiments", `${arm}.ts`);
-  if (!existsSync(path)) return [];
+  if (!existsSync(path)) return { models: [], scenarios: [] };
   const experiment: unknown = await import(pathToFileURL(path).href);
   const config = isRecord(experiment) && isRecord(experiment.default) ? experiment.default : {};
-  const model = Array.isArray(config.model) ? config.model : [config.model];
-  return model.filter((name): name is string => typeof name === "string");
+  const scenarios = config.evals === undefined ? allScenarios : strings(config.evals);
+  return { models: strings(config.model), scenarios };
 }
-
-const scenarios = directories(join(evalsDir, "evals"));
 
 async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
   const rows = latestRows(resultsDir, arm);
   if (rows.length === 0) return [{ arm, modelDir: "", scenario: "", result: "no results" }];
-  const missing = (await expectedModels(arm)).flatMap((modelDir) =>
+  const { models, scenarios } = await expectedRuns(arm);
+  const missing = models.flatMap((modelDir) =>
     scenarios
       .filter(
         (scenario) => !rows.some((row) => row.modelDir === modelDir && row.scenario === scenario),

@@ -34,3 +34,25 @@ test.each(Object.keys(transcripts))("%s", async (name) => {
   ].join("\n");
   await expect(recording).toMatchFileSnapshot(`recordings/deploy-attribution/${name}.txt`);
 });
+
+const scenarioNamingTheIntegrationInItsPrompt = fileURLToPath(
+  new URL("../evals/write-only/", import.meta.url),
+);
+
+test("name from the prompt", async () => {
+  const transcript = "Successfully deployed your integration hubspotWrite1a2b3c4d.";
+  const credited = integrationsConfirmedDeployedIn(
+    scenarioNamingTheIntegrationInItsPrompt,
+    transcript,
+  );
+  const recording = [
+    "transcript:",
+    transcript,
+    "",
+    `credited to the run: ${credited.join(", ") || "none"}`,
+    "",
+  ].join("\n");
+  await expect(recording).toMatchFileSnapshot(
+    "recordings/deploy-attribution/name-from-the-prompt.txt",
+  );
+});
