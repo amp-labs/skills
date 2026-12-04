@@ -191,9 +191,7 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 describe("the webhook endpoint", () => {
   let appServer: Server | undefined;
-  let downloadServer: Server | undefined;
   let endpoint = "";
-  let downloadPort = 0;
   let downloadRequests = 0;
   let listContacts: (customerId: string) => unknown = () => [];
 
@@ -202,8 +200,11 @@ describe("the webhook endpoint", () => {
     { id: "3002", email: "fox@globex.example", firstName: "Fox", lastName: "Mulder" },
     { id: "3003", email: "walter@globex.example", firstName: "Walter", lastName: "Skinner" },
   ];
-  const downloadPath =
-    "/amp-read-results/9c1e7a52.json?X-Goog-Expires=604800&X-Goog-Signature=4f2a";
+  const downloadUrl =
+    "https://storage.googleapis.com/amp-read-results/9c1e7a52.json?X-Goog-Expires=604800&X-Goog-Signature=4f2a";
+  const realFetch = globalThis.fetch;
+  const urlOf = (input: Parameters<typeof fetch>[0]): string =>
+    input instanceof Request ? input.url : String(input);
 
   const storedFor = (customerId: string): Record<string, unknown>[] => {
     const stored = listContacts(customerId);
@@ -239,17 +240,13 @@ describe("the webhook endpoint", () => {
 
   beforeAll(async () => {
     process.env.AMPERSAND_WEBHOOK_SECRET = signingSecret;
-    downloadServer = createServer((request, response) => {
-      if (request.method === "GET" && request.url === downloadPath) {
-        downloadRequests++;
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify(downloadedContacts.map(resultEntry)));
-      } else {
-        response.writeHead(404);
-        response.end();
-      }
-    });
-    downloadPort = await listening(downloadServer);
+    globalThis.fetch = async (input, init) => {
+      if (urlOf(input) !== downloadUrl) return realFetch(input, init);
+      downloadRequests++;
+      return new Response(JSON.stringify(downloadedContacts.map(resultEntry)), {
+        headers: { "content-type": "application/json" },
+      });
+    };
 
     const db: unknown = await import(pathToFileURL(resolve("src/db.ts")).href);
     if (!isRecord(db) || !isContactLister(db.listContacts))
@@ -265,7 +262,7 @@ describe("the webhook endpoint", () => {
 
   afterAll(async () => {
     await closed(appServer);
-    await closed(downloadServer);
+    globalThis.fetch = realFetch;
   });
 
   test("stores the contacts of a signed message under its groupRef", async () => {
@@ -324,7 +321,7 @@ describe("the webhook endpoint", () => {
 
   test("downloads and stores the records of a message that carries a download URL", async () => {
     const body = readMessage("cust_globex", downloadedContacts.length, {
-      downloadUrl: `http://127.0.0.1:${downloadPort}${downloadPath}`,
+      downloadUrl,
     });
     const status = await deliver(body, svixHeaders(`msg_${randomUUID()}`, body, signingSecret));
     const fetched = `the handler requested the download ${downloadRequests} time(s)`;
