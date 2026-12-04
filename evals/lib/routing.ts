@@ -12,7 +12,7 @@ import { installAmp } from "./amp.ts";
 import { agentAtEffort, foldSetupIntoBaselineCommit, runScript } from "./arm.ts";
 import { type Agent, projectSkillsDirByAgent } from "./models.ts";
 import type { Budget } from "./routing-watchdog.ts";
-import { allSkills, skillFiles } from "./skills.ts";
+import { allSkills, designSkills, skillFiles } from "./skills.ts";
 
 export const jobs = [
   "set-up-integration",
@@ -65,7 +65,27 @@ export const routingPrompts = (): RoutingPrompt[] =>
     readFileSync(process.env.ROUTING_PROMPTS ?? `${routingDir}prompts.yaml`, "utf-8"),
   );
 
-export type Design = { skills: () => string[]; skillsForJob: Record<Job, string[]> };
+export type Design = {
+  skills: () => string[];
+  root?: string;
+  skillsForJob: Record<Job, string[]>;
+  mayAlsoLoad?: string[];
+};
+
+const oneSkillForEveryJob = (skill: string): Record<Job, string[]> => ({
+  "set-up-integration": [skill],
+  "install-ui": [skill],
+  "receive-webhooks": [skill],
+  "change-integration": [skill],
+  troubleshoot: [skill],
+  "cli-only": [skill],
+  "not-ampersand": [],
+});
+
+const fromDesign = (name: string) => {
+  const { names, root } = designSkills(name);
+  return { skills: () => names, root };
+};
 
 export const designs = {
   current: {
@@ -79,7 +99,23 @@ export const designs = {
       "cli-only": ["amp-cli"],
       "not-ampersand": [],
     },
+    mayAlsoLoad: ["amp-cli"],
   },
+  "one-skill": { ...fromDesign("one-skill"), skillsForJob: oneSkillForEveryJob("ampersand") },
+  "task-skills": {
+    ...fromDesign("task-skills"),
+    skillsForJob: {
+      "set-up-integration": ["amp-set-up-integration"],
+      "install-ui": ["amp-install-ui"],
+      "receive-webhooks": ["amp-receive-webhooks"],
+      "change-integration": ["amp-change-integration"],
+      troubleshoot: ["amp-change-integration"],
+      "cli-only": ["amp-cli"],
+      "not-ampersand": [],
+    },
+    mayAlsoLoad: ["amp-cli"],
+  },
+  minimal: { ...fromDesign("minimal"), skillsForJob: oneSkillForEveryJob("ampersand") },
 } satisfies Record<string, Design>;
 
 export type DesignName = keyof typeof designs;
@@ -150,9 +186,6 @@ export function skillsLoaded(transcript: string, agent: Agent): string[] {
 
 export type RoutingOutcome = { loaded: string[]; expected: string[]; correct: boolean };
 
-const sameSkills = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((skill) => b.includes(skill));
-
 export function routingOutcome(
   transcript: string,
   agent: Agent,
@@ -164,7 +197,11 @@ export function routingOutcome(
     .filter((skill) => installed.includes(skill))
     .sort();
   const expected = [...design.skillsForJob[job]].sort();
-  return { loaded, expected, correct: sameSkills(loaded, expected) };
+  const allowed = expected.length === 0 ? [] : [...expected, ...(design.mayAlsoLoad ?? [])];
+  const correct =
+    expected.every((skill) => loaded.includes(skill)) &&
+    loaded.every((skill) => allowed.includes(skill));
+  return { loaded, expected, correct };
 }
 
 export const skillsLabel = (skills: string[]): string =>
@@ -225,7 +262,7 @@ function scored(run: EvalRunData, outcome: RoutingOutcome | undefined): EvalRunD
 }
 
 export function routingArm(agent: Agent, designName: DesignName): ExperimentConfig {
-  const design = designs[designName];
+  const design: Design = designs[designName];
   const skills = design.skills();
   const jobOf = new Map(routingPrompts().map(({ id, job }) => [id, job]));
   const runSlots = slots(concurrentRuns);
@@ -242,7 +279,7 @@ export function routingArm(agent: Agent, designName: DesignName): ExperimentConf
       await runSlots.take();
       await installAmp(sandbox);
       if (skills.length > 0)
-        await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent]));
+        await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent], design.root));
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
       await startWatchdog(sandbox, routingBudget);
     },
