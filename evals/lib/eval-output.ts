@@ -8,7 +8,7 @@ export function failedChecks(output = ""): string[] {
     const name = failedTest.exec(line)?.[1];
     if (!name) return [];
     const error = lines[index + 1]?.trim();
-    return [error ? `${name} (${error.slice(0, 200)})` : name];
+    return [error ? `${name} (${error.slice(0, 500)})` : name];
   });
   return [...new Set(failures)];
 }
