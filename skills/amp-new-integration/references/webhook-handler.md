@@ -10,8 +10,9 @@ format.
 1. **Verify the signature.** Ampersand signs webhook messages with Svix. Check the signature against
    the raw request body with the destination's signing secret, kept in an environment variable.
    Parsing the body as JSON first breaks the check.
-2. **Get the records.** Small results arrive inline in the message. Large ones arrive as a download
-   URL instead, which expires after 15 minutes, so fetch it right away.
+2. **Get the records.** Most results arrive inline in `result`. When `resultInfo.type` is `url`, the
+   records are at `resultInfo.downloadUrl` instead; fetch them from there. The webhook docs say when
+   this happens and how long the URL lasts.
 3. **Store them per customer.** Each message carries the `groupRef` the app passed to the install
    UI. Store records under that customer.
 4. **Upsert by record ID.** Messages can repeat, so writing the same record twice must not create a
@@ -30,12 +31,13 @@ const wh = new Webhook(process.env.AMPERSAND_WEBHOOK_SECRET!);
 
 // Use the raw body: the signature check fails on parsed JSON
 app.post('/ampersand/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-  let msg: any;
   try {
-    msg = wh.verify(req.body, req.headers as Record<string, string>);
+    wh.verify(req.body, req.headers as Record<string, string>);
   } catch {
     return res.status(400).send('Invalid signature');
   }
+  // Parse after verifying; newer svix versions don't return the payload from verify()
+  const msg = JSON.parse(req.body.toString('utf8'));
 
   // Inline results are in msg.result; large ones are at msg.resultInfo.downloadUrl
   const records = msg.resultInfo?.type === 'url'
