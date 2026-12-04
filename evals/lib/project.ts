@@ -68,15 +68,25 @@ export async function deleteIntegrationsNamed(names: string[]): Promise<string[]
   return found.map((integration) => integration.name);
 }
 
+export const integrationsDeployedIn = (transcript = ""): string[] => [
+  ...new Set(
+    [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)].flatMap(
+      (match) => match[1] ?? [],
+    ),
+  ),
+];
+
+export const sharedIntegrationNames = (scenariosDir: string): string[] => [
+  ...new Set(
+    ampYamlFiles(scenariosDir)
+      .flatMap((path) => integrationNames(parse(readFileSync(path, "utf-8"))))
+      .filter((name) => !name.includes(runIdPlaceholder)),
+  ),
+];
+
 export function deployEvidence(transcript = ""): string {
   const commands = transcript.match(/\bamp deploy\b/g)?.length ?? 0;
-  const deployed = [
-    ...new Set(
-      [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)].flatMap(
-        (match) => match[1] ?? [],
-      ),
-    ),
-  ];
+  const deployed = integrationsDeployedIn(transcript);
   return `The transcript mentions amp deploy ${commands} time(s) and confirms deploying ${deployed.length > 0 ? deployed.join(", ") : "nothing"}.`;
 }
 
@@ -91,10 +101,7 @@ export async function expectDeployedThenDelete(names: string[], transcript = "")
 
 export function otherIntegrationsDeployedIn(scenarioDir: string, transcript = ""): string[] {
   const own = integrationsConfirmedDeployedIn(scenarioDir, transcript);
-  const deployed = [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)]
-    .flatMap((match) => match[1] ?? [])
-    .filter((name) => !own.includes(name));
-  return [...new Set(deployed)];
+  return integrationsDeployedIn(transcript).filter((name) => !own.includes(name));
 }
 
 export async function expectOnlyExistingIntegrationRedeployed(
