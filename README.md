@@ -20,7 +20,7 @@ Official [Agent Skills](https://agentskills.io/specification) for using Ampersan
 
 - [`amp-cli`](skills/amp-cli): Use the official [`amp` CLI](https://github.com/amp-labs/cli) to
   test and maintain Ampersand integrations.
-- [`amp-new-integration`](skills/amp-new-integration): Set up a new Ampersand integration end to
+- [`amp-add-integration`](skills/amp-add-integration): Set up a new Ampersand integration end to
   end, from connecting a provider to data arriving.
 
 ## Install
@@ -40,7 +40,7 @@ cp -r skills/amp-cli ~/.agents/skills/
 Then ask:
 
 ```text
-Use $amp-new-integration to connect HubSpot to this app.
+Use $amp-add-integration to connect HubSpot to this app.
 Use $amp-cli to help me test this Ampersand integration.
 ```
 

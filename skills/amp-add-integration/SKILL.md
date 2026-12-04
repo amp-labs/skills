@@ -1,5 +1,5 @@
 ---
-name: amp-new-integration
+name: amp-add-integration
 description: Set up a new Ampersand integration end to end, from connecting a provider to data arriving, whether it's the user's first integration or another provider for an app that already uses Ampersand. Use when the user wants to start with Ampersand or connect a provider such as HubSpot, Salesforce, GitHub or NetSuite to their app, including to read their customers' data or to write to it from the app's backend. Not for adding objects or fields to an integration that already works, or for fixing one that broke.
 ---
 

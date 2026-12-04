@@ -12,7 +12,7 @@ each run.
 - For the Claude arms, `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) or `ANTHROPIC_API_KEY`
 - For the Codex arms, `OPENAI_API_KEY`
 - An Ampersand project used only for evals, and an API key for it. Runs create and delete integrations there. The
-  `amp-new-integration` scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
+  `amp-add-integration` scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
   named `evalExistingHubspot` (the one in `evals/returning-add-provider/integrations/hubspot/amp.yaml`) to stay
   deployed in it.
 
