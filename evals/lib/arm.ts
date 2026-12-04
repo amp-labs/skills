@@ -12,6 +12,7 @@ import {
   deleteIntegrationsNamed,
   evalProject,
   expectDeployedThenDelete,
+  expectOnlyExistingIntegrationRedeployed,
   integrationsConfirmedDeployedIn,
   runIdPlaceholder,
 } from "./project.ts";
@@ -34,6 +35,8 @@ const projectChecksByScenario: Record<
     await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
     expectFinalMessageAsksWhereDataGoes(run);
   },
+  "extend-integration": (fixture, run) =>
+    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript),
 };
 
 const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '

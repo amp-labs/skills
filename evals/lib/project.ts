@@ -76,6 +76,30 @@ export async function expectDeployedThenDelete(names: string[]): Promise<void> {
     throw new Error(`not deployed to project ${evalProject}: ${missing.join(", ")}`);
 }
 
+export function otherIntegrationsDeployedIn(scenarioDir: string, transcript = ""): string[] {
+  const own = integrationsConfirmedDeployedIn(scenarioDir, transcript);
+  const deployed = [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)]
+    .flatMap((match) => match[1] ?? [])
+    .filter((name) => !own.includes(name));
+  return [...new Set(deployed)];
+}
+
+export async function expectOnlyExistingIntegrationRedeployed(
+  scenarioDir: string,
+  transcript = "",
+): Promise<void> {
+  const existing = integrationsConfirmedDeployedIn(scenarioDir, transcript);
+  if (existing.length === 0) throw new Error("the run never redeployed the existing integration");
+  const others = otherIntegrationsDeployedIn(scenarioDir, transcript);
+  if (others.length > 0) throw new Error(`deployed other integrations: ${others.join(", ")}`);
+  const deployed = integrationsIn(await requestEvalProject("GET", "/integrations"));
+  const missing = existing.filter(
+    (name) => !deployed.some((integration) => integration.name === name),
+  );
+  if (missing.length > 0)
+    throw new Error(`no longer deployed to project ${evalProject}: ${missing.join(", ")}`);
+}
+
 function namesInPrompt(scenarioDir: string): string[] {
   const prompt = join(scenarioDir, "PROMPT.md");
   if (!existsSync(prompt)) return [];
