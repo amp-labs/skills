@@ -1,0 +1,4 @@
+interface:
+  display_name: "Amp: Change integration"
+  short_description: "Change an Ampersand integration that already works"
+  default_prompt: "Use $amp-change-integration to add objects or fields to this Ampersand integration."

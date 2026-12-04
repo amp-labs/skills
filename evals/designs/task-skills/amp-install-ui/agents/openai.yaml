@@ -1,0 +1,4 @@
+interface:
+  display_name: "Amp: Install UI"
+  short_description: "Add Ampersand's React install UI to an app"
+  default_prompt: "Use $amp-install-ui to let customers connect this Ampersand integration from the app."

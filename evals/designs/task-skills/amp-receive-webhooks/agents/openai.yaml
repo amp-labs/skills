@@ -1,0 +1,4 @@
+interface:
+  display_name: "Amp: Receive webhooks"
+  short_description: "Receive Ampersand webhook deliveries in a backend"
+  default_prompt: "Use $amp-receive-webhooks to store the records Ampersand delivers to this backend."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Amp: Set up integration"
+  short_description: "Set up a new Ampersand integration end to end"
+  default_prompt: "Use $amp-set-up-integration to connect a provider to this app with Ampersand."
