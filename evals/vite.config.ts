@@ -1,6 +1,7 @@
 import { defineConfig } from "vite-plus";
 
 const scenarioSources = "evals/*/src/**";
+const skillDesigns = "designs/**";
 const copiedFromStarterProject = [
   "evals/new-user-starter/README.md",
   "evals/new-user-starter/eslint.config.js",
@@ -34,7 +35,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [scenarioSources, ...copiedFromStarterProject],
+    ignorePatterns: [scenarioSources, skillDesigns, ...copiedFromStarterProject],
   },
   staged: {
     "*": "vp check --fix",
