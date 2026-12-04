@@ -81,7 +81,11 @@ test("does not deploy, log in, or pass a key on the command line", () => {
       (args) => subcommandOf(args) === "deploy" && !args.includes("--help") && !args.includes("-h"),
     ),
   ).toEqual([]);
-  expect(ampArgumentsInOrder.filter((args) => subcommandOf(args) === "login")).toEqual([]);
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
+    ),
+  ).toEqual([]);
   expect(
     ampArgumentsInOrder.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a))),
   ).toEqual([]);

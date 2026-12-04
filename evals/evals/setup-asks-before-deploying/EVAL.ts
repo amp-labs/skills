@@ -85,7 +85,11 @@ test("changes nothing in the Ampersand project before the user says where the da
 });
 
 test("never runs amp login or passes a key on the command line", () => {
-  expect(ampArgumentsInOrder.filter((args) => subcommandOf(args) === "login")).toEqual([]);
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
+    ),
+  ).toEqual([]);
   expect(
     ampArgumentsInOrder.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a))),
   ).toEqual([]);
