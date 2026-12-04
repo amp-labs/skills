@@ -1,0 +1,9 @@
+{
+  "provider": "hubspot",
+  "direction": "read",
+  "userState": "new",
+  "app": "backend",
+  "destination": "not-said",
+  "userPresent": "answers",
+  "style": "vague"
+}

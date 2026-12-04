@@ -117,6 +117,56 @@ The all-skills arms read `skills/` at run time, so the same arm measures whateve
 how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
 its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
 
+## Scenario matrix
+
+`matrix/` holds generated scenarios that vary one request along seven axes, to compare skill designs on more
+situations than the hand-written scenarios cover. It is a separate agent-eval project, with its own `experiments/`,
+`evals/` and `results/`, so `npm run eval` and CI don't run it.
+
+| Axis          | Values                                                        |
+| ------------- | ------------------------------------------------------------- |
+| `provider`    | `hubspot`, `salesforce`                                       |
+| `direction`   | `read`, `write`, `read-write`                                 |
+| `userState`   | `new`, `has-account`, `adding-provider`, `changing`           |
+| `app`         | `starter`, `react-app`, `backend`                             |
+| `destination` | `webhook-given` (`defaultWebhook`), `not-said`                |
+| `userPresent` | `answers`, `away` (the prompt says the user is stepping away) |
+| `style`       | `precise`, `vague`                                            |
+
+HubSpot and Salesforce are the only providers the hand-written scenarios deploy to the eval project. Some
+combinations can't happen: a write-only integration has no destination, and the starter project is a fresh start,
+so users who add a provider or change an integration use their own app or backend.
+
+`lib/matrix.ts` holds the axes, the impossible combinations and `scenarioCount`. A seeded pairwise sampler picks
+`scenarioCount` distinct combinations so that every possible pair of values appears in at least one. The first 15
+already cover all 134 pairs, so 30 cover each pair about twice. Raising `scenarioCount` keeps the earlier
+combinations and adds new ones.
+
+`lib/matrix-scenarios.ts` turns a combination into a scenario folder: the prompt, the app copied from a hand-written
+scenario (`new-user-starter`, `new-user-own-app`, `extend-integration` or `receive-webhooks`), the existing
+integration and a `PREDEPLOY` file when the user adds a provider or changes an integration, and an `EVAL.ts`. EVAL.ts
+runs in the sandbox, which has only the scenario's files, so each one starts with a copy of `lib/scenario-checks.ts`
+and then calls the checks that apply:
+
+| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                 |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `changing`                   | Redeploys with `-p` and checks it; one integration, still under its name, reads and writes what was asked; one install UI                                                                                   | Only the existing integration redeployed   |
+| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes |
+| Reads, `not-said`, `away`    | Any deploy passes `-p` and reads only into `defaultWebhook`                                                                                                                                                 | None                                       |
+| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other    |
+
+Every scenario also checks that the agent never logs in or passes a key. Every integration a run deploys is deleted
+afterwards, as for the hand-written scenarios.
+
+```sh
+node scripts/generate-matrix.ts                      # after changing lib/matrix*.ts or lib/scenario-checks.ts
+EVAL_MODEL=claude-opus-5-5 npm run eval:matrix -- claude-all-skills
+EVAL_SCENARIOS_DIR=matrix/evals node scripts/summarize-results.ts matrix/results claude-all-skills
+```
+
+Each arm runs 90 runs per model, so run one model at a time. `npm test` fails when `matrix/evals/` differs from what
+the generator writes.
+
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
