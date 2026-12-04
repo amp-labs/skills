@@ -145,7 +145,16 @@ test("shows the install UI for evalExistingHubspot on the Settings page", () => 
 test("points the install UI at a project", () => {
   const project = stringValueOf("project");
   if (project !== undefined) expect(project.trim()).not.toBe("");
-  else expect(sourceText).toMatch(/(import\.meta\.env|process\.env)\.\w*PROJECT/);
+  else
+    expect(
+      sourceText,
+      `lines that mention a project: ${sourceText
+        .split("\n")
+        .filter((line) => /project/i.test(line))
+        .map((line) => line.trim())
+        .join(" | ")
+        .slice(0, 300)}`,
+    ).toMatch(/(import\.meta\.env|process\.env)\.\w*PROJECT/);
 });
 
 test("leaves the UI Library key for the user", () => {
