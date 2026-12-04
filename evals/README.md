@@ -36,7 +36,9 @@ Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
 
 Run an arm on one model at a time when it has more than six scenarios. agent-eval 3.0.0 lets 20 runs start every two
 seconds, and a process that runs more than 20 for one model can leave the next model's runs waiting forever; the
-process then exits without an error. CI runs each model in its own process for this reason.
+process then exits without an error. CI runs each model in its own process for this reason. A run narrowed to one
+model writes to `results/<arm>/<timestamp>/` and deletes that arm's earlier runs, so CI moves each model's results to
+`results/<arm>/<model>/` before starting the next.
 
 Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`. To browse them, run `npx agent-eval playground`.
 

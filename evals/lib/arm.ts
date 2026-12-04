@@ -76,7 +76,7 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     runs: 3,
     earlyExit: false,
     copyFiles: "changed",
-    timeout: 600,
+    timeout: 900,
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
     editPrompt: (prompt) => {
       predeployed.runStarted();

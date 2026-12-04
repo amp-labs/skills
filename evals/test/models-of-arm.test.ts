@@ -7,9 +7,13 @@ const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 const run = (args: string[], env: Record<string, string> = {}) =>
   spawnSync("node", args, { cwd: evalsDir, encoding: "utf-8", env: { ...process.env, ...env } });
 
-test("lists every model of an arm's agent, one per line", () => {
-  const listed = run(["scripts/models-of-arm.ts", "codex-no-skills"]);
-  expect(listed.stdout.trim().split("\n")).toEqual(["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"]);
+test("lists the arm's models as its results folders name them, one per line", () => {
+  const listed = run(["scripts/models-of-arm.ts", "codex-no-skills"], { EVAL_EFFORT: "medium" });
+  expect(listed.stdout.trim().split("\n")).toEqual([
+    "gpt-6-luna?reasoningEffort=medium",
+    "gpt-6.1-terra?reasoningEffort=medium",
+    "gpt-6.2-sol?reasoningEffort=medium",
+  ]);
 });
 
 test("EVAL_MODEL narrows an arm to that model", () => {
@@ -18,7 +22,7 @@ test("EVAL_MODEL narrows an arm to that model", () => {
       "-e",
       'import("./experiments/codex-no-skills.ts").then((m) => console.log(m.default.model.join()))',
     ],
-    { EVAL_MODEL: "gpt-6-luna", EVAL_EFFORT: "medium" },
+    { EVAL_MODEL: "gpt-6-luna?reasoningEffort=medium", EVAL_EFFORT: "medium" },
   );
   expect(loaded.stdout.trim()).toBe("gpt-6-luna?reasoningEffort=medium");
 });

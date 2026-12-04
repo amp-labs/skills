@@ -5,11 +5,8 @@ export const modelsByAgent = {
 
 export type Agent = keyof typeof modelsByAgent;
 
-export const isAgent = (value: unknown): value is Agent =>
-  typeof value === "string" && Object.hasOwn(modelsByAgent, value);
-
 export function modelsFromEnvironment(agent: Agent): string[] {
-  const only = process.env.EVAL_MODEL;
+  const only = process.env.EVAL_MODEL?.split("?")[0];
   if (!only) return modelsByAgent[agent];
   if (!modelsByAgent[agent].includes(only))
     throw new Error(`EVAL_MODEL must be one of ${modelsByAgent[agent].join(", ")}, not "${only}"`);
