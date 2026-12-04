@@ -7,4 +7,5 @@ const design = designSkills("minimal");
 export default arm("codex", design.names, {
   skillsFrom: design.root,
   projectChecks: matrixProjectChecks(),
+  runs: 1,
 });

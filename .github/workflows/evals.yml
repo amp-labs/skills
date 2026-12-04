@@ -11,6 +11,14 @@ on:
         type: choice
         options: [medium, low, high]
         default: medium
+      tier:
+        description: Which scenarios to run. matrix and routing compare skill designs
+        type: choice
+        options: [main, matrix, routing]
+        default: main
+      models:
+        description: For matrix and routing, the models to run, separated by spaces
+        default: claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra
   pull_request:
     types: [labeled]
 
@@ -21,7 +29,7 @@ jobs:
   evals:
     name: run evals
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.tier || 'main') == 'main') ||
       (github.event.label.name == 'run-evals' &&
       github.event.pull_request.head.repo.full_name == github.repository)
     concurrency:
@@ -35,3 +43,18 @@ jobs:
       arms: ${{ inputs.arms || 'all' }}
       effort: ${{ inputs.effort || 'medium' }}
       report: evals
+
+  tiers:
+    name: run eval tiers
+    if: github.event_name == 'workflow_dispatch' && inputs.tier != 'main'
+    concurrency:
+      group: evals
+    permissions:
+      contents: read
+    uses: ./.github/workflows/run-eval-tiers.yml
+    secrets: inherit
+    with:
+      tier: ${{ inputs.tier }}
+      arms: ${{ inputs.arms }}
+      models: ${{ inputs.models }}
+      effort: ${{ inputs.effort }}

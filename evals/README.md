@@ -225,6 +225,9 @@ Maintainers can run the evals on GitHub with the keys in the `evals` environment
 table; transcripts stay out of CI because the repository is public.
 
 - Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort.
+- To compare skill designs, run it with `tier` set to `matrix` or `routing`, the arms from that tier's
+  `experiments/`, and the models to run. Each routing arm's report is built on its runner, so transcripts never
+  leave it.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 

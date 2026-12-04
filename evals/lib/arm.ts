@@ -88,14 +88,15 @@ export function arm(
   {
     skillsFrom = skillsRoot,
     projectChecks = projectChecksByScenario,
-  }: { skillsFrom?: string; projectChecks?: Record<string, ProjectCheck> } = {},
+    runs = 3,
+  }: { skillsFrom?: string; projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
 ): ExperimentConfig {
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   return {
     agent,
     ...agentAtEffort(agent),
     sandbox: "docker",
-    runs: 3,
+    runs,
     earlyExit: false,
     copyFiles: "changed",
     timeout: 900,
