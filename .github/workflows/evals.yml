@@ -19,6 +19,9 @@ on:
       models:
         description: For matrix and routing, the models to run, separated by spaces
         default: claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra
+      runs:
+        description: For matrix, how many times to run each scenario per model
+        default: "1"
   pull_request:
     types: [labeled]
 
@@ -57,4 +60,5 @@ jobs:
       tier: ${{ inputs.tier }}
       arms: ${{ inputs.arms }}
       models: ${{ inputs.models }}
+      runs: ${{ inputs.runs }}
       effort: ${{ inputs.effort }}

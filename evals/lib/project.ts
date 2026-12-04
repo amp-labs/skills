@@ -58,6 +58,22 @@ export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript 
   return [...new Set(confirmed)];
 }
 
+export async function integrationsByAge(
+  before: Date,
+): Promise<{ older: string[]; undated: string[] }> {
+  const body = await requestEvalProject("GET", "/integrations");
+  if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
+  const older: string[] = [];
+  const undated: string[] = [];
+  for (const item of body) {
+    if (!isRecord(item) || typeof item.name !== "string") continue;
+    const created = typeof item.createTime === "string" ? Date.parse(item.createTime) : Number.NaN;
+    if (Number.isNaN(created)) undated.push(item.name);
+    else if (created < before.getTime()) older.push(item.name);
+  }
+  return { older, undated };
+}
+
 export async function deleteIntegrationsNamed(names: string[]): Promise<string[]> {
   if (names.length === 0) return [];
   const deployed = integrationsIn(await requestEvalProject("GET", "/integrations"));

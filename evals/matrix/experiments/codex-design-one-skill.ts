@@ -7,5 +7,5 @@ const design = designSkills("one-skill");
 export default arm("codex", design.names, {
   skillsFrom: design.root,
   projectChecks: matrixProjectChecks(),
-  runs: 3,
+  runs: 1,
 });
