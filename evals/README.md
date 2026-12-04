@@ -76,8 +76,20 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
 4. Add the scenario to the table above.
 
+## Arms
+
 Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
 an arm's results show what its skills change on tasks they are not meant for too.
+
+| Arm                                     | Skills                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude-no-skills`, `codex-no-skills`   | None, the baseline                                                                               |
+| `claude-<skill>`, `codex-<skill>`       | One skill, to measure it alone                                                                   |
+| `claude-all-skills`, `codex-all-skills` | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
+
+The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
+how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
+its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
 
 ## Tests
 
