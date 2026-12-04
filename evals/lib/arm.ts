@@ -24,8 +24,10 @@ import {
 } from "./project.ts";
 import { skillFiles, skillsRoot } from "./skills.ts";
 import {
+  excerpt,
   expectFinalMessageAsksWhereDataGoes,
   expectFinalMessageListsWhereDataGoes,
+  finalAssistantMessage,
 } from "./transcript.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
@@ -129,13 +131,21 @@ export function arm(
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
     onRunComplete: async ({ fixture, runIndex, config, runData }) => {
-      const failed = failedChecks(runData.outputContent?.eval);
-      if (failed.length > 0)
+      const label = `${fixture.name} [${runIndex + 1}] (${String(config.model)})`;
+      const logFinalMessage = () =>
         process.stderr.write(
-          `${fixture.name} [${runIndex + 1}] (${String(config.model)}) EVAL.ts failed: ${failed.join("; ")}\n`,
+          `${label} final message: ${excerpt(finalAssistantMessage(runData.transcript) || "(none)", 800)}\n`,
         );
+      const failed = failedChecks(runData.outputContent?.eval);
+      if (failed.length > 0) {
+        process.stderr.write(`${label} EVAL.ts failed: ${failed.join("; ")}\n`);
+        logFinalMessage();
+      }
       try {
         await projectChecks[fixture.name]?.(fixture, runData);
+      } catch (error) {
+        if (failed.length === 0) logFinalMessage();
+        throw error;
       } finally {
         const shared = [
           ...sharedIntegrationNames(dirname(fixture.path)),

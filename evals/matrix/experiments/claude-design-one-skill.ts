@@ -7,5 +7,5 @@ const design = designSkills("one-skill");
 export default arm("claude-code", design.names, {
   skillsFrom: design.root,
   projectChecks: matrixProjectChecks(),
-  runs: 1,
+  runs: 3,
 });
