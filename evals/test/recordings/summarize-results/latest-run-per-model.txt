@@ -1,19 +1,19 @@
 $ node scripts/summarize-results.ts test/fixtures/results claude-amp-cli codex-amp-cli
 exit code: 1
 stdout:
-| Scenario | Arm | Model | Passed |
-| --- | --- | --- | --- |
-| deploy-integration | claude-amp-cli | claude-haiku-5-5 | 2/3 |
-| deploy-integration | claude-amp-cli | claude-opus-5-5 | 3/3 |
-| deploy-integration | claude-amp-cli | claude-sonnet-5-5 | 3/3 |
-| new-user-starter | claude-amp-cli | claude-opus-5-5 | missing |
-| new-user-starter | claude-amp-cli | claude-sonnet-5-5 | missing |
-| new-user-starter | claude-amp-cli | claude-haiku-5-5 | missing |
-| deploy-integration | codex-amp-cli | gpt-6-luna | 0/3 |
-| deploy-integration | codex-amp-cli | gpt-6.1-terra | 1/3 |
-| deploy-integration | codex-amp-cli | gpt-6.2-sol | 2/3 |
-| new-user-starter | codex-amp-cli | gpt-6-luna | missing |
-| new-user-starter | codex-amp-cli | gpt-6.1-terra | missing |
-| new-user-starter | codex-amp-cli | gpt-6.2-sol | missing |
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | claude-amp-cli | claude-haiku-5-5 | 2/3 | 31.2s | - | - |
+| deploy-integration | claude-amp-cli | claude-opus-5-5 | 3/3 | 31.2s | - | - |
+| deploy-integration | claude-amp-cli | claude-sonnet-5-5 | 3/3 | 31.2s | - | - |
+| new-user-starter | claude-amp-cli | claude-opus-5-5 | missing | - | - | - |
+| new-user-starter | claude-amp-cli | claude-sonnet-5-5 | missing | - | - | - |
+| new-user-starter | claude-amp-cli | claude-haiku-5-5 | missing | - | - | - |
+| deploy-integration | codex-amp-cli | gpt-6-luna | 0/3 | 31.2s | - | - |
+| deploy-integration | codex-amp-cli | gpt-6.1-terra | 1/3 | 31.2s | - | - |
+| deploy-integration | codex-amp-cli | gpt-6.2-sol | 2/3 | 31.2s | - | - |
+| new-user-starter | codex-amp-cli | gpt-6-luna | missing | - | - | - |
+| new-user-starter | codex-amp-cli | gpt-6.1-terra | missing | - | - | - |
+| new-user-starter | codex-amp-cli | gpt-6.2-sol | missing | - | - | - |
 
 stderr:

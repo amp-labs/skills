@@ -1,13 +1,25 @@
-import { latestResults, type ScenarioResult } from "../lib/results.ts";
+import {
+  average,
+  combinedMean,
+  count,
+  latestResults,
+  type Mean,
+  type ScenarioResult,
+  seconds,
+} from "../lib/results.ts";
 
 const significance = 0.05;
 
 type Counts = { passed: number; total: number };
 
+type Costs = { duration: Mean | null; tokens: Mean | null; toolCalls: Mean | null };
+
 type Comparison = {
   arm: string;
   main: Counts;
   branch: Counts;
+  mainCosts: Costs;
+  branchCosts: Costs;
   mainWorkloads: number;
   branchWorkloads: number;
   onlyOnBranch: number;
@@ -25,6 +37,12 @@ const totals = (results: ScenarioResult[]): Counts =>
     { passed: 0, total: 0 },
   );
 
+const costs = (results: ScenarioResult[]): Costs => ({
+  duration: combinedMean(results.map((result) => result.duration)),
+  tokens: combinedMean(results.map((result) => result.tokens)),
+  toolCalls: combinedMean(results.map((result) => result.toolCalls)),
+});
+
 function compare(branchDir: string, mainDir: string, arm: string): Comparison {
   const mainResults = latestResults(mainDir, arm);
   const branchResults = latestResults(branchDir, arm);
@@ -38,6 +56,8 @@ function compare(branchDir: string, mainDir: string, arm: string): Comparison {
     arm,
     main: totals(sharedMain),
     branch: totals(sharedBranch),
+    mainCosts: costs(sharedMain),
+    branchCosts: costs(sharedBranch),
     mainWorkloads: onMain.size,
     branchWorkloads: onBranch.size,
     onlyOnBranch: onBranch.size - sharedBranch.length,
@@ -80,6 +100,16 @@ function notCompared({ onlyOnBranch, onlyOnMain }: Comparison): string {
   return parts.join(", ") || "-";
 }
 
+const sides = (main: Mean | null, branch: Mean | null, format: (value: Mean | null) => string) =>
+  main || branch ? `${format(main)} → ${format(branch)}` : "-";
+
+const costColumns = ({ mainCosts: main, branchCosts: branch }: Comparison): string =>
+  [
+    sides(main.duration, branch.duration, seconds),
+    sides(main.tokens, branch.tokens, count),
+    sides(main.toolCalls, branch.toolCalls, average),
+  ].join(" | ");
+
 const [branchResults, mainResults, ...arms] = process.argv.slice(2);
 if (!branchResults || !mainResults || arms.length === 0) {
   process.stderr.write("Usage: compare-results.ts <branch results> <main results> <arm>...\n");
@@ -96,11 +126,11 @@ const rows = arms.map((arm) => {
 });
 
 const table = [
-  "| Arm | main | branch | p | Verdict | Not compared |",
-  "| --- | --- | --- | --- | --- | --- |",
+  "| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ...rows.map(
     (row) =>
-      `| ${row.arm} | ${rate(row.main)} | ${rate(row.branch)} | ${row.p?.toFixed(3) ?? "-"} | ${row.verdict} | ${notCompared(row)} |`,
+      `| ${row.arm} | ${rate(row.main)} | ${rate(row.branch)} | ${row.p?.toFixed(3) ?? "-"} | ${row.verdict} | ${notCompared(row)} | ${costColumns(row)} |`,
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);

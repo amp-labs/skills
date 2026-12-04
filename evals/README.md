@@ -35,6 +35,10 @@ Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
 
 Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`. To browse them, run `npx agent-eval playground`.
 
+`node scripts/summarize-results.ts results <arm>...` prints a table of each scenario's passed runs, mean time, mean
+total tokens, and mean tool calls. Time and tokens come from the scenario's `summary.json`, and tool calls from each
+run's `result.json`. Means cover the runs that reported them, and `-` means none did.
+
 A results tree holds one effort, recorded in `results/effort`. Claude Code results are keyed by arm and model
 alone, so a run at a second effort would replace them: `npm run eval` stops instead. Move `results/` aside to
 switch efforts.
@@ -95,7 +99,8 @@ its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skill
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
-transcript credits to a run, and the pass-rate table. When behavior changes on purpose, read the diff, then run
+transcript credits to a run, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
+through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
 `npx vp test -u` to update the recording.
 
 ## Run in CI
@@ -116,7 +121,9 @@ The `eval-gate` check runs on every pull request that is ready for review. A cha
 it; a change to `lib/`, `experiments/`, `evals/`, or the package files runs every arm. Each arm also runs on `main`,
 and the check fails when an arm passes significantly less often than on `main` (one-sided Fisher exact test,
 p < 0.05). Only the model and scenario pairs both sides ran count toward the test, so adding a model or a scenario
-is not a regression; the table reports how many pairs each side ran alone. Pull requests that change nothing it
+is not a regression; the table reports how many pairs each side ran alone, and the mean time, tokens, and tool calls
+of the shared pairs on each side. Only `summary.json` files reach the report, so its tool-call columns show `-`; each
+arm's job summary has them. Pull requests that change nothing it
 covers pass without running evals. Pull requests from forks cannot use the keys, so the check fails when they
 change a skill or the harness.
 

@@ -1,0 +1,8 @@
+$ node scripts/compare-results.ts test/fixtures/results test/fixtures/main-results measured
+exit code: 0
+stdout:
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| measured | 4/6 | 2/6 | 0.284 | lower, not significant | - | 225.0s → 295.0s | 96,000 → 127,380 | 10.5 → 15.7 |
+
+stderr:

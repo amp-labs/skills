@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "duration": 150,
+  "model": "claude-opus-5-5",
+  "o11y": {
+    "totalTurns": 12,
+    "toolCalls": {
+      "shell": 10
+    },
+    "totalToolCalls": 10
+  }
+}
