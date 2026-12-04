@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
 import { failedChecks } from "./eval-output.ts";
@@ -23,6 +24,8 @@ import {
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
 import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
+
+const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
 
 export type ProjectCheck = (fixture: EvalFixture, run: EvalRunData) => Promise<void>;
 
@@ -122,7 +125,10 @@ export function arm(
       try {
         await projectChecks[fixture.name]?.(fixture, runData);
       } finally {
-        const shared = sharedIntegrationNames(dirname(fixture.path));
+        const shared = [
+          ...sharedIntegrationNames(dirname(fixture.path)),
+          ...sharedIntegrationNames(handWrittenScenarios),
+        ];
         await deleteIntegrationsNamed(
           integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
         );
