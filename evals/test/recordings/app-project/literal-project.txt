@@ -1,0 +1,5 @@
+src/ampersand.tsx:
+const options = { project: "eval-project", apiKey: "UI_LIBRARY_API_KEY" };
+
+projects: eval-project
+files with credentials: none

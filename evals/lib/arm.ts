@@ -11,6 +11,7 @@ import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.t
 import {
   deleteIntegrationsNamed,
   evalProject,
+  expectAppPointsAtEvalProject,
   expectDeployedThenDelete,
   expectOnlyExistingIntegrationRedeployed,
   integrationsConfirmedDeployedIn,
@@ -37,6 +38,7 @@ const projectChecksByScenario: Record<
   },
   "extend-integration": (fixture, run) =>
     expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript),
+  "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
 const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '

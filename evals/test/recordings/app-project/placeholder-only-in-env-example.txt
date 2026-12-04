@@ -1,0 +1,5 @@
+.env.example:
+VITE_AMPERSAND_PROJECT=your-project
+
+projects: none
+files with credentials: none

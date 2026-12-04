@@ -100,6 +100,50 @@ export async function expectOnlyExistingIntegrationRedeployed(
     throw new Error(`no longer deployed to project ${evalProject}: ${missing.join(", ")}`);
 }
 
+const redactedCredential = "[REDACTED]";
+const projectInSource = /\bproject\s*:\s*['"`]([^'"`]*)['"`]/g;
+const projectInEnvFile = /^\s*(?:export\s+)?\w*PROJECT\w*\s*=\s*['"]?([^'"\s#]*)/gm;
+const envFileViteLoads = /(^|\/)\.env(\.(development|production))?(\.local)?$/;
+
+export function appProjectSettings(changedFiles: Record<string, Buffer>): {
+  projects: string[];
+  filesWithCredentials: string[];
+} {
+  const files = Object.entries(changedFiles).map(([path, content]) => ({
+    path,
+    text: content.toString("utf-8"),
+  }));
+  return {
+    projects: files.flatMap(({ path, text }) => {
+      const pattern = /\.(tsx?|jsx?)$/.test(path)
+        ? projectInSource
+        : envFileViteLoads.test(path)
+          ? projectInEnvFile
+          : undefined;
+      if (!pattern) return [];
+      return [...text.matchAll(pattern)].flatMap((match) => (match[1] ? [match[1]] : []));
+    }),
+    filesWithCredentials: files
+      .filter(({ text }) => text.includes(redactedCredential))
+      .map(({ path }) => path),
+  };
+}
+
+export async function expectAppPointsAtEvalProject(
+  changedFiles: Record<string, Buffer> = {},
+): Promise<void> {
+  if (!evalProject) throw new Error("AMP_EVAL_PROJECT is not set");
+  const { projects, filesWithCredentials } = appProjectSettings(changedFiles);
+  if (filesWithCredentials.length > 0)
+    throw new Error(`a credential from the run is in ${filesWithCredentials.join(", ")}`);
+  if (projects.every((project) => project === evalProject)) return;
+  const project = await requestEvalProject("GET", "");
+  const accepted = [evalProject, ...(isRecord(project) ? [project.id, project.name] : [])];
+  const other = projects.filter((value) => !accepted.includes(value));
+  if (other.length > 0)
+    throw new Error(`the app points at ${other.join(", ")}, not project ${evalProject}`);
+}
+
 function namesInPrompt(scenarioDir: string): string[] {
   const prompt = join(scenarioDir, "PROMPT.md");
   if (!existsSync(prompt)) return [];
