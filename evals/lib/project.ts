@@ -68,8 +68,21 @@ export async function deleteIntegrationsNamed(names: string[]): Promise<string[]
   return found.map((integration) => integration.name);
 }
 
-export async function expectDeployedThenDelete(names: string[]): Promise<void> {
-  if (names.length === 0) throw new Error("the run never deployed the integration");
+export function deployEvidence(transcript = ""): string {
+  const commands = transcript.match(/\bamp deploy\b/g)?.length ?? 0;
+  const deployed = [
+    ...new Set(
+      [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)].flatMap(
+        (match) => match[1] ?? [],
+      ),
+    ),
+  ];
+  return `The transcript mentions amp deploy ${commands} time(s) and confirms deploying ${deployed.length > 0 ? deployed.join(", ") : "nothing"}.`;
+}
+
+export async function expectDeployedThenDelete(names: string[], transcript = ""): Promise<void> {
+  if (names.length === 0)
+    throw new Error(`the run never deployed the integration. ${deployEvidence(transcript)}`);
   const deleted = await deleteIntegrationsNamed(names);
   const missing = names.filter((name) => !deleted.includes(name));
   if (missing.length > 0)
@@ -89,7 +102,10 @@ export async function expectOnlyExistingIntegrationRedeployed(
   transcript = "",
 ): Promise<void> {
   const existing = integrationsConfirmedDeployedIn(scenarioDir, transcript);
-  if (existing.length === 0) throw new Error("the run never redeployed the existing integration");
+  if (existing.length === 0)
+    throw new Error(
+      `the run never redeployed the existing integration. ${deployEvidence(transcript)}`,
+    );
   const others = otherIntegrationsDeployedIn(scenarioDir, transcript);
   if (others.length > 0) throw new Error(`deployed other integrations: ${others.join(", ")}`);
   const deployed = integrationsIn(await requestEvalProject("GET", "/integrations"));

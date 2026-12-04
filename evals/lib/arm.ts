@@ -21,7 +21,10 @@ import { skillFiles } from "./skills.ts";
 import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
 
 const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
-  expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+  expectDeployedThenDelete(
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+    run.transcript,
+  );
 
 const projectChecksByScenario: Record<
   string,

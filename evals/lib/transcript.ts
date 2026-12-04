@@ -35,5 +35,12 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
   const message = finalAssistantMessage(run.transcript);
   if (!message) throw new Error("the transcript has no final message from the agent");
   if (!asksWhereDataGoes(message))
-    throw new Error("the agent's final message does not ask where the data should be delivered");
+    throw new Error(
+      `the agent's final message does not ask where the data should be delivered. It begins: ${excerpt(message)}`,
+    );
 }
+
+export const excerpt = (text: string, length = 300): string => {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > length ? `${flat.slice(0, length)}…` : flat;
+};
