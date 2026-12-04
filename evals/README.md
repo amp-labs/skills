@@ -76,9 +76,8 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
 4. Add the scenario to the table above.
 
-Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. An arm with skills runs the scenarios
-listed for them in `scenariosBySkill` in `lib/arm.ts`, so add a new scenario there too. An arm without skills runs
-every scenario.
+Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
+an arm's results show what its skills change on tasks they are not meant for too.
 
 ## Tests
 

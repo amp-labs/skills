@@ -15,6 +15,7 @@ test.each(Object.keys(cases))("%s", async (name) => {
   const run = spawnSync("node", ["scripts/summarize-results.ts", ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
+    env: { ...process.env, EVAL_SCENARIOS_DIR: "test/fixtures/scenarios" },
   });
   const recording = [
     `$ node scripts/summarize-results.ts ${args.join(" ")}`,

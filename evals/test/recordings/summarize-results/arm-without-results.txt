@@ -6,6 +6,9 @@ stdout:
 | deploy-integration | claude-amp-cli | claude-haiku-5-5 | 2/3 |
 | deploy-integration | claude-amp-cli | claude-opus-5-5 | 3/3 |
 | deploy-integration | claude-amp-cli | claude-sonnet-5-5 | 3/3 |
+| new-user-starter | claude-amp-cli | claude-opus-5-5 | missing |
+| new-user-starter | claude-amp-cli | claude-sonnet-5-5 | missing |
+| new-user-starter | claude-amp-cli | claude-haiku-5-5 | missing |
 |  | codex-no-skills |  | no results |
 
 stderr:

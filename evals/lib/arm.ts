@@ -15,17 +15,6 @@ import {
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
 
-const scenariosBySkill: Record<string, string[]> = {
-  "amp-cli": ["deploy-integration"],
-  "amp-new-integration": [
-    "new-user-starter",
-    "new-user-own-app",
-    "returning-add-provider",
-    "write-only",
-    "not-for-broken-sync",
-  ],
-};
-
 const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
   expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
 
@@ -66,7 +55,6 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     earlyExit: false,
     copyFiles: "changed",
     timeout: 600,
-    evals: skills.length > 0 ? skills.flatMap((skill) => scenariosBySkill[skill] ?? []) : undefined,
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
     editPrompt: (prompt) =>
       prompt
