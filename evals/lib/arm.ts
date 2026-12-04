@@ -4,7 +4,7 @@ import { installAmp } from "./amp.ts";
 import {
   type Agent,
   effortFromEnvironment,
-  modelsByAgent,
+  modelsFromEnvironment,
   projectSkillsDirByAgent,
 } from "./models.ts";
 import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.ts";
@@ -65,8 +65,8 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     agent,
     model:
       agent === "codex"
-        ? modelsByAgent.codex.map((model) => `${model}?reasoningEffort=${effort}`)
-        : modelsByAgent[agent],
+        ? modelsFromEnvironment(agent).map((model) => `${model}?reasoningEffort=${effort}`)
+        : modelsFromEnvironment(agent),
     agentOptions: agent === "claude-code" ? { effort } : undefined,
     sandbox: "docker",
     runs: 3,

@@ -27,11 +27,16 @@ export AMP_EVAL_PROJECT=...       # name or ID of the eval project
 npm run eval -- '*'                   # every arm
 EVAL_EFFORT=low npm run eval -- '*'   # every arm at low effort
 npm run eval -- claude-amp-cli        # one arm
+EVAL_MODEL=claude-haiku-5-5 npm run eval -- claude-amp-cli   # one arm on one model
 ```
 
 agent-eval runs the arms you name at the same time, so on a small machine run them one by one.
 
 Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
+
+Run an arm on one model at a time when it has more than six scenarios. agent-eval 3.0.0 lets 20 runs start every two
+seconds, and a process that runs more than 20 for one model can leave the next model's runs waiting forever; the
+process then exits without an error. CI runs each model in its own process for this reason.
 
 Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`. To browse them, run `npx agent-eval playground`.
 

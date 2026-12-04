@@ -93,7 +93,15 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-        run: npm run eval -- "$ARM" || true
+        # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process
+        run: |
+          if [ ! -f scripts/models-of-arm.ts ]; then
+            npm run eval -- "$ARM" || true
+            exit 0
+          fi
+          for model in $(node scripts/models-of-arm.ts "$ARM"); do
+            EVAL_MODEL="$model" npm run eval -- "$ARM" || true
+          done
 
       - name: Pack pass counts
         if: always()
