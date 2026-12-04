@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"reasoning","text":"**Checking the Ampersand project**"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc 'amp list:destinations -p acme-dev'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc 'amp list:destinations -p acme-dev'","aggregated_output":"Name: defaultWebhook, Type: webhook\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"agent_message","text":"I haven't changed anything in acme-dev yet. I found one webhook destination, defaultWebhook.\n\nWhere do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in your own backend? Once you tell me, I'll write and deploy hubspotContacts1a2b3c4d and add the install UI."}}
+{"type":"turn.completed","usage":{"input_tokens":5200,"cached_input_tokens":3100,"output_tokens":420}}

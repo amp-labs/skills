@@ -75,6 +75,11 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 | `write-only`             | The backend only writes contacts to HubSpot: the agent deploys a write-only integration with no destination, and still adds the install UI                                                                           |
 | `not-for-broken-sync`    | A user asks why their HubSpot sync stopped: the agent deploys nothing and changes no files                                                                                                                           |
 
+Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
+assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
+goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
+should go, be sent, be delivered, land, or end up.
+
 ## Add a scenario
 
 1. Create `evals/<scenario>/` with `PROMPT.md`, `EVAL.ts`, `package.json`, and the files the agent starts with.
@@ -105,7 +110,8 @@ its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skill
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
-transcript credits to a run, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
+transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
+where the data goes, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
 through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
 `npx vp test -u` to update the recording.
 

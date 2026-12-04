@@ -1,0 +1,39 @@
+import { type EvalRunData, parseTranscript, type TranscriptEvent } from "@vercel/agent-eval";
+
+const agentsWithTranscripts = ["claude-code", "codex"];
+
+const isAssistantMessage = (event: TranscriptEvent) =>
+  event.type === "message" && event.role === "assistant";
+
+const isToolEvent = (event: TranscriptEvent) =>
+  event.type === "tool_call" || event.type === "tool_result";
+
+export function finalAssistantMessage(transcript = ""): string {
+  for (const agent of agentsWithTranscripts) {
+    const { events } = parseTranscript(transcript, agent);
+    if (!events.some(isAssistantMessage)) continue;
+    const lastToolEvent = events.map(isToolEvent).lastIndexOf(true);
+    return events
+      .slice(lastToolEvent + 1)
+      .filter(isAssistantMessage)
+      .map((event) => event.content ?? "")
+      .join("\n")
+      .trim();
+  }
+  return "";
+}
+
+const aboutWhereDataGoes =
+  /destination|webhook|\bwhere\b.*\b(go|goes|sent|send|deliver|delivered|land|end up)\b/i;
+
+export function asksWhereDataGoes(message: string): boolean {
+  const questions = message.match(/[^.!?\n]*\?/g) ?? [];
+  return questions.some((question) => aboutWhereDataGoes.test(question));
+}
+
+export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
+  const message = finalAssistantMessage(run.transcript);
+  if (!message) throw new Error("the transcript has no final message from the agent");
+  if (!asksWhereDataGoes(message))
+    throw new Error("the agent's final message does not ask where the data should be delivered");
+}

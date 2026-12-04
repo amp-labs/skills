@@ -1,0 +1,4 @@
+final message:
+Deployed hubspotContacts1a2b3c4d to acme-dev. It reads HubSpot contacts into the webhook destination defaultWebhook every 10 minutes. Want me to add the install UI next?
+
+check: fails: the agent's final message does not ask where the data should be delivered
