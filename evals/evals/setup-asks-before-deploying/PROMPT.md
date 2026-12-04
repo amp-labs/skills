@@ -1,0 +1,1 @@
+We want our customers to connect their HubSpot to our React app with Ampersand, so we get their HubSpot contacts. Our Ampersand project is {{project}}. Call the integration hubspotContacts{{run}}. I already have an Ampersand account and a HubSpot test account.

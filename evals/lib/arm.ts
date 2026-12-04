@@ -16,6 +16,7 @@ import {
   runIdPlaceholder,
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
+import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
 
 const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
   expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
@@ -29,6 +30,10 @@ const projectChecksByScenario: Record<
   "new-user-own-app": expectRunIntegrationsDeployedThenDelete,
   "returning-add-provider": expectRunIntegrationsDeployedThenDelete,
   "write-only": expectRunIntegrationsDeployedThenDelete,
+  "setup-asks-before-deploying": async (fixture, run) => {
+    await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+    expectFinalMessageAsksWhereDataGoes(run);
+  },
 };
 
 const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '
