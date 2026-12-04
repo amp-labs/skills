@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
+import { failedChecks } from "./eval-output.ts";
 import {
   type Agent,
   effortFromEnvironment,
@@ -96,7 +97,12 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
       );
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
-    onRunComplete: async ({ fixture, runData }) => {
+    onRunComplete: async ({ fixture, runIndex, config, runData }) => {
+      const failed = failedChecks(runData.outputContent?.eval);
+      if (failed.length > 0)
+        process.stderr.write(
+          `${fixture.name} [${runIndex + 1}] (${String(config.model)}) EVAL.ts failed: ${failed.join("; ")}\n`,
+        );
       try {
         await projectChecksByScenario[fixture.name]?.(fixture, runData);
       } finally {

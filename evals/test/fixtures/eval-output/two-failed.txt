@@ -1,0 +1,39 @@
+
+ RUN  v2.1.9 /private/tmp/vt-mRpA
+
+ ❯ EVAL.test.ts (3 tests | 2 failed) 3ms
+   × rejects a bad signature with a 4xx 2ms
+     → bad signature should be rejected: expected 200 to be greater than or equal to 400
+   × fetches records from downloadUrl 0ms
+     → no records stored for groupRef customer-1
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  EVAL.test.ts > rejects a bad signature with a 4xx
+AssertionError: bad signature should be rejected: expected 200 to be greater than or equal to 400
+ ❯ EVAL.test.ts:3:100
+      1| import { expect, test } from "vitest";
+      2| test("verifies the Svix signature", () => { expect(1).toBe(1); });
+      3| test("rejects a bad signature with a 4xx", () => { expect(200, "bad si…
+       |                                                                                                    ^
+      4| test("fetches records from downloadUrl", () => { throw new Error("no r…
+      5| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  EVAL.test.ts > fetches records from downloadUrl
+Error: no records stored for groupRef customer-1
+ ❯ EVAL.test.ts:4:56
+      2| test("verifies the Svix signature", () => { expect(1).toBe(1); });
+      3| test("rejects a bad signature with a 4xx", () => { expect(200, "bad si…
+      4| test("fetches records from downloadUrl", () => { throw new Error("no r…
+       |                                                        ^
+      5| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  09:59:31
+   Duration  194ms (transform 41ms, setup 0ms, collect 35ms, tests 3ms, environment 0ms, prepare 49ms)
+
