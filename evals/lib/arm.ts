@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { EvalFixture, EvalRunData, ExperimentConfig } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
 import {
@@ -14,12 +15,29 @@ import {
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
 
+const scenariosBySkill: Record<string, string[]> = {
+  "amp-cli": ["deploy-integration"],
+  "amp-new-integration": [
+    "new-user-starter",
+    "new-user-own-app",
+    "returning-add-provider",
+    "write-only",
+    "not-for-broken-sync",
+  ],
+};
+
+const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
+  expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+
 const projectChecksByScenario: Record<
   string,
   (fixture: EvalFixture, run: EvalRunData) => Promise<void>
 > = {
-  "deploy-integration": (fixture, run) =>
-    expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript)),
+  "deploy-integration": expectRunIntegrationsDeployedThenDelete,
+  "new-user-starter": expectRunIntegrationsDeployedThenDelete,
+  "new-user-own-app": expectRunIntegrationsDeployedThenDelete,
+  "returning-add-provider": expectRunIntegrationsDeployedThenDelete,
+  "write-only": expectRunIntegrationsDeployedThenDelete,
 };
 
 const giveIntegrationsRunUniqueNames = `node -e '
@@ -48,8 +66,12 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     earlyExit: false,
     copyFiles: "changed",
     timeout: 600,
+    evals: skills.length > 0 ? skills.flatMap((skill) => scenariosBySkill[skill] ?? []) : undefined,
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
-    editPrompt: (prompt) => prompt.replaceAll("{{project}}", evalProject ?? "{{project}}"),
+    editPrompt: (prompt) =>
+      prompt
+        .replaceAll("{{project}}", evalProject ?? "{{project}}")
+        .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex")),
     setup: async (sandbox) => {
       await installAmp(sandbox);
       if (skills.length > 0)

@@ -11,7 +11,10 @@ each run.
 - Docker, running
 - For the Claude arms, `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) or `ANTHROPIC_API_KEY`
 - For the Codex arms, `OPENAI_API_KEY`
-- An Ampersand project used only for evals, and an API key for it. Runs create and delete integrations there.
+- An Ampersand project used only for evals, and an API key for it. Runs create and delete integrations there. The
+  `amp-new-integration` scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
+  named `evalExistingHubspot` (the one in `evals/returning-add-provider/integrations/hubspot/amp.yaml`) to stay
+  deployed in it.
 
 ## Run
 
@@ -48,25 +51,34 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 2. Setup installs `amp` and copies the arm's skills where its agent looks for them: `.claude/skills/` for Claude
    Code, `.agents/skills/` for Codex. It also replaces `{{run}}` in
    `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project.
-3. The agent gets `PROMPT.md`, with `{{project}}` replaced by `AMP_EVAL_PROJECT`. `amp` reads `AMP_API_KEY`.
+3. The agent gets `PROMPT.md`, with `{{project}}` replaced by `AMP_EVAL_PROJECT` and `{{run}}` by an ID unique to the
+   run. `amp` reads `AMP_API_KEY`.
 4. `EVAL.ts` checks the agent's work, such as the `amp` commands it ran.
 5. On the host, `lib/arm.ts` checks the project, fails the run if the expected change is missing, and deletes what
    the run created.
 
 ## Scenarios
 
-| Scenario             | Passes when                                                                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy-integration` | The agent deploys an `amp.yaml` with the project passed explicitly, then checks it with `amp list:integrations`, and the integration exists in the project |
+| Scenario                 | Passes when                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy-integration`     | The agent deploys an `amp.yaml` with the project passed explicitly, then checks it with `amp list:integrations`, and the integration exists in the project                                                           |
+| `new-user-starter`       | A new user in the starter project gets HubSpot contacts and companies into `defaultWebhook`: the agent deploys, checks the deploy, and points the app at the integration and project, leaving the UI key to the user |
+| `new-user-own-app`       | A new user with their own React app gets Salesforce data into `defaultWebhook`: the agent deploys a read integration and adds the install UI with `@amp-labs/react` and its styles                                   |
+| `returning-add-provider` | A user who already has HubSpot adds Salesforce: the agent deploys only the new integration, leaves the HubSpot one and the app's env-based setup unchanged, and adds the install UI                                  |
+| `write-only`             | The backend only writes contacts to HubSpot: the agent deploys a write-only integration with no destination, and still adds the install UI                                                                           |
+| `not-for-broken-sync`    | A user asks why their HubSpot sync stopped: the agent deploys nothing and changes no files                                                                                                                           |
 
 ## Add a scenario
 
 1. Create `evals/<scenario>/` with `PROMPT.md`, `EVAL.ts`, `package.json`, and the files the agent starts with.
-2. Use `{{project}}` in the prompt and `{{run}}` in the name of any integration the agent deploys.
+2. Use `{{project}}` in the prompt and `{{run}}` in the name of any integration the agent deploys, in `amp.yaml` or
+   in the prompt.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
 4. Add the scenario to the table above.
 
-Arms are in `experiments/`, and the models they run on are in `lib/models.ts`.
+Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. An arm with skills runs the scenarios
+listed for them in `scenariosBySkill` in `lib/arm.ts`, so add a new scenario there too. An arm without skills runs
+every scenario.
 
 ## Tests
 
