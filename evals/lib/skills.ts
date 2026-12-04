@@ -2,18 +2,35 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const skillsRoot = fileURLToPath(new URL("../../skills/", import.meta.url));
+export const skillsRoot = fileURLToPath(new URL("../../skills/", import.meta.url));
 
-export const allSkills = (): string[] =>
-  readdirSync(skillsRoot, { withFileTypes: true })
+const designsRoot = fileURLToPath(new URL("../designs/", import.meta.url));
+
+export const skillsIn = (root: string): string[] =>
+  readdirSync(root, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
 
-export function skillFiles(names: string[], targetDir: string): Record<string, string> {
+export const allSkills = (): string[] => skillsIn(skillsRoot);
+
+export const designs = (): string[] => skillsIn(designsRoot);
+
+export function designSkills(design: string): { names: string[]; root: string } {
+  if (!designs().includes(design))
+    throw new Error(`No design "${design}" in evals/designs. Designs: ${designs().join(", ")}`);
+  const root = join(designsRoot, design);
+  return { names: skillsIn(root), root };
+}
+
+export function skillFiles(
+  names: string[],
+  targetDir: string,
+  root: string = skillsRoot,
+): Record<string, string> {
   const files: Record<string, string> = {};
   for (const name of names) {
-    const dir = join(skillsRoot, name);
+    const dir = join(root, name);
     for (const path of walk(dir)) {
       files[join(targetDir, name, relative(dir, path))] = readFileSync(path, "utf-8");
     }

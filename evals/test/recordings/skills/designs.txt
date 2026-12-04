@@ -1,0 +1,24 @@
+minimal: ampersand
+  .claude/skills/ampersand/SKILL.md
+  .claude/skills/ampersand/agents/openai.yaml
+
+one-skill: ampersand
+  .claude/skills/ampersand/SKILL.md
+  .claude/skills/ampersand/agents/openai.yaml
+  .claude/skills/ampersand/references/change-integration.md
+  .claude/skills/ampersand/references/cli.md
+  .claude/skills/ampersand/references/install-ui.md
+  .claude/skills/ampersand/references/receive-webhooks.md
+  .claude/skills/ampersand/references/set-up-integration.md
+
+task-skills: amp-change-integration, amp-cli, amp-install-ui, amp-receive-webhooks, amp-set-up-integration
+  .claude/skills/amp-change-integration/SKILL.md
+  .claude/skills/amp-change-integration/agents/openai.yaml
+  .claude/skills/amp-cli/SKILL.md
+  .claude/skills/amp-cli/agents/openai.yaml
+  .claude/skills/amp-install-ui/SKILL.md
+  .claude/skills/amp-install-ui/agents/openai.yaml
+  .claude/skills/amp-receive-webhooks/SKILL.md
+  .claude/skills/amp-receive-webhooks/agents/openai.yaml
+  .claude/skills/amp-set-up-integration/SKILL.md
+  .claude/skills/amp-set-up-integration/agents/openai.yaml

@@ -107,22 +107,30 @@ should go, be sent, be delivered, land, or end up.
 Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
 an arm's results show what its skills change on tasks they are not meant for too.
 
-| Arm                                     | Skills                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `claude-no-skills`, `codex-no-skills`   | None, the baseline                                                                               |
-| `claude-<skill>`, `codex-<skill>`       | One skill, to measure it alone                                                                   |
-| `claude-all-skills`, `codex-all-skills` | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
+| Arm                                               | Skills                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude-no-skills`, `codex-no-skills`             | None, the baseline                                                                               |
+| `claude-<skill>`, `codex-<skill>`                 | One skill, to measure it alone                                                                   |
+| `claude-all-skills`, `codex-all-skills`           | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
+| `claude-design-<design>`, `codex-design-<design>` | Every skill in `designs/<design>/`, a rival way to package what `skills/` knows                  |
 
 The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
 how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
 its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
+
+`designs/` holds rival designs for the skills, to compare with evals before choosing one. Each design is a folder of
+skills, written from the same facts as `skills/` so that only their structure differs: `one-skill` is one skill that
+routes to a reference per job, `task-skills` is one skill per job, and `minimal` is one short skill of rules that
+points to the docs. `designSkills(<design>)` in `lib/skills.ts` loads a design for an arm, and `npm run check` fails
+when a design has no arm. Formatting skips `designs/`, so its Markdown stays as written, like `skills/`. `eval-gate`
+does not run when only a design changes.
 
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
 transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
-where the data goes, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
+where the data goes, the result tables, and the skill files each design's arm loads. The summary tests read scenarios from `test/fixtures/scenarios/`
 through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
 `npx vp test -u` to update the recording.
 
@@ -155,5 +163,5 @@ change a skill or the harness.
 `npm run check` formats, lints, and type-checks this folder. Lint rules forbid comments (`lint-plugin.ts`), `any`,
 type assertions, non-null assertions, unsafe use of `any` values, unhandled or misused promises, non-exhaustive
 `switch` statements, and `console`. The script also fails on `oxlint-disable` or `eslint-disable` comments, and when a
-skill in `skills/` has no arm in `experiments/`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
+skill in `skills/` or a design in `designs/` has no arm in `experiments/`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
 every pull request.

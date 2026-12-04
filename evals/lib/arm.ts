@@ -21,7 +21,7 @@ import {
   runIdPlaceholder,
   sharedIntegrationNames,
 } from "./project.ts";
-import { skillFiles } from "./skills.ts";
+import { skillFiles, skillsRoot } from "./skills.ts";
 import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
 
 const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
@@ -65,7 +65,11 @@ async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promi
   if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
 }
 
-export function arm(agent: Agent, skills: string[]): ExperimentConfig {
+export function arm(
+  agent: Agent,
+  skills: string[],
+  skillsFrom: string = skillsRoot,
+): ExperimentConfig {
   const effort = effortFromEnvironment();
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   return {
@@ -90,7 +94,7 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
     setup: async (sandbox) => {
       await installAmp(sandbox);
       if (skills.length > 0)
-        await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent]));
+        await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent], skillsFrom));
       const runId = randomBytes(4).toString("hex");
       await runScript(sandbox, "naming integrations", [giveIntegrationsRunUniqueNames(runId)]);
       await predeploy(
