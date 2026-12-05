@@ -109,11 +109,14 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
       try {
         await projectChecksByScenario[fixture.name]?.(fixture, runData);
       } finally {
-        const shared = sharedIntegrationNames(dirname(fixture.path));
-        await deleteIntegrationsNamed(
-          integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
-        );
-        await predeployed.runFinished();
+        try {
+          const shared = sharedIntegrationNames(dirname(fixture.path));
+          await deleteIntegrationsNamed(
+            integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
+          );
+        } finally {
+          await predeployed.runFinished();
+        }
       }
     },
   };
