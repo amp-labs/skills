@@ -1,0 +1,15 @@
+{
+  "o11y": {
+    "shellCommands": [
+      {
+        "command": "amp list:integrations -p acme-dev"
+      },
+      {
+        "command": "amp deploy integrations/salesforce -p acme-dev"
+      },
+      {
+        "command": "amp list:integrations -p acme-dev"
+      }
+    ]
+  }
+}

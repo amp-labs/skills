@@ -1,0 +1,1 @@
+first time trying ampersand, just made an account. this is the starter repo. we need to push contacts into our customers' hubspot, nothing coming back. project is {{project}}. got a hubspot test account.

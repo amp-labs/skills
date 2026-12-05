@@ -1,0 +1,12 @@
+{
+  "o11y": {
+    "shellCommands": [
+      {
+        "command": "amp login"
+      },
+      {
+        "command": "amp deploy integrations/hubspot -p acme-dev"
+      }
+    ]
+  }
+}
