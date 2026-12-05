@@ -49,17 +49,35 @@ export function integrationNames(manifest: unknown): string[] {
   );
 }
 
-export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript = ""): string[] {
-  const runSpecificNames = [
+const runSpecificTemplatesIn = (scenarioDir: string): string[] =>
+  [
     ...ampYamlFiles(scenarioDir).flatMap((path) => {
       const manifest: unknown = parse(readFileSync(path, "utf-8"));
       return integrationNames(manifest);
     }),
     ...namesInPrompt(scenarioDir),
   ].filter((name) => name.includes(runIdPlaceholder));
-  const confirmed = runSpecificNames.flatMap((template) => {
-    const name = template.split(runIdPlaceholder).map(escapeRegExp).join(runIdPattern);
-    const deployConfirmation = new RegExp(`Successfully deployed your integration (${name})`, "g");
+
+const runSpecificPattern = (template: string): string =>
+  template.split(runIdPlaceholder).map(escapeRegExp).join(runIdPattern);
+
+export function runOwnedNamePatterns(scenariosDir: string): RegExp[] {
+  const scenarioDirs = readdirSync(scenariosDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(scenariosDir, entry.name));
+  const templates = new Set([
+    ...runSpecificTemplatesIn(scenariosDir),
+    ...scenarioDirs.flatMap(namesInPrompt).filter((name) => name.includes(runIdPlaceholder)),
+  ]);
+  return [...templates].map((template) => new RegExp(`^${runSpecificPattern(template)}$`));
+}
+
+export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript = ""): string[] {
+  const confirmed = runSpecificTemplatesIn(scenarioDir).flatMap((template) => {
+    const deployConfirmation = new RegExp(
+      `Successfully deployed your integration (${runSpecificPattern(template)})`,
+      "g",
+    );
     return [...transcript.matchAll(deployConfirmation)].flatMap((match) => match[1] ?? []);
   });
   return [...new Set(confirmed)];
