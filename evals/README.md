@@ -190,8 +190,10 @@ is `skills/` as it is. A routing arm is named `<claude|codex>-<design>`.
 
 At most 10 runs set up and run at once; the rest wait in setup.
 
-A skill counts as loaded when the agent calls Claude Code's `Skill` tool with its name, or a tool call reads a path
-ending in `skills/<name>/SKILL.md`, as Codex does with a shell command. Only the design's own skills count.
+A skill counts as loaded when the agent calls Claude Code's `Skill` tool with its name, reads
+`skills/<name>/SKILL.md` with a file-read tool, or prints it with `cat`, `head`, `tail`, `sed`, `awk`, `less`, `more`,
+`bat` or `nl`, as Codex does. Listing or searching for the file, as `ls -l` or `rg` do, doesn't count. Only the
+design's own skills count.
 
 ```sh
 EVAL_MODEL=claude-opus-5-5 npm run eval:routing -- claude-current

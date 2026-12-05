@@ -1,0 +1,11 @@
+skills loaded: none
+tool calls the watchdog counts: 3
+
+current design, by expected job:
+  set-up-integration: none wrong
+  install-ui: none wrong
+  receive-webhooks: none wrong
+  change-integration: none wrong
+  troubleshoot: none wrong
+  cli-only: none wrong
+  not-ampersand: none correct
