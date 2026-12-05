@@ -1,8 +1,9 @@
 $ node scripts/summarize-results.ts test/fixtures/results single-model
-exit code: 0
+exit code: 1
 stdout:
 | Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
 | --- | --- | --- | --- | --- | --- | --- |
 | deploy-integration | single-model | gpt-6.2-sol | 1/2 | 120.5s | - | 15.0 |
+| new-user-starter | single-model | gpt-6.2-sol | missing | - | - | - |
 
 stderr:

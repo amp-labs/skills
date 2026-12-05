@@ -1,7 +1,15 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { average, count, directories, latestResults, type Mean, seconds } from "../lib/results.ts";
+import {
+  average,
+  count,
+  directories,
+  latestResults,
+  type Mean,
+  onlyModelRun,
+  seconds,
+} from "../lib/results.ts";
 
 type Row = {
   arm: string;
@@ -45,7 +53,9 @@ async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
   const rows = latestRows(resultsDir, arm);
   if (rows.length === 0)
     return [{ arm, modelDir: "", scenario: "", result: "no results", ...unmeasured }];
-  const missing = (await expectedModels(arm)).flatMap((modelDir) =>
+  const narrowedTo = onlyModelRun(resultsDir, arm);
+  const models = narrowedTo === undefined ? await expectedModels(arm) : [narrowedTo];
+  const missing = models.flatMap((modelDir) =>
     scenarios
       .filter(
         (scenario) => !rows.some((row) => row.modelDir === modelDir && row.scenario === scenario),

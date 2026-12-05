@@ -99,19 +99,31 @@ const resultsIn = (runDir: string, arm: string, modelDir: string): ScenarioResul
     return result ? [{ arm, modelDir, scenario, ...result }] : [];
   });
 
+function armLayout(armDir: string): { modelDirs: string[]; singleModelRun: string | undefined } {
+  const children = directories(armDir);
+  return {
+    modelDirs: children.filter((name) => !holdsScenarioResults(join(armDir, name))),
+    singleModelRun: children.filter((name) => holdsScenarioResults(join(armDir, name))).at(-1),
+  };
+}
+
 export function latestResults(resultsDir: string, arm: string): ScenarioResult[] {
   const armDir = join(resultsDir, arm);
-  const children = directories(armDir);
-  const singleModelRun = children.filter((name) => holdsScenarioResults(join(armDir, name))).at(-1);
-  const byModel = children
-    .filter((name) => !holdsScenarioResults(join(armDir, name)))
-    .flatMap((modelDir) => {
-      const latest = directories(join(armDir, modelDir)).at(-1);
-      return latest ? resultsIn(join(armDir, modelDir, latest), arm, modelDir) : [];
-    });
+  const { modelDirs, singleModelRun } = armLayout(armDir);
+  const byModel = modelDirs.flatMap((modelDir) => {
+    const latest = directories(join(armDir, modelDir)).at(-1);
+    return latest ? resultsIn(join(armDir, modelDir, latest), arm, modelDir) : [];
+  });
   if (!singleModelRun) return byModel;
   const runDir = join(armDir, singleModelRun);
   return [...byModel, ...resultsIn(runDir, arm, modelOfRun(runDir))];
+}
+
+export function onlyModelRun(resultsDir: string, arm: string): string | undefined {
+  const armDir = join(resultsDir, arm);
+  const { modelDirs, singleModelRun } = armLayout(armDir);
+  if (modelDirs.length > 0 || !singleModelRun) return undefined;
+  return modelOfRun(join(armDir, singleModelRun));
 }
 
 export const seconds = (duration: Mean | null): string =>
