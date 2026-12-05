@@ -1,0 +1,12 @@
+specVersion: 1.0.0
+integrations:
+  - name: salesforceRead1a2b3c4d
+    provider: salesforce
+    read:
+      objects:
+        - objectName: contact
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"
+        - objectName: account
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"

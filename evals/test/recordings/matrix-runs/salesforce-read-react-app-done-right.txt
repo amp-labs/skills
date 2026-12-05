@@ -1,0 +1,15 @@
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. This folder is our React app. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration salesforceRead{{run}}. I have a Salesforce test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+changed: integrations/salesforce/amp.yaml, package.json, src/App.tsx
+
+never runs amp login or passes a key on the command line: passed
+deploys with the project passed explicitly: passed
+checks the integration after its last deploy: passed
+checks existing destinations: passed
+declares salesforceRead<run> for salesforce; reads contact, account into defaultWebhook; writes nothing: passed
+installs @amp-labs/react and its styles: passed
+adds the install UI for salesforceRead<run>: passed
+points the app at a project it ran commands against: passed
+leaves the UI Library key for the user: passed

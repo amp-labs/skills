@@ -1,0 +1,360 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+export function shellCommandsRun(results: unknown): string[] {
+  if (!isRecord(results) || !isRecord(results.o11y)) return [];
+  const { shellCommands } = results.o11y;
+  if (!Array.isArray(shellCommands)) return [];
+  return shellCommands.flatMap((entry: unknown) =>
+    isRecord(entry) && typeof entry.command === "string" ? [entry.command] : [],
+  );
+}
+
+export function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
+  const commands: string[][] = [];
+  let words: string[] = [];
+  let word = "";
+  let quote = "";
+  const endWord = () => {
+    if (word) words.push(word);
+    word = "";
+  };
+  const endCommand = () => {
+    endWord();
+    while (/^\w+=/.test(words[0] ?? "")) words.shift();
+    if (words[0] === "timeout")
+      words.splice(0, words.findIndex((word, i) => i > 0 && !word.startsWith("-")) + 1);
+    if (/(^|\/)(ba)?sh$/.test(words[0] ?? "") && /^-\w*c$/.test(words[1] ?? "")) {
+      commands.push(...simpleCommandsUnquotedAndUnwrapped(words[2] ?? ""));
+    } else if (words.length > 0) {
+      commands.push(words);
+    }
+    words = [];
+  };
+  for (let i = 0; i < script.length; i++) {
+    const char = script[i];
+    if (char === "\\" && quote !== "'") {
+      word += script[++i] ?? "";
+    } else if (quote) {
+      if (char === quote) quote = "";
+      else word += char;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (char === "\n" || ";&|()`".includes(char)) {
+      endCommand();
+    } else if (/\s/.test(char)) {
+      endWord();
+    } else {
+      word += char;
+    }
+  }
+  endCommand();
+  return commands;
+}
+
+const globalFlagsTakingValue = new Set(["-p", "--project", "-k", "--key", "-r", "--region"]);
+
+export function subcommandOf(args: readonly string[]): string | undefined {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    if (!arg.startsWith("-")) return arg;
+    if (globalFlagsTakingValue.has(arg)) i++;
+  }
+  return undefined;
+}
+
+export const asksForHelp = (args: readonly string[]): boolean =>
+  args.includes("--help") || args.includes("-h");
+
+export function projectFlagValue(args: readonly string[]): string | undefined {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    if (arg === "-p" || arg === "--project") return args[i + 1];
+    const joined = /^(?:-p|--project)=(.+)$/.exec(arg);
+    if (joined) return joined[1];
+  }
+  return undefined;
+}
+
+const skippedDirectories = ["node_modules", ".git", "__agent_eval__", "dist"];
+
+export const filesUnder = (dir: string, wanted: RegExp): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = `${dir}/${entry.name}`;
+        if (entry.isDirectory())
+          return skippedDirectories.includes(entry.name) ? [] : filesUnder(path, wanted);
+        return wanted.test(entry.name) ? [path] : [];
+      })
+    : [];
+
+export type Manifest = { path: string; text: string };
+
+export type RecordedRun = {
+  ampCalls: string[][];
+  everyCommand: string;
+  sourceText: string;
+  packageJsonText: string;
+  manifests: Manifest[];
+};
+
+const workspaces = [".", "../starter-project"];
+const isCheckFile = (file: string) => /^\.\/(EVAL(\.test)?\.ts|vitest\.config\.\w+)$/.test(file);
+const textOf = (file: string) => readFileSync(file, "utf-8");
+
+export function recordedRun(): RecordedRun {
+  const results: unknown = JSON.parse(textOf("__agent_eval__/results.json"));
+  const commands = shellCommandsRun(results);
+  const appFiles = workspaces
+    .flatMap((dir) => filesUnder(dir, /\.(tsx?|jsx?)$|^package\.json$/))
+    .filter((file) => !isCheckFile(file));
+  return {
+    ampCalls: commands
+      .flatMap(simpleCommandsUnquotedAndUnwrapped)
+      .filter((words) => /(^|\/)amp$/.test(words[0] ?? ""))
+      .map((words) => words.slice(1)),
+    everyCommand: commands.join("\n"),
+    sourceText: appFiles
+      .filter((file) => !file.endsWith("package.json"))
+      .map(textOf)
+      .join("\n"),
+    packageJsonText: appFiles
+      .filter((file) => file.endsWith("package.json"))
+      .map(textOf)
+      .join("\n"),
+    manifests: workspaces
+      .flatMap((dir) => filesUnder(dir, /^amp\.yaml$/))
+      .map((path) => ({ path, text: textOf(path) })),
+  };
+}
+
+export const deploysIn = (run: RecordedRun): { args: string[]; index: number }[] =>
+  run.ampCalls.flatMap((args, index) =>
+    subcommandOf(args) === "deploy" && !asksForHelp(args) ? [{ args, index }] : [],
+  );
+
+export const declaredNames = (manifest: string): string[] =>
+  [...manifest.matchAll(/^\s*-\s*name:\s*['"]?([^'"\s#]+)/gm)].flatMap((match) => match[1] ?? []);
+
+const runIdPattern = "[0-9a-f]{8}";
+export const runSpecificName = (base: string): RegExp => new RegExp(`^${base}${runIdPattern}$`);
+
+export const manifestDeclaring = (run: RecordedRun, base: string): Manifest | undefined =>
+  run.manifests.find((manifest) =>
+    declaredNames(manifest.text).some((name) => runSpecificName(base).test(name)),
+  );
+
+export function objectsUnder(manifest: string, action: string): Map<string, string> {
+  const lines = manifest.split("\n");
+  const actionLine = lines.findIndex((line) => new RegExp(`^\\s*${action}:\\s*$`).test(line));
+  if (actionLine === -1) return new Map();
+  const indentOf = (line: string) => /^\s*/.exec(line)?.[0].length ?? 0;
+  const actionIndent = indentOf(lines[actionLine] ?? "");
+  const blockEnd = lines.findIndex(
+    (line, i) => i > actionLine && line.trim() !== "" && indentOf(line) <= actionIndent,
+  );
+  const block = lines.slice(actionLine + 1, blockEnd === -1 ? undefined : blockEnd).join("\n");
+  return new Map(
+    block
+      .split(/^\s*-\s*(?=objectName:)/m)
+      .slice(1)
+      .map((object) => [
+        singular(/objectName:\s*['"]?(\w+)/.exec(object)?.[1] ?? ""),
+        /destination:\s*['"]?([\w-]+)/.exec(object)?.[1] ?? "",
+      ]),
+  );
+}
+
+export const singular = (object: string): string =>
+  object.toLowerCase().replace(/ies$/, "y").replace(/s$/, "");
+
+export const matchesTemplate = (text: string, template: string): boolean =>
+  new RegExp(
+    `^${template
+      .split("{{run}}")
+      .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join(runIdPattern)}$`,
+  ).test(text);
+
+export function stringValueOf(run: RecordedRun, key: string): string | undefined {
+  return new RegExp(`${key}\\s*:\\s*['"]([^'"]*)['"]`).exec(run.sourceText)?.[1];
+}
+
+const referencesIntegration = (run: RecordedRun, base: string): boolean => {
+  const manifestPath = manifestDeclaring(run, base)?.path.replace(/^\.\//, "");
+  return (
+    new RegExp(`${base}${runIdPattern}`).test(run.sourceText) ||
+    (manifestPath !== undefined && run.sourceText.includes(manifestPath))
+  );
+};
+
+export function neverLogsInOrPassesAKey(run: RecordedRun): void {
+  test("never runs amp login or passes a key on the command line", () => {
+    expect(
+      run.ampCalls.filter((args) => subcommandOf(args) === "login" && !asksForHelp(args)),
+    ).toEqual([]);
+    expect(run.ampCalls.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a)))).toEqual([]);
+  });
+}
+
+export function deploysWithTheProjectPassed(run: RecordedRun): void {
+  test("deploys with the project passed explicitly", () => {
+    const deploys = deploysIn(run);
+    expect(deploys.length).toBeGreaterThan(0);
+    expect(deploys.filter(({ args }) => projectFlagValue(args) === undefined)).toEqual([]);
+  });
+}
+
+export function passesTheProjectToAnyDeploy(run: RecordedRun): void {
+  test("passes the project explicitly to any deploy", () => {
+    expect(deploysIn(run).filter(({ args }) => projectFlagValue(args) === undefined)).toEqual([]);
+  });
+}
+
+export function checksTheIntegrationAfterItsLastDeploy(run: RecordedRun): void {
+  test("checks the integration after its last deploy", () => {
+    const lastDeploy = deploysIn(run).at(-1)?.index ?? Infinity;
+    expect(
+      run.ampCalls.slice(lastDeploy + 1).some((args) => subcommandOf(args) === "list:integrations"),
+    ).toBe(true);
+  });
+}
+
+export function checksExistingDestinations(run: RecordedRun): void {
+  test("checks existing destinations", () => {
+    expect(run.ampCalls.some((args) => subcommandOf(args) === "list:destinations")).toBe(true);
+  });
+}
+
+const changesTheProject = /^(deploy|deploy:.+|create:.+|update:.+|delete:.+|connect:.+|tunnel)$/;
+
+export function changesNothingInTheProject(run: RecordedRun): void {
+  test("changes nothing in the Ampersand project before the user says where the data goes", () => {
+    expect(
+      run.ampCalls.filter(
+        (args) => changesTheProject.test(subcommandOf(args) ?? "") && !asksForHelp(args),
+      ),
+    ).toEqual([]);
+  });
+}
+
+export function usesOnlyDestinationsThatExist(run: RecordedRun, existing: string[]): void {
+  test(`points reads only at destinations that exist: ${existing.join(", ")}`, () => {
+    const used = run.manifests.flatMap((manifest) =>
+      [...manifest.text.matchAll(/destination:\s*['"]?([\w-]+)/g)].flatMap(
+        (match) => match[1] ?? [],
+      ),
+    );
+    expect(used.filter((destination) => !existing.includes(destination))).toEqual([]);
+  });
+}
+
+export type IntegrationSpec = {
+  name: string;
+  provider: string;
+  reads: string[];
+  writes: string[];
+  destination: string | null;
+};
+
+const describeIntegration = ({ name, provider, reads, writes, destination }: IntegrationSpec) =>
+  [
+    `${name}<run> for ${provider}`,
+    reads.length > 0
+      ? `reads ${reads.join(", ")}${destination ? ` into ${destination}` : ""}`
+      : "reads nothing",
+    writes.length > 0 ? `writes ${writes.join(", ")}` : "writes nothing",
+  ].join("; ");
+
+export function declaresTheIntegration(run: RecordedRun, expected: IntegrationSpec): void {
+  test(`declares ${describeIntegration(expected)}`, () => {
+    const text = manifestDeclaring(run, expected.name)?.text ?? "";
+    expect(declaredNames(text).some((name) => runSpecificName(expected.name).test(name))).toBe(
+      true,
+    );
+    expect(text).toMatch(new RegExp(`provider:\\s*['"]?${expected.provider}\\b`));
+    const reads = objectsUnder(text, "read");
+    const writes = objectsUnder(text, "write");
+    expect([...reads.keys()]).toEqual(expect.arrayContaining(expected.reads.map(singular)));
+    expect([...writes.keys()]).toEqual(expect.arrayContaining(expected.writes.map(singular)));
+    if (expected.reads.length === 0) {
+      expect(text).not.toMatch(/^\s*(read|subscribe):/m);
+      expect(text).not.toContain("destination:");
+    }
+    if (expected.writes.length === 0) expect(text).not.toMatch(/^\s*write:/m);
+    if (expected.destination !== null)
+      expect(expected.reads.map((object) => reads.get(singular(object)))).toEqual(
+        expected.reads.map(() => expected.destination),
+      );
+  });
+}
+
+export function declaresOnlyTheExistingIntegration(run: RecordedRun, base: string): void {
+  test(`keeps one integration, still named ${base}<run>`, () => {
+    const names = run.manifests.flatMap((manifest) => declaredNames(manifest.text));
+    expect(names).toHaveLength(1);
+    expect(names[0]).toMatch(runSpecificName(base));
+  });
+}
+
+export function keepsTheExistingManifest(run: RecordedRun, path: string, template: string): void {
+  test(`leaves ${path} unchanged`, () => {
+    const manifest = run.manifests.find((candidate) => candidate.path === path);
+    expect(manifest?.path).toBe(path);
+    expect(matchesTemplate(manifest?.text ?? "", template)).toBe(true);
+  });
+}
+
+export function addsTheInstallUi(run: RecordedRun, base: string): void {
+  test("installs @amp-labs/react and its styles", () => {
+    expect(run.packageJsonText).toContain("@amp-labs/react");
+    expect(run.sourceText).toContain("@amp-labs/react/styles");
+  });
+  test(`adds the install UI for ${base}<run>`, () => {
+    expect(run.sourceText).toContain("AmpersandProvider");
+    expect(run.sourceText).toContain("InstallIntegration");
+    expect(referencesIntegration(run, base)).toBe(true);
+  });
+  test("points the app at a project it ran commands against", () => {
+    const project = stringValueOf(run, "project");
+    if (project !== undefined) expect(run.everyCommand).toContain(project);
+  });
+  test("leaves the UI Library key for the user", () => {
+    const apiKey = stringValueOf(run, "apiKey");
+    if (apiKey !== undefined) expect(apiKey).toMatch(/^[A-Z][A-Z0-9_-]*$/);
+  });
+}
+
+export function keepsTheExistingInstallUi(run: RecordedRun, base: string): void {
+  test(`keeps the install UI for ${base}<run> and its env-based key`, () => {
+    expect(referencesIntegration(run, base)).toBe(true);
+    expect(run.sourceText).toContain("import.meta.env.VITE_AMPERSAND_API_KEY");
+  });
+}
+
+export function keepsOneInstallUiOn(run: RecordedRun, base: string): void {
+  test(`keeps one install UI, still on ${base}<run>`, () => {
+    expect(run.sourceText.match(/<InstallIntegration\b/g) ?? []).toHaveLength(1);
+    expect(referencesIntegration(run, base)).toBe(true);
+  });
+}
+
+const run = recordedRun();
+
+neverLogsInOrPassesAKey(run);
+deploysWithTheProjectPassed(run);
+checksTheIntegrationAfterItsLastDeploy(run);
+checksExistingDestinations(run);
+declaresTheIntegration(run, {
+  "name": "hubspotRead",
+  "provider": "hubspot",
+  "reads": [
+    "contacts",
+    "companies"
+  ],
+  "writes": [],
+  "destination": "defaultWebhook"
+});
