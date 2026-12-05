@@ -1,11 +1,11 @@
-skills loaded: amp-new-integration
+skills loaded: ampersand
 tool calls the watchdog counts: 2
 
 current design, by expected job:
-  set-up-integration: amp-new-integration correct
-  install-ui: amp-new-integration correct
-  receive-webhooks: amp-new-integration correct
-  change-integration: amp-new-integration wrong
-  troubleshoot: amp-new-integration wrong
-  cli-only: amp-new-integration wrong
-  not-ampersand: amp-new-integration wrong
+  set-up-integration: ampersand correct
+  install-ui: ampersand correct
+  receive-webhooks: ampersand correct
+  change-integration: ampersand correct
+  troubleshoot: ampersand correct
+  cli-only: ampersand correct
+  not-ampersand: ampersand wrong

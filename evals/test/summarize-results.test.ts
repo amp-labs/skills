@@ -5,8 +5,8 @@ import { expect, test } from "vite-plus/test";
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
 const cases: Record<string, string[]> = {
-  "latest-run-per-model": ["test/fixtures/results", "claude-amp-cli", "codex-amp-cli"],
-  "arm-without-results": ["test/fixtures/results", "claude-amp-cli", "codex-no-skills"],
+  "latest-run-per-model": ["test/fixtures/results", "claude-ampersand", "codex-ampersand"],
+  "arm-without-results": ["test/fixtures/results", "claude-ampersand", "codex-no-skills"],
   "model-without-results": ["test/fixtures/results", "claude-no-skills"],
   "time-tokens-and-tool-calls": ["test/fixtures/results", "measured"],
 };
