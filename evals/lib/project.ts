@@ -13,13 +13,20 @@ type Integration = { id: string; name: string };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-async function requestEvalProject(method: "GET" | "DELETE", path: string): Promise<unknown> {
+async function requestEvalProject(
+  method: "GET" | "DELETE" | "POST",
+  path: string,
+  payload?: unknown,
+): Promise<unknown> {
   const apiKey = process.env.AMP_API_KEY;
   if (!apiKey) throw new Error("AMP_API_KEY is not set");
-  const response = await fetch(`${ampersandApi}/projects/${evalProject}${path}`, {
-    method,
-    headers: { "X-Api-Key": apiKey },
-  });
+  const headers = { "X-Api-Key": apiKey, "Content-Type": "application/json" };
+  const response = await fetch(
+    `${ampersandApi}/projects/${evalProject}${path}`,
+    payload === undefined
+      ? { method, headers }
+      : { method: "POST", headers, body: JSON.stringify(payload) },
+  );
   if (!response.ok)
     throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
   const body: unknown = method === "GET" ? await response.json() : undefined;
@@ -72,6 +79,30 @@ export async function integrationsByAge(
     else if (created < before.getTime()) older.push(item.name);
   }
   return { older, undated };
+}
+
+const destinationNamesIn = (body: unknown): string[] =>
+  Array.isArray(body)
+    ? body.flatMap((item: unknown) =>
+        isRecord(item) && typeof item.name === "string" ? [item.name] : [],
+      )
+    : [];
+
+export const evalDestination = {
+  name: "defaultWebhook",
+  type: "webhook",
+  metadata: { url: "https://example.com/ampersand-webhook" },
+};
+
+export async function ensureEvalDestination(): Promise<"exists" | "created"> {
+  const listed = async () => destinationNamesIn(await requestEvalProject("GET", "/destinations"));
+  if ((await listed()).includes(evalDestination.name)) return "exists";
+  try {
+    await requestEvalProject("POST", "/destinations", evalDestination);
+  } catch (error) {
+    if (!(await listed()).includes(evalDestination.name)) throw error;
+  }
+  return "created";
 }
 
 export async function deleteIntegrationsNamed(names: string[]): Promise<string[]> {

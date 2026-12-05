@@ -79,6 +79,11 @@ jobs:
             exit 1
           fi
 
+      - name: Make sure the destination the scenarios name exists
+        if: env.TIER != 'routing'
+        working-directory: evals
+        run: node scripts/ensure-eval-destination.ts
+
       # One process per model, as in run-evals.yml. A one-model run writes to results/<arm>/<timestamp>
       # and deletes the arm's earlier runs, so each model's results wait outside results/.
       # Repeated runs are separate processes too: one process starts every run at once, and three

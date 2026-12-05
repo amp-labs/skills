@@ -89,6 +89,10 @@ jobs:
             exit 1
           fi
 
+      - name: Make sure the destination the scenarios name exists
+        working-directory: evals
+        run: if [ -f scripts/ensure-eval-destination.ts ]; then node scripts/ensure-eval-destination.ts; fi
+
       - name: Run the arm
         working-directory: evals
         env:
