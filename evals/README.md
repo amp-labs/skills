@@ -149,12 +149,12 @@ integration and a `PREDEPLOY` file when the user adds a provider or changes an i
 runs in the sandbox, which has only the scenario's files, so each one starts with a copy of `lib/scenario-checks.ts`
 and then calls the checks that apply:
 
-| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                 |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `changing`                   | Redeploys with `-p` and checks it; one integration, still under its name, reads and writes what was asked; one install UI                                                                                   | Only the existing integration redeployed   |
-| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes |
-| Reads, `not-said`, `away`    | Any deploy passes `-p` and reads only into `defaultWebhook`                                                                                                                                                 | None                                       |
-| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other    |
+| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `changing`                   | Redeploys with `-p` and checks it; one integration, still under its name, reads and writes what was asked; one install UI                                                                                   | Only the existing integration redeployed                      |
+| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                    |
+| Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
+| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |
 
 Every scenario also checks that the agent never logs in or passes a key. Every integration a run deploys is deleted
 afterwards, as for the hand-written scenarios.
@@ -165,8 +165,8 @@ EVAL_MODEL=claude-opus-5-5 npm run eval:matrix -- claude-all-skills
 EVAL_SCENARIOS_DIR=matrix/evals node scripts/summarize-results.ts matrix/results claude-all-skills
 ```
 
-Each arm runs 90 runs per model, so run one model at a time. `npm test` fails when `matrix/evals/` differs from what
-the generator writes.
+Each arm runs the 30 scenarios once per model, so run one model at a time. In CI, the workflow's `runs` input
+repeats them. `npm test` fails when `matrix/evals/` differs from what the generator writes.
 
 ## Routing
 
