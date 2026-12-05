@@ -39,7 +39,8 @@ Follow these rules, and read the docs page for the details.
 
 - Reads and subscribes need a destination; writes don't. If the user wants data to come in and
   hasn't said where it should go (a test webhook, their own backend, or a warehouse or queue), ask
-  before you write or deploy anything that depends on it.
+  before you write or deploy anything that depends on it. Ask even if the project already has a
+  destination: one the user didn't name may serve something else, so offer it as a choice.
 - Ask everything you need in one message. If no one can answer, as in an unattended run, stop before
   the first step that needs the user and list what they need to do.
 - Before a remote change, state the project and the resource, and ask unless the user already asked

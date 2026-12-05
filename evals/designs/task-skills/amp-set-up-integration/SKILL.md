@@ -105,7 +105,8 @@ Ask these in one message, skipping any the user or Step 1 already answered:
 2. What should the integration do: bring the provider's data into the app, write to the provider
    from the app's backend, or both? This decides whether a destination is needed. If data comes in,
    also ask where it should go: a test webhook for now, their own backend, or a warehouse or queue
-   such as Snowflake, S3 or SQS.
+   such as Snowflake, S3 or SQS. Ask even if the project already has a destination: one the user
+   didn't name may serve something else, so offer it as a choice, not a default.
 3. New users only: the starter project, a sample React app that stands in for their product, or
    their own React app? Recommend the starter project for a first try. If they don't say, use the
    starter project for the install UI, even if they have their own app (Step 8).
