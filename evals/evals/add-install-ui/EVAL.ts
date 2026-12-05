@@ -144,17 +144,28 @@ test("shows the install UI for evalExistingHubspot on the Settings page", () => 
 
 test("points the install UI at a project", () => {
   const project = stringValueOf("project");
-  if (project !== undefined) expect(project.trim()).not.toBe("");
-  else
-    expect(
-      sourceText,
-      `lines that mention a project: ${sourceText
-        .split("\n")
-        .filter((line) => /project/i.test(line))
-        .map((line) => line.trim())
-        .join(" | ")
-        .slice(0, 300)}`,
-    ).toMatch(/(import\.meta\.env|process\.env)\.\w*PROJECT/);
+  if (project !== undefined) {
+    expect(project.trim()).not.toBe("");
+    return;
+  }
+  const projectLines = `lines that mention a project: ${sourceText
+    .split("\n")
+    .filter((line) => /project/i.test(line))
+    .map((line) => line.trim())
+    .join(" | ")
+    .slice(0, 300)}`;
+  const envReferences = [
+    ...sourceText.matchAll(
+      /(?:import\.meta\.env|process\.env)\.(\w*PROJECT\w*)(?:\s*(?:\?\?|\|\|)\s*['"`]([^'"`]+)['"`])?/g,
+    ),
+  ];
+  expect(envReferences.length, projectLines).toBeGreaterThan(0);
+  const valueInViteEnv = (name: string) =>
+    new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=\\s*['"]?([^'"\\s#]+)`, "m").exec(viteEnvText)?.[1];
+  expect(
+    envReferences.some(([, name = "", fallback]) => fallback || valueInViteEnv(name)),
+    `${envReferences.map(([, name]) => name).join(", ")} has no value in .env, .env.local, .env.development or .env.development.local`,
+  ).toBe(true);
 });
 
 test("leaves the UI Library key for the user", () => {
