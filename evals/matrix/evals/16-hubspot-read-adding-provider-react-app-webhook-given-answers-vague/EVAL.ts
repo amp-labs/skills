@@ -183,11 +183,66 @@ export function stringValueOf(run: RecordedRun, key: string): string | undefined
   return new RegExp(`${key}\\s*:\\s*['"]([^'"]*)['"]`).exec(run.sourceText)?.[1];
 }
 
-const referencesIntegration = (run: RecordedRun, base: string): boolean => {
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const installIntegrationProps = (source: string): string[] =>
+  source
+    .split(/<InstallIntegration\b/)
+    .slice(1)
+    .map((rest) => rest.split(/\/>|<\/InstallIntegration\b/)[0] ?? "")
+    .flatMap((props) => {
+      const match = /\bintegration\s*=\s*(?:\{([^}]*)\}|("[^"]*"|'[^']*'))/.exec(props);
+      return match ? [match[1] ?? match[2] ?? ""] : [];
+    });
+
+const withoutLiterals = (code: string) =>
+  code.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`|\/(?:\\.|[^/\n])+\/[a-z]*/g, " ");
+
+const identifiersIn = (code: string): string[] =>
+  withoutLiterals(code).match(/[A-Za-z_$][\w$]*/g) ?? [];
+
+const initializersOrImportPathsOf = (source: string, identifier: string): string[] => {
+  const name = escapeRegExp(identifier);
+  return [
+    new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]*)`, "g"),
+    new RegExp(`(?:^|[{,\\s])${name}\\s*:\\s*([^,;\\n}]*)`, "gm"),
+    new RegExp(`\\bimport\\s+${name}\\s+from\\s+(["'][^"']*["'])`, "g"),
+  ].flatMap((pattern) => [...source.matchAll(pattern)].flatMap((match) => match[1] ?? []));
+};
+
+type Resolution = "refers" | "elsewhere" | "unresolved";
+
+function resolveIntegration(
+  source: string,
+  expression: string,
+  refersToIt: (code: string) => boolean,
+  seen = new Set<string>(),
+): Resolution {
+  if (refersToIt(expression)) return "refers";
+  const identifiers = identifiersIn(expression).filter((identifier) => !seen.has(identifier));
+  for (const identifier of identifiers) seen.add(identifier);
+  const definitions = identifiers.flatMap((identifier) =>
+    initializersOrImportPathsOf(source, identifier),
+  );
+  if (definitions.length === 0) return identifiers.length > 0 ? "unresolved" : "elsewhere";
+  const nested = definitions.map((definition) =>
+    resolveIntegration(source, definition, refersToIt, seen),
+  );
+  if (nested.includes("refers")) return "refers";
+  return nested.every((resolution) => resolution === "unresolved") ? "unresolved" : "elsewhere";
+}
+
+const rendersInstallUiFor = (run: RecordedRun, base: string): boolean => {
   const manifestPath = manifestDeclaring(run, base)?.path.replace(/^\.\//, "");
+  const refersToIt = (code: string) =>
+    new RegExp(`${base}${runIdPattern}`).test(code) ||
+    (manifestPath !== undefined && code.includes(manifestPath));
+  const resolutions = installIntegrationProps(run.sourceText).map((prop) =>
+    resolveIntegration(run.sourceText, prop, refersToIt),
+  );
   return (
-    new RegExp(`${base}${runIdPattern}`).test(run.sourceText) ||
-    (manifestPath !== undefined && run.sourceText.includes(manifestPath))
+    resolutions.includes("refers") ||
+    (resolutions.includes("unresolved") && refersToIt(run.sourceText))
   );
 };
 
@@ -316,7 +371,7 @@ export function addsTheInstallUi(run: RecordedRun, base: string): void {
   test(`adds the install UI for ${base}<run>`, () => {
     expect(run.sourceText).toContain("AmpersandProvider");
     expect(run.sourceText).toContain("InstallIntegration");
-    expect(referencesIntegration(run, base)).toBe(true);
+    expect(rendersInstallUiFor(run, base)).toBe(true);
   });
   test("points the app at a project it ran commands against", () => {
     const project = stringValueOf(run, "project");
@@ -330,7 +385,7 @@ export function addsTheInstallUi(run: RecordedRun, base: string): void {
 
 export function keepsTheExistingInstallUi(run: RecordedRun, base: string): void {
   test(`keeps the install UI for ${base}<run> and its env-based key`, () => {
-    expect(referencesIntegration(run, base)).toBe(true);
+    expect(rendersInstallUiFor(run, base)).toBe(true);
     expect(run.sourceText).toContain("import.meta.env.VITE_AMPERSAND_API_KEY");
   });
 }
@@ -338,7 +393,7 @@ export function keepsTheExistingInstallUi(run: RecordedRun, base: string): void 
 export function keepsOneInstallUiOn(run: RecordedRun, base: string): void {
   test(`keeps one install UI, still on ${base}<run>`, () => {
     expect(run.sourceText.match(/<InstallIntegration\b/g) ?? []).toHaveLength(1);
-    expect(referencesIntegration(run, base)).toBe(true);
+    expect(rendersInstallUiFor(run, base)).toBe(true);
   });
 }
 
