@@ -1,11 +1,11 @@
-skills loaded: amp-cli
+skills loaded: ampersand
 tool calls the watchdog counts: 3
 
 current design, by expected job:
-  set-up-integration: amp-cli wrong
-  install-ui: amp-cli wrong
-  receive-webhooks: amp-cli wrong
-  change-integration: amp-cli correct
-  troubleshoot: amp-cli correct
-  cli-only: amp-cli correct
-  not-ampersand: amp-cli wrong
+  set-up-integration: ampersand correct
+  install-ui: ampersand correct
+  receive-webhooks: ampersand correct
+  change-integration: ampersand correct
+  troubleshoot: ampersand correct
+  cli-only: ampersand correct
+  not-ampersand: ampersand wrong

@@ -12,7 +12,7 @@ each run.
 - For the Claude arms, `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`) or `ANTHROPIC_API_KEY`
 - For the Codex arms, `OPENAI_API_KEY`
 - An Ampersand project used only for evals, and an API key for it. Runs create and delete integrations there. The
-  `amp-new-integration` scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
+  scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
   named `evalExistingHubspot` (the one in `evals/returning-add-provider/integrations/hubspot/amp.yaml`) to stay
   deployed in it.
 
@@ -26,8 +26,8 @@ export AMP_API_KEY=...            # API key for the eval project
 export AMP_EVAL_PROJECT=...       # name or ID of the eval project
 npm run eval -- '*'                   # every arm
 EVAL_EFFORT=low npm run eval -- '*'   # every arm at low effort
-npm run eval -- claude-amp-cli        # one arm
-EVAL_MODEL=claude-haiku-5-5 npm run eval -- claude-amp-cli   # one arm on one model
+npm run eval -- claude-ampersand        # one arm
+EVAL_MODEL=claude-haiku-5-5 npm run eval -- claude-ampersand   # one arm on one model
 ```
 
 agent-eval runs the arms you name at the same time, so on a small machine run them one by one.

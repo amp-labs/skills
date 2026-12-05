@@ -1,15 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
   "packages": {
-    "skills/amp-cli": {
+    "skills/ampersand": {
       "release-type": "simple",
-      "component": "amp-cli",
-      "initial-version": "0.0.1",
-      "skip-changelog": true
-    },
-    "skills/amp-new-integration": {
-      "release-type": "simple",
-      "component": "amp-new-integration",
+      "component": "ampersand",
       "initial-version": "0.0.1",
       "skip-changelog": true
     }
