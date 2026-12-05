@@ -105,18 +105,30 @@ export function routingArmParts(arm: string): { agent: Agent; design: DesignName
 }
 
 const skillFilePath = /skills\/([\w.-]+)\/SKILL\.md/g;
+const skillsIn = (text: string): string[] =>
+  [...text.matchAll(skillFilePath)].flatMap((match) => match[1] ?? []);
+
+const commandWrapper = /(^|\/)((ba|z)?sh|env|timeout|sudo|nohup)$|^-\w+$|^\w+=|^\d+[smh]?$/;
+const printsFileContent = /(^|\/)(cat|head|tail|sed|awk|less|more|bat|nl)$/;
+
+export function skillsReadByShell(command: string): string[] {
+  return command
+    .replace(/["'\\]/g, " ")
+    .split(/[;&|\n()`]/)
+    .flatMap((segment) => {
+      const words = segment.trim().split(/\s+/);
+      const program = words.find((word) => !commandWrapper.test(word)) ?? "";
+      return printsFileContent.test(program) ? skillsIn(segment) : [];
+    });
+}
 
 function skillsLoadedBy(event: TranscriptEvent): string[] {
   if (event.type !== "tool_call" || event.tool === undefined) return [];
   const args = event.tool.args ?? {};
-  const skillTool =
-    event.tool.originalName === "Skill" && typeof args.skill === "string"
-      ? [args.skill.replace(/^\//, "")]
-      : [];
-  const readsSkillFile = [...JSON.stringify(args).matchAll(skillFilePath)].flatMap(
-    (match) => match[1] ?? [],
-  );
-  return [...skillTool, ...readsSkillFile];
+  if (event.tool.originalName === "Skill" && typeof args.skill === "string")
+    return [args.skill.replace(/^\//, "")];
+  if (event.tool.name === "file_read") return skillsIn(JSON.stringify(args));
+  return typeof args.command === "string" ? skillsReadByShell(args.command) : [];
 }
 
 const sessionToolCall = /^(function_call|custom_tool_call|local_shell_call)$/;
@@ -130,6 +142,18 @@ function jsonOrUndefined(line: string): unknown {
   }
 }
 
+function commandsIn(value: unknown): string[] {
+  if (typeof value === "string") {
+    const parsed = value.trimStart().startsWith("{") ? jsonOrUndefined(value) : undefined;
+    return parsed === undefined ? [value] : commandsIn(parsed);
+  }
+  if (Array.isArray(value))
+    return value.every((item) => typeof item === "string")
+      ? [value.join(" ")]
+      : value.flatMap(commandsIn);
+  return isRecord(value) ? Object.values(value).flatMap(commandsIn) : [];
+}
+
 function skillsReadInCodexSessionLog(transcript: string): string[] {
   return transcript.split("\n").flatMap((line) => {
     if (!line.includes('"response_item"')) return [];
@@ -141,9 +165,7 @@ function skillsReadInCodexSessionLog(transcript: string): string[] {
       !sessionToolCall.test(entry.payload.type)
     )
       return [];
-    return [...JSON.stringify(entry.payload).matchAll(skillFilePath)].flatMap(
-      (match) => match[1] ?? [],
-    );
+    return commandsIn(entry.payload).flatMap(skillsReadByShell);
   });
 }
 
