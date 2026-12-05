@@ -96,6 +96,16 @@ function stringValueOf(key: string): string | undefined {
   return new RegExp(`${key}\\s*:\\s*['"]([^'"]*)['"]`).exec(sourceText)?.[1];
 }
 
+function stringValueThroughConstant(key: string): string | undefined {
+  const inline = stringValueOf(key);
+  if (inline !== undefined) return inline;
+  const constant = new RegExp(`${key}\\s*:\\s*([A-Za-z_$][\\w$]*)\\s*[,}\\n]`).exec(
+    sourceText,
+  )?.[1];
+  if (constant === undefined) return undefined;
+  return new RegExp(`\\b${constant}\\s*(?::[^=\\n]+)?=\\s*['"]([^'"]*)['"]`).exec(sourceText)?.[1];
+}
+
 const moduleExtensions = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.js"];
 
 function filesImportedFrom(file: string, seen = new Set<string>()): Set<string> {
@@ -143,7 +153,7 @@ test("shows the install UI for evalExistingHubspot on the Settings page", () => 
 });
 
 test("points the install UI at a project", () => {
-  const project = stringValueOf("project");
+  const project = stringValueThroughConstant("project");
   if (project !== undefined) expect(project.trim()).not.toBe("");
   else
     expect(
