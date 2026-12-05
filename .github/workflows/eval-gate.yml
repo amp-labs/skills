@@ -15,6 +15,9 @@ jobs:
   changes:
     name: arms to compare
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       arms: ${{ steps.arms.outputs.arms }}
     steps:
@@ -26,6 +29,8 @@ jobs:
         env:
           DRAFT: ${{ github.event.pull_request.draft }}
           FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           changed=$(git diff --no-renames --name-only origin/main...HEAD)
           arms=()
@@ -44,6 +49,11 @@ jobs:
           fi
           if [ ${#arms[@]} -gt 0 ] && [ "$DRAFT" = true ]; then
             echo "::notice::Evals run when the pull request is ready for review."
+            arms=()
+          fi
+          above=$(gh pr list --repo "$GITHUB_REPOSITORY" --base "$HEAD_BRANCH" --state open --json number --jq 'map("#\(.number)") | join(", ")')
+          if [ ${#arms[@]} -gt 0 ] && [ -n "$above" ]; then
+            echo "::notice::Evals run on the top pull request of the stack ($above or above), whose changes from main include this one."
             arms=()
           fi
           echo "arms=${arms[*]}" >> "$GITHUB_OUTPUT"
