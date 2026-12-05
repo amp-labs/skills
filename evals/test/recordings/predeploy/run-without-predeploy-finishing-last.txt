@@ -1,0 +1,8 @@
+A starts
+B starts
+A pre-deploys evalHubspot1a2b3c4d
+A finishes
+B finishes
+  deleted evalHubspot1a2b3c4d
+C starts
+C finishes

@@ -1,0 +1,9 @@
+$ node scripts/summarize-results.ts test/fixtures/results measured
+exit code: 0
+stdout:
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | measured | claude-opus-5-5 | 2/3 | 187.6s | 127,380 | 15.7 |
+| new-user-starter | measured | claude-opus-5-5 | 0/3 | 402.4s | - | - |
+
+stderr:

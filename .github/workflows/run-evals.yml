@@ -60,7 +60,7 @@ jobs:
     name: run-evals (${{ matrix.side }}, ${{ matrix.arm }})
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment: evals
     strategy:
       fail-fast: false
@@ -93,12 +93,36 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-        run: npm run eval -- "$ARM" || true
+        # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process.
+        # A one-model run writes to results/<arm>/<timestamp> and deletes the arm's earlier runs, so
+        # each model's results wait outside results/ and return as results/<arm>/<model>.
+        run: |
+          if [ ! -f scripts/models-of-arm.ts ]; then
+            npm run eval -- "$ARM" || true
+            exit 0
+          fi
+          kept="$RUNNER_TEMP/results-by-model"
+          for model in $(node scripts/models-of-arm.ts "$ARM"); do
+            EVAL_MODEL="$model" npm run eval -- "$ARM" || true
+            mkdir -p "$kept/$model"
+            if [ -d "results/$ARM" ]; then
+              find "results/$ARM" -mindepth 1 -maxdepth 1 -exec mv {} "$kept/$model/" \;
+            fi
+          done
+          mkdir -p "results/$ARM"
+          find "$kept" -mindepth 1 -maxdepth 1 -exec mv {} "results/$ARM/" \;
 
       - name: Pack pass counts
         if: always()
         working-directory: evals
-        run: find results -name summary.json -print0 | tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
+        # Keep each run's tool-call count, not the rest of result.json
+        run: |
+          find results -path '*/run-*/result.json' -print0 |
+            while IFS= read -r -d '' file; do
+              jq '{o11y: {totalToolCalls: .o11y.totalToolCalls}}' "$file" > "$file.count" && mv "$file.count" "$file"
+            done
+          find results \( -name summary.json -o -path '*/run-*/result.json' \) -print0 |
+            tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
       - uses: actions/upload-artifact@v4
         if: always()

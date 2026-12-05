@@ -4,6 +4,12 @@ import { fileURLToPath } from "node:url";
 
 const skillsRoot = fileURLToPath(new URL("../../skills/", import.meta.url));
 
+export const allSkills = (): string[] =>
+  readdirSync(skillsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+
 export function skillFiles(names: string[], targetDir: string): Record<string, string> {
   const files: Record<string, string> = {};
   for (const name of names) {

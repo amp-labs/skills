@@ -1,0 +1,4 @@
+final message:
+(none)
+
+check: fails: the transcript has no final message from the agent

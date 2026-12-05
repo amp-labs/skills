@@ -1,11 +1,14 @@
 $ node scripts/summarize-results.ts test/fixtures/results claude-amp-cli codex-no-skills
 exit code: 1
 stdout:
-| Scenario | Arm | Model | Passed |
-| --- | --- | --- | --- |
-| deploy-integration | claude-amp-cli | claude-haiku-5-5 | 2/3 |
-| deploy-integration | claude-amp-cli | claude-opus-5-5 | 3/3 |
-| deploy-integration | claude-amp-cli | claude-sonnet-5-5 | 3/3 |
-|  | codex-no-skills |  | no results |
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | claude-amp-cli | claude-haiku-5-5 | 2/3 | 31.2s | - | - |
+| deploy-integration | claude-amp-cli | claude-opus-5-5 | 3/3 | 31.2s | - | - |
+| deploy-integration | claude-amp-cli | claude-sonnet-5-5 | 3/3 | 31.2s | - | - |
+| new-user-starter | claude-amp-cli | claude-opus-5-5 | missing | - | - | - |
+| new-user-starter | claude-amp-cli | claude-sonnet-5-5 | missing | - | - | - |
+| new-user-starter | claude-amp-cli | claude-haiku-5-5 | missing | - | - | - |
+|  | codex-no-skills |  | no results | - | - | - |
 
 stderr:

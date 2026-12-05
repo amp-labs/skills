@@ -1,0 +1,6 @@
+transcript:
+Successfully deployed your integration hubspotSync1a2b3c4d.
+Successfully deployed your integration hubspotCompanies.
+
+credited to the run: hubspotSync1a2b3c4d
+other integrations deployed: hubspotCompanies
