@@ -12,7 +12,7 @@ on:
         options: [medium, low, high]
         default: medium
       tier:
-        description: Which scenarios to run: the hand-written ones, the generated matrix, or the routing check
+        description: Which scenarios to run, the hand-written ones (main), the generated matrix, or the routing check
         type: choice
         options: [main, matrix, routing]
         default: main
