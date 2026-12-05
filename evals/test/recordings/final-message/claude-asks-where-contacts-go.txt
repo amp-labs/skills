@@ -5,4 +5,5 @@ Before I write and deploy hubspotContacts1a2b3c4d, one question:
 
 1. **Where should the contacts be delivered?** I can use defaultWebhook, or you can point me at your own backend.
 
-check: passes
+asks where the data goes: passes
+lists where the data goes: passes
