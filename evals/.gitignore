@@ -3,3 +3,8 @@ results/*
 !results/.gitkeep
 .env
 .env.local
+matrix/results/*
+!matrix/results/.gitkeep
+routing/results/*
+!routing/results/.gitkeep
+routing/evals/

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type Mean = { runs: number; mean: number };
@@ -133,3 +133,62 @@ export const count = (value: Mean | null): string =>
   value ? Math.round(value.mean).toLocaleString("en-US") : "-";
 
 export const average = (value: Mean | null): string => (value ? value.mean.toFixed(1) : "-");
+
+const runDirectories = (scenarioDir: string): string[] =>
+  directories(scenarioDir)
+    .filter((name) => /^run-\d+$/.test(name))
+    .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
+
+const numberOr = (value: unknown, fallback: number): number =>
+  typeof value === "number" ? value : fallback;
+
+function mergedSummary(first: unknown, second: unknown): Record<string, unknown> {
+  const a = isRecord(first) ? first : {};
+  const b = isRecord(second) ? second : {};
+  const totalRuns = numberOr(a.totalRuns, 0) + numberOr(b.totalRuns, 0);
+  const passedRuns = numberOr(a.passedRuns, 0) + numberOr(b.passedRuns, 0);
+  const duration = combinedMean([
+    { runs: numberOr(a.totalRuns, 0), mean: numberOr(a.meanDuration, 0) },
+    { runs: numberOr(b.totalRuns, 0), mean: numberOr(b.meanDuration, 0) },
+  ]);
+  const usageA = isRecord(a.usage) ? a.usage : {};
+  const usageB = isRecord(b.usage) ? b.usage : {};
+  const tokens = combinedMean([tokensIn(usageA), tokensIn(usageB)]);
+  return {
+    ...a,
+    totalRuns,
+    passedRuns,
+    passRate: totalRuns > 0 ? `${Math.round((passedRuns / totalRuns) * 100)}%` : "0%",
+    meanDuration: duration?.mean ?? 0,
+    usage: {
+      runsWithUsage: tokens?.runs ?? 0,
+      totalTokens: numberOr(usageA.totalTokens, 0) + numberOr(usageB.totalTokens, 0),
+      meanTotalTokens: tokens?.mean ?? 0,
+    },
+  };
+}
+
+export function mergeRepetitionsIntoTheEarliestRun(modelDir: string): void {
+  const [first, ...later] = directories(modelDir);
+  if (first === undefined) return;
+  for (const folder of later) {
+    for (const scenario of directories(join(modelDir, folder))) {
+      const from = join(modelDir, folder, scenario);
+      const into = join(modelDir, first, scenario);
+      if (!existsSync(into)) {
+        renameSync(from, into);
+        continue;
+      }
+      const offset = runDirectories(into).length;
+      runDirectories(from).forEach((run, index) =>
+        renameSync(join(from, run), join(into, `run-${offset + index + 1}`)),
+      );
+      const summary = mergedSummary(
+        readJson(join(into, "summary.json")),
+        readJson(join(from, "summary.json")),
+      );
+      writeFileSync(join(into, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
+    }
+    rmSync(join(modelDir, folder), { recursive: true, force: true });
+  }
+}

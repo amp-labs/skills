@@ -1,0 +1,184 @@
+name: run eval tiers
+
+on:
+  workflow_call:
+    inputs:
+      tier:
+        type: string
+        required: true
+      arms:
+        type: string
+        required: true
+      models:
+        type: string
+        required: true
+      runs:
+        type: string
+        default: "1"
+      effort:
+        type: string
+        default: medium
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: plan ${{ inputs.tier }}
+    runs-on: ubuntu-latest
+    outputs:
+      arms: ${{ steps.plan.outputs.arms }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: plan
+        env:
+          TIER: ${{ inputs.tier }}
+          ARMS: ${{ inputs.arms }}
+        run: |
+          if [ "$ARMS" = all ]; then ARMS=$(for f in evals/"$TIER"/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
+          read -ra arms <<< "$ARMS"
+          if [ ${#arms[@]} -eq 0 ]; then echo "::error::Name at least one arm, or all"; exit 1; fi
+          for arm in "${arms[@]}"; do
+            if [ ! -f "evals/$TIER/experiments/$arm.ts" ]; then echo "::error::No arm $arm in evals/$TIER/experiments"; exit 1; fi
+          done
+          echo "arms=$(jq -cn '$ARGS.positional' --args "${arms[@]}")" >> "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ inputs.tier }} (${{ matrix.arm }})
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: evals
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ${{ fromJSON(needs.plan.outputs.arms) }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
+      AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
+      EVAL_EFFORT: ${{ inputs.effort }}
+      TIER: ${{ inputs.tier }}
+      ARM: ${{ matrix.arm }}
+      MODELS: ${{ inputs.models }}
+      RUNS: ${{ inputs.runs }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          working-directory: evals
+
+      - name: Check the eval project is set
+        run: |
+          if [ -z "$AMP_EVAL_PROJECT" ]; then
+            echo "::error::AMP_EVAL_PROJECT is empty. Set it in the evals environment."
+            exit 1
+          fi
+
+      - name: Make sure the destination the scenarios name exists
+        if: env.TIER != 'routing'
+        working-directory: evals
+        run: node scripts/ensure-eval-destination.ts
+
+      # One process per model, as in run-evals.yml. A one-model run writes to results/<arm>/<timestamp>
+      # and deletes the arm's earlier runs, so each model's results wait outside results/.
+      # Repeated runs are separate processes too: one process starts every run at once, and three
+      # runs of 30 scenarios at once starve the runner. The repetitions are then merged into one.
+      - name: Run the arm
+        working-directory: evals
+        run: |
+          case "$ARM" in codex-*) prefix=gpt- ;; *) prefix=claude- ;; esac
+          if [ "$TIER" = routing ]; then RUNS=1; fi
+          results="$TIER/results"
+          kept="$RUNNER_TEMP/results-by-model"
+          for model in $MODELS; do
+            case "$model" in "$prefix"*) ;; *) continue ;; esac
+            folder="$model"
+            if [ "$prefix" = gpt- ]; then folder="$model?reasoningEffort=$EVAL_EFFORT"; fi
+            mkdir -p "$kept/$folder"
+            for _ in $(seq "$RUNS"); do
+              EVAL_MODEL="$model" npm run "eval:$TIER" -- "$ARM" || true
+              if [ -d "$results/$ARM" ]; then
+                find "$results/$ARM" -mindepth 1 -maxdepth 1 -exec mv {} "$kept/$folder/" \;
+              fi
+            done
+            node scripts/merge-repetitions.ts "$kept/$folder"
+          done
+          mkdir -p "$results/$ARM"
+          if [ -d "$kept" ]; then find "$kept" -mindepth 1 -maxdepth 1 -exec mv {} "$results/$ARM/" \;; fi
+
+      # Routing reports need transcripts, which stay on the runner; only the report leaves it
+      - name: Report routing
+        if: always() && inputs.tier == 'routing'
+        working-directory: evals
+        run: node scripts/routing-report.ts routing/results "$ARM" > "$RUNNER_TEMP/routing-$ARM.md" || true
+
+      - name: Pack pass counts
+        if: always()
+        working-directory: evals
+        run: |
+          find "$TIER/results" -path '*/run-*/result.json' -print0 |
+            while IFS= read -r -d '' file; do
+              jq '{o11y: {totalToolCalls: .o11y.totalToolCalls}}' "$file" > "$file.count" && mv "$file.count" "$file"
+            done
+          find "$TIER/results" \( -name summary.json -o -path '*/run-*/result.json' \) -print0 |
+            tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
+          if [ -f "$RUNNER_TEMP/routing-$ARM.md" ]; then cp "$RUNNER_TEMP/routing-$ARM.md" "$RUNNER_TEMP/report.md"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tier-${{ inputs.tier }}-${{ matrix.arm }}
+          path: |
+            ${{ runner.temp }}/summaries.tgz
+            ${{ runner.temp }}/report.md
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: warn
+
+  report:
+    name: ${{ inputs.tier }} report
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    environment: evals
+    env:
+      AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
+      AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
+      EVAL_EFFORT: ${{ inputs.effort }}
+      TIER: ${{ inputs.tier }}
+      ARMS: ${{ join(fromJSON(needs.plan.outputs.arms), ' ') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          working-directory: evals
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tier-*
+          path: ${{ runner.temp }}/tiers
+
+      - name: Summarize
+        run: |
+          shopt -s nullglob
+          for archive in "$RUNNER_TEMP"/tiers/*/summaries.tgz; do tar xzf "$archive" -C evals; done
+          read -ra arms <<< "$ARMS"
+          : > summary.md
+          if [ "$TIER" = routing ]; then
+            for report in "$RUNNER_TEMP"/tiers/*/report.md; do cat "$report" >> summary.md; printf '\n' >> summary.md; done
+          else
+            (cd evals && EVAL_SCENARIOS_DIR="$TIER/evals" node scripts/summarize-results.ts "$TIER/results" "${arms[@]}") >> summary.md || true
+          fi
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete integrations left by runs that died
+        if: always() && inputs.tier == 'matrix'
+        working-directory: evals
+        run: node scripts/delete-leftover-integrations.ts

@@ -1,0 +1,12 @@
+specVersion: 1.0.0
+integrations:
+  - name: hubspotContacts1a2b3c4d
+    provider: hubspot
+    read:
+      objects:
+        - objectName: contacts
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"
+        - objectName: companies
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"

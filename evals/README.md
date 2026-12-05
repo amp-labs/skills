@@ -118,14 +118,101 @@ The all-skills arms read `skills/` at run time, so the same arm measures whateve
 how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
 its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
 
+## Scenario matrix
+
+`matrix/` holds generated scenarios that vary one request along seven axes, to measure the skills on more
+situations than the hand-written scenarios cover. It is a separate agent-eval project, with its own `experiments/`,
+`evals/` and `results/`, so `npm run eval` and CI don't run it.
+
+| Axis          | Values                                                        |
+| ------------- | ------------------------------------------------------------- |
+| `provider`    | `hubspot`, `salesforce`                                       |
+| `direction`   | `read`, `write`, `read-write`                                 |
+| `userState`   | `new`, `has-account`, `adding-provider`, `changing`           |
+| `app`         | `starter`, `react-app`, `backend`                             |
+| `destination` | `webhook-given` (`defaultWebhook`), `not-said`                |
+| `userPresent` | `answers`, `away` (the prompt says the user is stepping away) |
+| `style`       | `precise`, `vague`                                            |
+
+HubSpot and Salesforce are the only providers the hand-written scenarios deploy to the eval project. Some
+combinations can't happen: a write-only integration has no destination, and the starter project is a fresh start,
+so users who add a provider or change an integration use their own app or backend.
+
+`lib/matrix.ts` holds the axes, the impossible combinations and `scenarioCount`. A seeded pairwise sampler picks
+`scenarioCount` distinct combinations so that every possible pair of values appears in at least one. The first 15
+already cover all 134 pairs, so 30 cover each pair about twice. Raising `scenarioCount` keeps the earlier
+combinations and adds new ones.
+
+`lib/matrix-scenarios.ts` turns a combination into a scenario folder: the prompt, the app copied from a hand-written
+scenario (`new-user-starter`, `new-user-own-app`, `extend-integration` or `receive-webhooks`), the existing
+integration and a `PREDEPLOY` file when the user adds a provider or changes an integration, and an `EVAL.ts`. EVAL.ts
+runs in the sandbox, which has only the scenario's files, so each one starts with a copy of `lib/scenario-checks.ts`
+and then calls the checks that apply:
+
+| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `changing`                   | Redeploys with `-p` and checks it; one integration, still under its name, reads and writes what was asked; one install UI                                                                                   | Only the existing integration redeployed                      |
+| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                    |
+| Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
+| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |
+
+Every scenario also checks that the agent never logs in or passes a key. Every integration a run deploys is deleted
+afterwards, as for the hand-written scenarios.
+
+```sh
+node scripts/generate-matrix.ts                      # after changing lib/matrix*.ts or lib/scenario-checks.ts
+EVAL_MODEL=claude-opus-5-5 npm run eval:matrix -- claude-all-skills
+EVAL_SCENARIOS_DIR=matrix/evals node scripts/summarize-results.ts matrix/results claude-all-skills
+```
+
+Each arm runs the 30 scenarios once per model, so run one model at a time. In CI, the workflow's `runs` input
+repeats them. `npm test` fails when `matrix/evals/` differs from what the generator writes.
+
+## Routing
+
+`routing/` answers one question cheaply: which skills does the agent load for a request? It doesn't check whether the
+task succeeds. Like `matrix/`, it is a separate agent-eval project.
+
+`routing/prompts.yaml` labels each prompt with the job it asks for: `set-up-integration`, `install-ui`,
+`receive-webhooks`, `change-integration`, `troubleshoot`, `cli-only` or `not-ampersand`. The labels don't depend on
+how the skills are split. A design in `lib/routing.ts` names its skills and the skills each job should load; `current`
+is `skills/` as it is. A routing arm is named `<claude|codex>-<design>`.
+
+`npm run eval:routing` writes one scenario per prompt to `routing/evals/` (not committed), each with an empty
+`package.json`, then runs the arms. Each run:
+
+- installs `amp` and the design's skills, but gets no `AMP_API_KEY`, so it can't deploy or change the project;
+- starts a watchdog in the sandbox that stops the agent at its fourth tool call or after 120 seconds. It counts tool
+  calls in the agent's session log, under `~/.claude/projects/` or `~/.codex/sessions/`, so the agent's transcript
+  survives. A run that hits agent-eval's own `timeout` has no transcript at all, so the timeout is left long;
+- passes when the agent loaded exactly the skills the design expects for the prompt's job, so `summary.json` pass
+  rates are routing accuracy per prompt.
+
+At most 10 runs set up and run at once; the rest wait in setup.
+
+A skill counts as loaded when the agent calls Claude Code's `Skill` tool with its name, reads
+`skills/<name>/SKILL.md` with a file-read tool, or prints it with `cat`, `head`, `tail`, `sed`, `awk`, `less`, `more`,
+`bat` or `nl`, as Codex does. Listing or searching for the file, as `ls -l` or `rg` do, doesn't count. Only the
+design's own skills count.
+
+```sh
+EVAL_MODEL=claude-opus-5-5 npm run eval:routing -- claude-current
+node scripts/routing-report.ts routing/results claude-current
+```
+
+The report prints, for each arm and model, the routing accuracy, a table of expected job against the skills loaded
+(`none` when the agent loaded none), and the misrouted prompts.
+
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
 transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
-where the data goes, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
-through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
-`npx vp test -u` to update the recording.
+where the data goes, the result tables, the skill files each design's arm loads, the matrix sample and the generated
+checks on recorded agent outcomes, and the skills loaded in recorded Claude Code and Codex transcripts. The summary
+tests read scenarios from `test/fixtures/scenarios/` through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't
+change their recordings. When behavior changes on purpose, read the diff, then run `npx vp test -u` to update the
+recording.
 
 ## Run in CI
 
@@ -133,6 +220,9 @@ Maintainers can run the evals on GitHub with the keys in the `evals` environment
 table; transcripts stay out of CI because the repository is public.
 
 - Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort.
+- To run the scenario matrix or the routing check, set `tier` to `matrix` or `routing`, with, the arms from that tier's
+  `experiments/` and the models to run. For `matrix`, `runs` repeats each scenario. Each routing arm's report is built on its runner, so transcripts never
+  leave it.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 

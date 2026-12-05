@@ -13,13 +13,20 @@ type Integration = { id: string; name: string };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-async function requestEvalProject(method: "GET" | "DELETE", path: string): Promise<unknown> {
+async function requestEvalProject(
+  method: "GET" | "DELETE" | "POST",
+  path: string,
+  payload?: unknown,
+): Promise<unknown> {
   const apiKey = process.env.AMP_API_KEY;
   if (!apiKey) throw new Error("AMP_API_KEY is not set");
-  const response = await fetch(`${ampersandApi}/projects/${evalProject}${path}`, {
-    method,
-    headers: { "X-Api-Key": apiKey },
-  });
+  const headers = { "X-Api-Key": apiKey, "Content-Type": "application/json" };
+  const response = await fetch(
+    `${ampersandApi}/projects/${evalProject}${path}`,
+    payload === undefined
+      ? { method, headers }
+      : { method: "POST", headers, body: JSON.stringify(payload) },
+  );
   if (!response.ok)
     throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
   const body: unknown = method === "GET" ? await response.json() : undefined;
@@ -42,20 +49,78 @@ export function integrationNames(manifest: unknown): string[] {
   );
 }
 
-export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript = ""): string[] {
-  const runSpecificNames = [
+const runSpecificTemplatesIn = (scenarioDir: string): string[] =>
+  [
     ...ampYamlFiles(scenarioDir).flatMap((path) => {
       const manifest: unknown = parse(readFileSync(path, "utf-8"));
       return integrationNames(manifest);
     }),
     ...namesInPrompt(scenarioDir),
   ].filter((name) => name.includes(runIdPlaceholder));
-  const confirmed = runSpecificNames.flatMap((template) => {
-    const name = template.split(runIdPlaceholder).map(escapeRegExp).join(runIdPattern);
-    const deployConfirmation = new RegExp(`Successfully deployed your integration (${name})`, "g");
+
+const runSpecificPattern = (template: string): string =>
+  template.split(runIdPlaceholder).map(escapeRegExp).join(runIdPattern);
+
+export function runOwnedNamePatterns(scenariosDir: string): RegExp[] {
+  const scenarioDirs = readdirSync(scenariosDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(scenariosDir, entry.name));
+  const templates = new Set([
+    ...runSpecificTemplatesIn(scenariosDir),
+    ...scenarioDirs.flatMap(namesInPrompt).filter((name) => name.includes(runIdPlaceholder)),
+  ]);
+  return [...templates].map((template) => new RegExp(`^${runSpecificPattern(template)}$`));
+}
+
+export function integrationsConfirmedDeployedIn(scenarioDir: string, transcript = ""): string[] {
+  const confirmed = runSpecificTemplatesIn(scenarioDir).flatMap((template) => {
+    const deployConfirmation = new RegExp(
+      `Successfully deployed your integration (${runSpecificPattern(template)})`,
+      "g",
+    );
     return [...transcript.matchAll(deployConfirmation)].flatMap((match) => match[1] ?? []);
   });
   return [...new Set(confirmed)];
+}
+
+export async function integrationsByAge(
+  before: Date,
+): Promise<{ older: string[]; undated: string[] }> {
+  const body = await requestEvalProject("GET", "/integrations");
+  if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
+  const older: string[] = [];
+  const undated: string[] = [];
+  for (const item of body) {
+    if (!isRecord(item) || typeof item.name !== "string") continue;
+    const created = typeof item.createTime === "string" ? Date.parse(item.createTime) : Number.NaN;
+    if (Number.isNaN(created)) undated.push(item.name);
+    else if (created < before.getTime()) older.push(item.name);
+  }
+  return { older, undated };
+}
+
+const destinationNamesIn = (body: unknown): string[] =>
+  Array.isArray(body)
+    ? body.flatMap((item: unknown) =>
+        isRecord(item) && typeof item.name === "string" ? [item.name] : [],
+      )
+    : [];
+
+export const evalDestination = {
+  name: "defaultWebhook",
+  type: "webhook",
+  metadata: { url: "https://example.com/ampersand-webhook" },
+};
+
+export async function ensureEvalDestination(): Promise<"exists" | "created"> {
+  const listed = async () => destinationNamesIn(await requestEvalProject("GET", "/destinations"));
+  if ((await listed()).includes(evalDestination.name)) return "exists";
+  try {
+    await requestEvalProject("POST", "/destinations", evalDestination);
+  } catch (error) {
+    if (!(await listed()).includes(evalDestination.name)) throw error;
+  }
+  return "created";
 }
 
 export async function deleteIntegrationsNamed(names: string[]): Promise<string[]> {
