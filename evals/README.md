@@ -40,7 +40,8 @@ process then exits without an error. CI runs each model in its own process for t
 model writes to `results/<arm>/<timestamp>/` and deletes that arm's earlier runs, so CI moves each model's results to
 `results/<arm>/<model>/` before starting the next.
 
-Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`. To browse them, run `npx agent-eval playground`.
+Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`, or `results/<arm>/<timestamp>/<scenario>/` for a run
+narrowed to one model. To browse them, run `npx agent-eval playground`.
 
 `node scripts/summarize-results.ts results <arm>...` prints a table of each scenario's passed runs, mean time, mean
 total tokens, and mean tool calls. Time and tokens come from the scenario's `summary.json`, and tool calls from each

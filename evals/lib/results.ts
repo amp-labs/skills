@@ -81,16 +81,37 @@ function scenarioResult(
   };
 }
 
-export function latestResults(resultsDir: string, arm: string): ScenarioResult[] {
-  return directories(join(resultsDir, arm)).flatMap((modelDir) => {
-    const latest = directories(join(resultsDir, arm, modelDir)).at(-1);
-    if (!latest) return [];
-    const runDir = join(resultsDir, arm, modelDir, latest);
-    return directories(runDir).flatMap((scenario) => {
-      const result = scenarioResult(join(runDir, scenario));
-      return result ? [{ arm, modelDir, scenario, ...result }] : [];
-    });
+const holdsScenarioResults = (dir: string): boolean =>
+  directories(dir).some((name) => existsSync(join(dir, name, "summary.json")));
+
+function modelOfRun(runDir: string): string {
+  for (const scenario of directories(runDir))
+    for (const run of directories(join(runDir, scenario))) {
+      const result = readJson(join(runDir, scenario, run, "result.json"));
+      if (isRecord(result) && typeof result.model === "string") return result.model;
+    }
+  return "";
+}
+
+const resultsIn = (runDir: string, arm: string, modelDir: string): ScenarioResult[] =>
+  directories(runDir).flatMap((scenario) => {
+    const result = scenarioResult(join(runDir, scenario));
+    return result ? [{ arm, modelDir, scenario, ...result }] : [];
   });
+
+export function latestResults(resultsDir: string, arm: string): ScenarioResult[] {
+  const armDir = join(resultsDir, arm);
+  const children = directories(armDir);
+  const singleModelRun = children.filter((name) => holdsScenarioResults(join(armDir, name))).at(-1);
+  const byModel = children
+    .filter((name) => !holdsScenarioResults(join(armDir, name)))
+    .flatMap((modelDir) => {
+      const latest = directories(join(armDir, modelDir)).at(-1);
+      return latest ? resultsIn(join(armDir, modelDir, latest), arm, modelDir) : [];
+    });
+  if (!singleModelRun) return byModel;
+  const runDir = join(armDir, singleModelRun);
+  return [...byModel, ...resultsIn(runDir, arm, modelOfRun(runDir))];
 }
 
 export const seconds = (duration: Mean | null): string =>

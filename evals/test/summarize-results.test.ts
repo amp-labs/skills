@@ -9,6 +9,7 @@ const cases: Record<string, string[]> = {
   "arm-without-results": ["test/fixtures/results", "claude-amp-cli", "codex-no-skills"],
   "model-without-results": ["test/fixtures/results", "claude-no-skills"],
   "time-tokens-and-tool-calls": ["test/fixtures/results", "measured"],
+  "single-model-run": ["test/fixtures/results", "single-model"],
 };
 
 test.each(Object.keys(cases))("%s", async (name) => {
