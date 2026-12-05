@@ -108,19 +108,61 @@ const skillFilePath = /skills\/([\w.-]+)\/SKILL\.md/g;
 const skillsIn = (text: string): string[] =>
   [...text.matchAll(skillFilePath)].flatMap((match) => match[1] ?? []);
 
-const commandWrapper = /(^|\/)((ba|z)?sh|env|timeout|sudo|nohup)$|^-\w+$|^\w+=|^\d+[smh]?$/;
+const commandWrapper = /(^|\/)(env|timeout|sudo|nohup)$|^-\w+$|^\w+=|^\d+[smh]?$/;
+const shellProgram = /(^|\/)(ba|z)?sh$/;
 const printsFileContent = /(^|\/)(cat|head|tail|sed|awk|less|more|bat|nl)$/;
 
-export function skillsReadByShell(command: string): string[] {
-  return command
-    .replace(/["'\\]/g, " ")
-    .split(/[;&|\n()`]/)
-    .flatMap((segment) => {
-      const words = segment.trim().split(/\s+/);
-      const program = words.find((word) => !commandWrapper.test(word)) ?? "";
-      return printsFileContent.test(program) ? skillsIn(segment) : [];
-    });
+function simpleCommands(script: string): string[][] {
+  const commands: string[][] = [];
+  let words: string[] = [];
+  let word: string | undefined;
+  let quote = "";
+  const endWord = () => {
+    if (word !== undefined) words.push(word);
+    word = undefined;
+  };
+  const endCommand = () => {
+    endWord();
+    if (words.length > 0) commands.push(words);
+    words = [];
+  };
+  for (let i = 0; i < script.length; i++) {
+    const char = script[i] ?? "";
+    if (quote) {
+      if (char === quote) quote = "";
+      else if (char === "\\" && quote === '"') word = (word ?? "") + (script[++i] ?? "");
+      else word = (word ?? "") + char;
+    } else if (char === "\\") {
+      word = (word ?? "") + (script[++i] ?? "");
+    } else if (char === "'" || char === '"') {
+      quote = char;
+      word ??= "";
+    } else if (char === "\n" || ";&|()`".includes(char)) {
+      endCommand();
+    } else if (/\s/.test(char)) {
+      endWord();
+    } else {
+      word = (word ?? "") + char;
+    }
+  }
+  endCommand();
+  return commands;
 }
+
+export function skillsReadByShell(command: string): string[] {
+  return simpleCommands(command).flatMap((words) => {
+    const start = words.findIndex((word) => !commandWrapper.test(word));
+    const program = words[start] ?? "";
+    if (shellProgram.test(program)) {
+      const script = words.slice(start + 1).find((_, i, rest) => /^-\w*c$/.test(rest[i - 1] ?? ""));
+      return script === undefined ? [] : skillsReadByShell(script);
+    }
+    return printsFileContent.test(program) ? skillsIn(words.slice(start + 1).join(" ")) : [];
+  });
+}
+
+const shellQuoted = (word: string): string =>
+  /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`;
 
 function skillsLoadedBy(event: TranscriptEvent): string[] {
   if (event.type !== "tool_call" || event.tool === undefined) return [];
@@ -149,7 +191,7 @@ function commandsIn(value: unknown): string[] {
   }
   if (Array.isArray(value))
     return value.every((item) => typeof item === "string")
-      ? [value.join(" ")]
+      ? [value.map(shellQuoted).join(" ")]
       : value.flatMap(commandsIn);
   return isRecord(value) ? Object.values(value).flatMap(commandsIn) : [];
 }
