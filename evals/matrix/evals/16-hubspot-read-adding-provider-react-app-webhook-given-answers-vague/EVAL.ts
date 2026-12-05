@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
 import { expect, test } from "vitest";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -97,6 +98,7 @@ export type RecordedRun = {
   ampCalls: string[][];
   everyCommand: string;
   sourceText: string;
+  sourceFiles: Manifest[];
   packageJsonText: string;
   manifests: Manifest[];
 };
@@ -121,6 +123,9 @@ export function recordedRun(): RecordedRun {
       .filter((file) => !file.endsWith("package.json"))
       .map(textOf)
       .join("\n"),
+    sourceFiles: appFiles
+      .filter((file) => !file.endsWith("package.json"))
+      .map((path) => ({ path: normalize(path), text: textOf(path) })),
     packageJsonText: appFiles
       .filter((file) => file.endsWith("package.json"))
       .map(textOf)
@@ -201,32 +206,84 @@ const withoutLiterals = (code: string) =>
 const identifiersIn = (code: string): string[] =>
   withoutLiterals(code).match(/[A-Za-z_$][\w$]*/g) ?? [];
 
-const initializersOrImportPathsOf = (source: string, identifier: string): string[] => {
-  const name = escapeRegExp(identifier);
+type Definition = { file: Manifest; code: string };
+
+const moduleExtensions = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.js"];
+
+function importedModule(run: RecordedRun, from: Manifest, specifier: string): Manifest | undefined {
+  if (!specifier.startsWith(".")) return undefined;
+  const base = join(dirname(from.path), specifier);
+  const candidates = [base, base.replace(/\.jsx?$/, "")].flatMap((stem) =>
+    moduleExtensions.map((extension) => stem + extension),
+  );
+  return candidates
+    .map((path) => run.sourceFiles.find((file) => file.path === path))
+    .find((file) => file !== undefined);
+}
+
+function importedBinding(
+  run: RecordedRun,
+  file: Manifest,
+  specifier: string,
+  exported: string,
+): Definition[] {
+  const target = importedModule(run, file, specifier);
+  if (target === undefined) return [{ file, code: JSON.stringify(specifier) }];
+  if (exported !== "default") return [{ file: target, code: exported }];
   return [
+    ...target.text.matchAll(/\bexport\s+default\s+(?:function\s+|class\s+)?([^;\n]*)/g),
+  ].flatMap((match) => (match[1] ? [{ file: target, code: match[1] }] : []));
+}
+
+function definitionsOf(run: RecordedRun, file: Manifest, identifier: string): Definition[] {
+  const name = escapeRegExp(identifier);
+  const local = [
     new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]*)`, "g"),
     new RegExp(`(?:^|[{,\\s])${name}\\s*:\\s*([^,;\\n}]*)`, "gm"),
-    new RegExp(`\\bimport\\s+${name}\\s+from\\s+(["'][^"']*["'])`, "g"),
-  ].flatMap((pattern) => [...source.matchAll(pattern)].flatMap((match) => match[1] ?? []));
-};
+  ].flatMap((pattern) =>
+    [...file.text.matchAll(pattern)].flatMap((match) =>
+      match[1] ? [{ file, code: match[1] }] : [],
+    ),
+  );
+  const imported = [
+    ...file.text.matchAll(/\bimport\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
+  ].flatMap(([, clause = "", specifier = ""]) => {
+    const defaultName = /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1];
+    if (defaultName === identifier) return importedBinding(run, file, specifier, "default");
+    if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
+      return [{ file, code: JSON.stringify(specifier) }];
+    const named = /\{([^}]*)\}/.exec(clause)?.[1] ?? "";
+    return named.split(",").flatMap((binding) => {
+      const [exported = "", local = exported] = binding
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/);
+      return local.trim() === identifier
+        ? importedBinding(run, file, specifier, exported.trim())
+        : [];
+    });
+  });
+  return [...local, ...imported];
+}
 
 type Resolution = "refers" | "elsewhere" | "unresolved";
 
 function resolveIntegration(
-  source: string,
+  run: RecordedRun,
+  file: Manifest,
   expression: string,
   refersToIt: (code: string) => boolean,
   seen = new Set<string>(),
 ): Resolution {
   if (refersToIt(expression)) return "refers";
-  const identifiers = identifiersIn(expression).filter((identifier) => !seen.has(identifier));
-  for (const identifier of identifiers) seen.add(identifier);
-  const definitions = identifiers.flatMap((identifier) =>
-    initializersOrImportPathsOf(source, identifier),
+  const identifiers = identifiersIn(expression).filter(
+    (identifier) => !seen.has(`${file.path}\0${identifier}`),
   );
+  for (const identifier of identifiers) seen.add(`${file.path}\0${identifier}`);
+  const definitions = identifiers.flatMap((identifier) => definitionsOf(run, file, identifier));
   if (definitions.length === 0) return identifiers.length > 0 ? "unresolved" : "elsewhere";
   const nested = definitions.map((definition) =>
-    resolveIntegration(source, definition, refersToIt, seen),
+    resolveIntegration(run, definition.file, definition.code, refersToIt, seen),
   );
   if (nested.includes("refers")) return "refers";
   return nested.every((resolution) => resolution === "unresolved") ? "unresolved" : "elsewhere";
@@ -237,8 +294,10 @@ const rendersInstallUiFor = (run: RecordedRun, base: string): boolean => {
   const refersToIt = (code: string) =>
     new RegExp(`${base}${runIdPattern}`).test(code) ||
     (manifestPath !== undefined && code.includes(manifestPath));
-  const resolutions = installIntegrationProps(run.sourceText).map((prop) =>
-    resolveIntegration(run.sourceText, prop, refersToIt),
+  const resolutions = run.sourceFiles.flatMap((file) =>
+    installIntegrationProps(file.text).map((prop) =>
+      resolveIntegration(run, file, prop, refersToIt),
+    ),
   );
   return (
     resolutions.includes("refers") ||
