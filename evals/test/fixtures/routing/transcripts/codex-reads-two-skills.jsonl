@@ -2,5 +2,5 @@
 {"type":"turn.started"}
 {"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc 'cat /home/sandbox/workspace/.agents/skills/amp-cli/SKILL.md'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
 {"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc 'cat /home/sandbox/workspace/.agents/skills/amp-cli/SKILL.md'","aggregated_output":"---\nname: amp-cli\n---","exit_code":0,"status":"completed"}}
-{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc 'cat .agents/skills/amp-new-integration/SKILL.md'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
-{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc 'cat .agents/skills/amp-new-integration/SKILL.md'","aggregated_output":"---\nname: amp-new-integration\n---","exit_code":0,"status":"completed"}}
+{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc 'cat .agents/skills/ampersand/SKILL.md'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc 'cat .agents/skills/ampersand/SKILL.md'","aggregated_output":"---\nname: ampersand\n---","exit_code":0,"status":"completed"}}

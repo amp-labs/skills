@@ -75,15 +75,14 @@ export const designs = {
   current: {
     skills: allSkills,
     skillsForJob: {
-      "set-up-integration": ["amp-new-integration"],
-      "install-ui": ["amp-new-integration"],
-      "receive-webhooks": ["amp-new-integration"],
-      "change-integration": ["amp-cli"],
-      troubleshoot: ["amp-cli"],
-      "cli-only": ["amp-cli"],
+      "set-up-integration": ["ampersand"],
+      "install-ui": ["ampersand"],
+      "receive-webhooks": ["ampersand"],
+      "change-integration": ["ampersand"],
+      troubleshoot: ["ampersand"],
+      "cli-only": ["ampersand"],
       "not-ampersand": [],
     },
-    mayAlsoLoad: ["amp-cli"],
   },
 } satisfies Record<string, Design>;
 
