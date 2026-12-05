@@ -1,0 +1,9 @@
+specVersion: 1.0.0
+integrations:
+  - name: hubspotContacts{{run}}
+    provider: hubspot
+    read:
+      objects:
+        - objectName: contacts
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"

@@ -1,0 +1,9 @@
+specVersion: 1.0.0
+integrations:
+  - name: salesforceContacts{{run}}
+    provider: salesforce
+    read:
+      objects:
+        - objectName: contact
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"

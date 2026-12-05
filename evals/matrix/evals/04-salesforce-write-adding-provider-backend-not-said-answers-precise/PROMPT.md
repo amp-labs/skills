@@ -1,0 +1,1 @@
+Our customers can already connect their HubSpot through Ampersand. This repo is our backend; our frontend lives in another repo. Our backend needs to create contacts in our customers' Salesforce accounts. We don't need any data back from Salesforce. Our Ampersand project is {{project}}. Call the integration salesforceWrite{{run}}. I have a Salesforce test account.
