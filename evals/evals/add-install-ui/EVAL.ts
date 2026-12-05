@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { loadEnv } from "vite";
 import { expect, test } from "vitest";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -87,7 +88,8 @@ const sourceFiles = filesUnder(".", /\.(tsx?|jsx?|css)$/).filter(
   (file) => !/^\.\/(EVAL(\.test)?\.ts|vitest\.config\.\w+)$/.test(file),
 );
 const sourceText = sourceFiles.map((file) => readFileSync(file, "utf-8")).join("\n");
-const viteEnvText = [".env", ".env.local", ".env.development", ".env.development.local"]
+const viteEnvFiles = [".env", ".env.local", ".env.development", ".env.development.local"];
+const viteEnvText = viteEnvFiles
   .filter((file) => existsSync(file))
   .map((file) => readFileSync(file, "utf-8"))
   .join("\n");
@@ -156,15 +158,24 @@ test("points the install UI at a project", () => {
     .slice(0, 300)}`;
   const envReferences = [
     ...sourceText.matchAll(
-      /(?:import\.meta\.env|process\.env)\.(\w*PROJECT\w*)(?:\s*(?:\?\?|\|\|)\s*['"`]([^'"`]+)['"`])?/g,
+      /(?:import\.meta\.env|process\.env)\.(\w*PROJECT\w*)(?:\s*(\?\?|\|\|)\s*['"`]([^'"`]*)['"`])?/g,
     ),
   ];
   expect(envReferences.length, projectLines).toBeGreaterThan(0);
-  const valueInViteEnv = (name: string) =>
-    new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=\\s*['"]?([^'"\\s#]+)`, "m").exec(viteEnvText)?.[1];
+  const viteEnv = loadEnv(
+    "development",
+    ".",
+    envReferences.map(([, name = ""]) => name),
+  );
+  const effectiveValue = ([, name = "", operator, fallback]: RegExpMatchArray) => {
+    const value = viteEnv[name];
+    if (operator === "||") return value || fallback;
+    if (operator === "??") return value ?? fallback;
+    return value;
+  };
   expect(
-    envReferences.some(([, name = "", fallback]) => fallback || valueInViteEnv(name)),
-    `${envReferences.map(([, name]) => name).join(", ")} has no value in .env, .env.local, .env.development or .env.development.local`,
+    envReferences.some((reference) => (effectiveValue(reference) ?? "").trim() !== ""),
+    `${envReferences.map(([, name]) => name).join(", ")} has no value once Vite loads ${viteEnvFiles.join(", ")} in development mode`,
   ).toBe(true);
 });
 
