@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import {
   deleteIntegrationsNamed,
   integrationsByAge,
-  sharedIntegrationNames,
+  runOwnedNamePatterns,
 } from "../lib/project.ts";
 
 const longestRunMinutes = 15;
@@ -10,13 +10,18 @@ const maybeStillInUseIfCreatedAfter = new Date(Date.now() - (longestRunMinutes +
 const scenarioDirs = ["../evals/", "../matrix/evals/"].map((dir) =>
   fileURLToPath(new URL(dir, import.meta.url)),
 );
-const kept = scenarioDirs.flatMap(sharedIntegrationNames);
+const runOwned = scenarioDirs.flatMap(runOwnedNamePatterns);
+const isRunOwned = (name: string) => runOwned.some((pattern) => pattern.test(name));
 const { older, undated } = await integrationsByAge(maybeStillInUseIfCreatedAfter);
-const deleted = await deleteIntegrationsNamed(older.filter((name) => !kept.includes(name)));
+const leftovers = older.filter(isRunOwned);
+const deleted = await deleteIntegrationsNamed(leftovers);
+const notFromRuns = older.filter((name) => !isRunOwned(name));
 process.stdout.write(
   [
-    `Kept ${kept.join(", ") || "nothing"}.`,
     `Deleted ${deleted.length}: ${deleted.join(", ") || "none"}.`,
+    ...(notFromRuns.length > 0
+      ? [`Not named by an eval run, so left alone: ${notFromRuns.join(", ")}.`]
+      : []),
     ...(undated.length > 0 ? [`No creation time, so left alone: ${undated.join(", ")}.`] : []),
   ].join("\n") + "\n",
 );
