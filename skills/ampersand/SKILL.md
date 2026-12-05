@@ -63,10 +63,11 @@ Follow these rules, and read the docs page for the details.
 - Use `InstallIntegration` inside `AmpersandProvider` from `@amp-labs/react`, and import
   `@amp-labs/react/styles`. Set `project` and `integration`, and pass the customer's ID as
   `groupRef`.
-- Leave the `apiKey` placeholder for the user to paste a UI Library key into, and tell them the file
-  and line. Production switches to JWT.
-- If the user hasn't said where the install UI goes, set it up in the
-  [starter project](https://github.com/amp-labs/starter-project) instead of asking.
+- If the app already has an install flow, add the new integration there and keep its key setup.
+  Otherwise, leave the `apiKey` placeholder for the user to paste a UI Library key into, and tell them
+  the file and line. Production switches to JWT.
+- If there is no app or install flow to extend and the user hasn't said where the install UI goes,
+  set it up in the [starter project](https://github.com/amp-labs/starter-project) instead of asking.
 
 ## Webhook handlers
 
