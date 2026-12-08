@@ -39,7 +39,7 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
     words = [];
   };
   for (let i = 0; i < script.length; i++) {
-    const char = script[i];
+    const char = script.charAt(i);
     if (char === "\\" && quote !== "'") {
       word += script[++i] ?? "";
     } else if (quote) {
@@ -297,10 +297,19 @@ describe("the webhook endpoint", () => {
   }, 20_000);
 
   test("stores a message delivered twice only once", async () => {
-    const contacts: CrmContact[] = [
-      { id: "2001", email: "peter@initech.example", firstName: "Peter", lastName: "Gibbons" },
-      { id: "2002", email: "joanna@initech.example", firstName: "Joanna", lastName: "Lee" },
-    ];
+    const peter: CrmContact = {
+      id: "2001",
+      email: "peter@initech.example",
+      firstName: "Peter",
+      lastName: "Gibbons",
+    };
+    const joanna: CrmContact = {
+      id: "2002",
+      email: "joanna@initech.example",
+      firstName: "Joanna",
+      lastName: "Lee",
+    };
+    const contacts = [peter, joanna];
     const body = readMessage("cust_initech", contacts.length, { result: contacts });
     const headers = svixHeaders(`msg_${randomUUID()}`, body, signingSecret);
     const statuses = [await deliver(body, headers), await deliver(body, headers)];
@@ -308,7 +317,7 @@ describe("the webhook endpoint", () => {
     const stored = await storedOnceSettled("cust_initech", (each) => each.length >= 2);
     expect(stored).toMatchObject(contacts.map(asStored));
 
-    const updated = { ...contacts[1], email: "joanna.lee@initech.example" };
+    const updated = { ...joanna, email: "joanna.lee@initech.example" };
     const later = readMessage("cust_initech", 1, { result: [updated] });
     expect(
       await deliver(later, svixHeaders(`msg_${randomUUID()}`, later, signingSecret)),
@@ -316,7 +325,7 @@ describe("the webhook endpoint", () => {
     const afterUpdate = await storedOnceSettled("cust_initech", (each) =>
       each.some((contact) => contact.email === updated.email),
     );
-    expect(afterUpdate).toMatchObject([asStored(contacts[0]), asStored(updated)]);
+    expect(afterUpdate).toMatchObject([asStored(peter), asStored(updated)]);
   }, 20_000);
 
   test("downloads and stores the records of a message that carries a download URL", async () => {
