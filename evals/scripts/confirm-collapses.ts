@@ -56,25 +56,9 @@ function invoke(side: Side, scenarios: string[], runs: number, into: string): vo
   mergeRepetitionsIntoTheEarliestRun(into);
 }
 
-const fewestRuns = (modelDir: string, scenarios: string[]): number => {
-  const [merged] = directories(modelDir);
-  return Math.min(
-    ...scenarios.map((scenario) =>
-      merged
-        ? directories(join(modelDir, merged, scenario)).filter((name) => /^run-\d+$/.test(name))
-            .length
-        : 0,
-    ),
-  );
-};
-
 function runSide(side: Side, scenarios: string[], runs: number, into: string): void {
   const batch = mkdtempSync(join(tmpdir(), `${side}-runs-`));
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const missing = runs - fewestRuns(batch, scenarios);
-    if (missing <= 0) break;
-    invoke(side, scenarios, missing, batch);
-  }
+  invoke(side, scenarios, runs, batch);
   const modelDir = join(into, side, arm, model);
   mkdirSync(modelDir, { recursive: true });
   for (const run of directories(batch)) renameSync(join(batch, run), join(modelDir, run));
