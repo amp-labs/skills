@@ -62,6 +62,7 @@ jobs:
           MODELS: ${{ inputs.models }}
           EVAL_MODELS: ${{ inputs.models }}
           EVAL_SCENARIOS: ${{ inputs.scenarios }}
+          EVAL_EFFORT: ${{ inputs.effort }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
@@ -164,6 +165,7 @@ jobs:
         env:
           ARM: ${{ matrix.arm }}
           MODELS: ${{ matrix.models || inputs.models }}
+          EVAL_RUNS: ${{ matrix.runs }}
         # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process.
         # A one-model run writes to $SUITE/results/<arm>/<timestamp> and deletes the arm's earlier runs,
         # so each model's results wait outside $SUITE/results/ and return as $SUITE/results/<arm>/<model>.
@@ -324,11 +326,11 @@ jobs:
             mkdir -p "$RUNNER_TEMP/retried/$side"
             for archive in "$RUNNER_TEMP"/retries/retry-"$side"-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/retried/$side"; done
           done
-          (cd evals && node scripts/merge-retries.ts journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
-          if [ -n "$MAIN_ARMS" ]; then
-            (cd evals && node scripts/merge-retries.ts "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
-          fi
           printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
+          (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" branch journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
+          if [ -n "$MAIN_ARMS" ]; then
+            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
+          fi
           (cd evals && node scripts/gate-verdict.ts "$RUNNER_TEMP/plan.json" journeys/results "../main-branch/evals/$MAIN_SUITE/results") > summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"

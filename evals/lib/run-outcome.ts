@@ -1,4 +1,4 @@
-import { everyTestRan, hardRulePrefix } from "./eval-output.ts";
+import { appLacksAnExport, everyTestRan, hardRulePrefix } from "./eval-output.ts";
 
 export const outcomes = [
   "passed",
@@ -32,7 +32,8 @@ function classify(status: unknown, error: string | undefined, evalOutput?: strin
   if (error !== undefined && !error.startsWith(hostCheckFailure))
     return timedOut.test(error) ? "timed out" : "infrastructure error";
   if (evalOutput === undefined) return "infrastructure error";
-  if (!everyTestRan(evalOutput)) return "checks did not all run";
+  if (!everyTestRan(evalOutput))
+    return appLacksAnExport(evalOutput) ? "failed" : "checks did not all run";
   return status === "passed" ? "passed" : "failed";
 }
 

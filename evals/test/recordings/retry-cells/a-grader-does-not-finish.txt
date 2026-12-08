@@ -1,6 +1,6 @@
 $ node scripts/retry-cells.ts test/fixtures/gate-results/a-grader-does-not-finish/plan.json test/fixtures/gate-results/a-grader-does-not-finish/branch test/fixtures/gate-results/a-grader-does-not-finish/main
 exit code: 0
 stdout:
-[{"side":"main","arm":"claude-ampersand","model":"claude-opus-5-5","models":"claude-opus-5-5","scenarios":"setup-asks-before-deploying","artifact":"retry-main-1"}]
+[{"side":"main","arm":"claude-ampersand","model":"claude-opus-5-5","runs":1,"models":"claude-opus-5-5","scenarios":"setup-asks-before-deploying","artifact":"retry-main-1"}]
 
 stderr:

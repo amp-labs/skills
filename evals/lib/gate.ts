@@ -17,7 +17,8 @@ const invalidOutcomes: (Outcome | "missing")[] = [
   "checks did not all run",
 ];
 
-export const isInvalid = (run: CheckedRun): boolean => invalidOutcomes.includes(run.outcome);
+export const isInvalid = (run: CheckedRun): boolean =>
+  invalidOutcomes.includes(run.outcome) && run.hardRules.length === 0;
 
 const readIfExists = (path: string): string | undefined =>
   existsSync(path) ? readFileSync(path, "utf-8") : undefined;

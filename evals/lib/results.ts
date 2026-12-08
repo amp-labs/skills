@@ -111,7 +111,7 @@ const runDirectories = (scenarioDir: string): string[] =>
     .filter((name) => /^run-\d+$/.test(name))
     .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 
-function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir[] {
+export function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir[] {
   const armDir = join(resultsDir, arm);
   const { modelDirs, singleModelRun } = armLayout(armDir);
   const byModel = modelDirs.flatMap((modelDir) => {

@@ -2,6 +2,7 @@ import { stripVTControlCharacters } from "node:util";
 
 const failedTest = /^\s*FAIL\s+\S+\s+>\s+(.+?)\s*$/;
 const testCounts = /^\s*Tests\s+(.+)$/m;
+const missingAppExport = /^\s*Error: \S+ no longer exports /m;
 
 export const hardRulePrefix = "hard rule: ";
 
@@ -33,3 +34,6 @@ export function everyTestRan(output: string): boolean {
   const counts = testCounts.exec(stripVTControlCharacters(output))?.[1] ?? "";
   return /\(\d+\)\s*$/.test(counts) && !/\b[1-9]\d* (skipped|todo)\b/.test(counts);
 }
+
+export const appLacksAnExport = (output: string): boolean =>
+  missingAppExport.test(stripVTControlCharacters(output));

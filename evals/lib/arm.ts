@@ -131,7 +131,7 @@ export function arm(
     agent,
     ...agentAtEffort(agent),
     sandbox: "docker",
-    runs,
+    runs: Number(process.env.EVAL_RUNS) || runs,
     earlyExit: false,
     copyFiles: "changed",
     timeout: 900,
