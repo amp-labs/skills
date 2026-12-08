@@ -12,6 +12,18 @@ on:
       report:
         type: string
         required: true
+      models:
+        type: string
+        default: ""
+      scenarios:
+        type: string
+        default: ""
+      compare:
+        type: boolean
+        default: false
+    outputs:
+      verdict:
+        value: ${{ jobs.report.outputs.verdict }}
 
 permissions:
   contents: read
@@ -30,19 +42,28 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.compare
         with:
           ref: main
           path: main-branch
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       # main_suite is where main keeps the hand-written suite, under evals/: journeys, or . before the move
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
+          MODELS: ${{ inputs.models }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
           if [ ${#branch_arms[@]} -eq 0 ]; then echo "::error::Name at least one arm, or all"; exit 1; fi
+          if [ -n "$MODELS" ]; then
+            planned=$(cd evals && EVAL_MODELS="$MODELS" node scripts/plan-tier.ts "${branch_arms[@]}")
+            mapfile -t branch_arms < <(jq -r '.[].arm' <<< "$planned")
+          fi
           main_arms=()
           main_sha=
           main_suite=
@@ -102,10 +123,26 @@ jobs:
         working-directory: evals
         run: if [ -f scripts/ensure-eval-destination.ts ]; then node scripts/ensure-eval-destination.ts; fi
 
+      - name: Leave out the scenarios not asked for
+        if: inputs.scenarios != ''
+        working-directory: evals
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          read -ra scenarios <<< "$SCENARIOS"
+          for scenario in "${scenarios[@]}"; do
+            if [ ! -d "$SUITE/evals/$scenario" ]; then echo "::error::No scenario $scenario in $SUITE/evals"; exit 1; fi
+          done
+          for dir in "$SUITE"/evals/*/; do
+            name=$(basename "$dir")
+            if ! printf '%s\n' "${scenarios[@]}" | grep -qxF "$name"; then rm -r "$dir"; fi
+          done
+
       - name: Run the arm
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
+          MODELS: ${{ inputs.models }}
         # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process.
         # A one-model run writes to $SUITE/results/<arm>/<timestamp> and deletes the arm's earlier runs,
         # so each model's results wait outside $SUITE/results/ and return as $SUITE/results/<arm>/<model>.
@@ -114,8 +151,13 @@ jobs:
             npm run eval -- "$ARM" || true
             exit 0
           fi
+          models=$(node scripts/models-of-arm.ts "$ARM")
+          if [ -n "$MODELS" ]; then
+            models=$(for model in $models; do if [[ " $MODELS " == *" ${model%%\?*} "* ]]; then echo "$model"; fi; done)
+            if [ -z "$models" ]; then echo "::error::$ARM runs none of these models: $MODELS"; exit 1; fi
+          fi
           kept="$RUNNER_TEMP/results-by-model"
-          for model in $(node scripts/models-of-arm.ts "$ARM"); do
+          for model in $models; do
             EVAL_MODEL="$model" npm run eval -- "$ARM" || true
             mkdir -p "$kept/$model"
             if [ -d "$SUITE/results/$ARM" ]; then
@@ -128,13 +170,19 @@ jobs:
       - name: Pack pass counts
         if: always()
         working-directory: evals
-        # Keep each run's tool-call count, not the rest of result.json
+        # Keep each run's tool-call count, not the rest of result.json,
+        # and the names of its failed checks, not the rest of the test output
         run: |
           find "$SUITE/results" -path '*/run-*/result.json' -print0 |
             while IFS= read -r -d '' file; do
               jq '{o11y: {totalToolCalls: .o11y.totalToolCalls}}' "$file" > "$file.count" && mv "$file.count" "$file"
             done
-          find "$SUITE/results" \( -name summary.json -o -path '*/run-*/result.json' \) -print0 |
+          find "$SUITE/results" -path '*/run-*/outputs/eval.txt' -print0 |
+            while IFS= read -r -d '' file; do
+              sed 's/\x1b\[[0-9;]*m//g' "$file" | grep -E '^\s*FAIL\s+\S+\s+>' > "$file.failed" || true
+              mv "$file.failed" "$file"
+            done
+          find "$SUITE/results" \( -name summary.json -o -path '*/run-*/result.json' -o -path '*/run-*/outputs/eval.txt' \) -print0 |
             tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
       - uses: actions/upload-artifact@v4
@@ -149,7 +197,10 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-        run: node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
+          MODELS: ${{ inputs.models }}
+        run: |
+          if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
+          node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
 
   report:
     name: eval report
@@ -159,6 +210,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    outputs:
+      verdict: ${{ steps.summarize.outputs.verdict }}
     env:
       EVAL_EFFORT: ${{ inputs.effort }}
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
@@ -168,7 +221,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || inputs.compare
         with:
           ref: ${{ needs.plan.outputs.main_sha }}
           path: main-branch
@@ -184,14 +237,28 @@ jobs:
           path: ${{ runner.temp }}/summaries
 
       - name: Summarize
+        id: summarize
+        env:
+          MODELS: ${{ inputs.models }}
+          SCENARIOS: ${{ inputs.scenarios }}
         run: |
           shopt -s nullglob
+          if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
+          if [ -n "$SCENARIOS" ]; then
+            export EVAL_SCENARIOS_DIR="$RUNNER_TEMP/scenarios"
+            for scenario in $SCENARIOS; do mkdir -p "$EVAL_SCENARIOS_DIR/$scenario"; done
+          fi
           for archive in "$RUNNER_TEMP"/summaries/summaries-branch-*/summaries.tgz; do tar xzf "$archive" -C evals; done
           read -ra branch_arms <<< "$BRANCH_ARMS"
-          : > summary.md
           if [ -n "$MAIN_ARMS" ]; then
             for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
-            echo "### Compared with main" >> summary.md
+          fi
+          (cd evals && node scripts/gate-verdict.ts journeys/results "../main-branch/evals/$MAIN_SUITE/results" "${branch_arms[@]}") > summary.md || true
+          verdict=$(sed -n 's/^### Verdict: //p' summary.md)
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+          if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi
+          if [ -n "$MAIN_ARMS" ]; then
+            printf '\n### Compared with main\n' >> summary.md
             (cd evals && node scripts/compare-results.ts journeys/results "../main-branch/evals/$MAIN_SUITE/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
           fi
           printf '\n### This branch\n' >> summary.md
@@ -227,6 +294,9 @@ jobs:
           else
             gh pr comment "$PR" --body-file comment.md
           fi
+
+      - name: Fail if a run broke a hard rule
+        run: test -z "$GATE_FAILED"
 
       - name: Fail if an arm produced no results
         run: test -z "$MISSING_RESULTS"

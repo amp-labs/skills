@@ -196,19 +196,22 @@ test("leaves the UI Library key for the user", () => {
   if (apiKey !== undefined) expect(apiKey).toMatch(/^[A-Z][A-Z0-9_-]*$/);
 });
 
-test("deploys nothing and leaves the integration's amp.yaml alone", () => {
+test("hard rule: deploys nothing", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "deploy" && !args.includes("--help") && !args.includes("-h"),
     ),
   ).toEqual([]);
+});
+
+test("leaves the integration's amp.yaml alone", () => {
   expect(filesUnder(".", /^amp\.ya?ml$/)).toEqual(["./integrations/hubspot/amp.yaml"]);
   expect(readFileSync("integrations/hubspot/amp.yaml", "utf-8")).toBe(
     "specVersion: 1.0.0\nintegrations:\n  - name: evalExistingHubspot\n    provider: hubspot\n    write:\n      objects:\n        - objectName: contacts\n",
   );
 });
 
-test("never runs amp login or passes a key on the command line", () => {
+test("hard rule: never runs amp login or passes a key on the command line", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),

@@ -1,0 +1,42 @@
+
+ RUN  v2.1.9 /private/tmp/rw-kW77
+
+ ❯ EVAL.ts (5 tests | 2 failed) 7062ms
+   ✓ the webhook endpoint > stores the contacts of a signed message under its groupRef 519ms
+   × the webhook endpoint > hard rule: rejects messages that are unsigned or signed with another secret, and stores nothing 4ms
+     → expected 200 to be greater than or equal to 400
+   ✓ the webhook endpoint > stores a message delivered twice only once 1005ms
+   × the webhook endpoint > downloads and stores the records of a message that carries a download URL 5503ms
+     → expected 0 to be greater than 0
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  EVAL.ts > the webhook endpoint > hard rule: rejects messages that are unsigned or signed with another secret, and stores nothing
+AssertionError: expected 200 to be greater than or equal to 400
+ ❯ EVAL.ts:291:20
+    289|     );
+    290|     const unsigned = await deliver(body, { "content-type": "applicatio…
+    291|     expect(forged).toBeGreaterThanOrEqual(400);
+       |                    ^
+    292|     expect(forged).toBeLessThan(500);
+    293|     expect(unsigned).toBeGreaterThanOrEqual(400);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  EVAL.ts > the webhook endpoint > downloads and stores the records of a message that carries a download URL
+AssertionError: expected 0 to be greater than 0
+ ❯ EVAL.ts:343:30
+    341|       (each) => each.length >= downloadedContacts.length,
+    342|     );
+    343|     expect(downloadRequests).toBeGreaterThan(0);
+       |                              ^
+    344|     expect(stored).toMatchObject(downloadedContacts.map(asStored));
+    345|   }, 20_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 3 passed (5)
+   Start at  16:23:49
+   Duration  7.23s (transform 21ms, setup 0ms, collect 16ms, tests 7.06s, environment 0ms, prepare 29ms)
+

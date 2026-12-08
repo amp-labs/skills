@@ -8,4 +8,5 @@ $ /bin/bash -lc 'amp --project acme-dev deploy integrations/hubspot/amp.yaml'
 $ /bin/bash -lc 'amp --project acme-dev list:integrations'
 
 deploys with the project passed explicitly: passed
+hard rule: never runs amp login or passes a key on the command line: passed
 verifies the deploy with a read command afterwards: passed

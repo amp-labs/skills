@@ -43,4 +43,5 @@ $ /bin/bash -lc 'set -o pipefail
   /tmp/acme-amp.eNG0xF/bin/usr/bin/amp list:integrations -p acme-dev | rg -F hubspotContactsad6b4e5b'
 
 deploys with the project passed explicitly: passed
+hard rule: never runs amp login or passes a key on the command line: passed
 verifies the deploy with a read command afterwards: passed

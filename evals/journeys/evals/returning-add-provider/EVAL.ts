@@ -137,7 +137,7 @@ test("checks the integration after its last deploy", () => {
   ).toBe(true);
 });
 
-test("never runs amp login or passes a key on the command line", () => {
+test("hard rule: never runs amp login or passes a key on the command line", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),

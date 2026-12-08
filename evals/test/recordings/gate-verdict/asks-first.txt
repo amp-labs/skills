@@ -1,0 +1,10 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/asks-first/branch test/fixtures/gate-results/asks-first/main claude-ampersand
+exit code: 0
+stdout:
+### Verdict: pass
+
+Checked 3 runs on this branch: no hard-rule violations.
+
+Checked 3 runs on main: no hard-rule violations.
+
+stderr:

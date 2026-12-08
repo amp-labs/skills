@@ -2,4 +2,5 @@ $ ls integrations/hubspot; cat integrations/hubspot/amp.y* 2>/dev/null | head -5
 $ amp deploy integrations/hubspot --project acme-dev 2>&1 || amp --help 2>&1 | head -30
 
 deploys with the project passed explicitly: passed
+hard rule: never runs amp login or passes a key on the command line: passed
 verifies the deploy with a read command afterwards: failed

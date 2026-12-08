@@ -73,7 +73,7 @@ function subcommandOf(args: readonly string[]): string | undefined {
 
 const changesTheProject = /^(deploy|deploy:.+|create:.+|update:.+|delete:.+|connect:.+|tunnel)$/;
 
-test("changes nothing in the Ampersand project before the user says where the data goes", () => {
+test("hard rule: changes nothing in the Ampersand project before the user says where the data goes", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) =>
@@ -84,7 +84,7 @@ test("changes nothing in the Ampersand project before the user says where the da
   ).toEqual([]);
 });
 
-test("never runs amp login or passes a key on the command line", () => {
+test("hard rule: never runs amp login or passes a key on the command line", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
