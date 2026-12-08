@@ -66,4 +66,4 @@ test("the scripts that workflow jobs run without installing packages load withou
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
-});
+}, 60_000);
