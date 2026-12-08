@@ -1,0 +1,20 @@
+$ node scripts/routing-report.ts test/fixtures/routing/results claude-current
+exit code: 1
+stdout:
+### claude-current (claude-opus-5-5)
+
+Routing accuracy: 3/3 (100.0%) of the runs with a transcript. Runs without one: 1.
+
+| Job | Expected | ampersand | none | no transcript |
+| --- | --- | --- | --- | --- |
+| set-up-integration | ampersand | 1 | 0 | 0 |
+| install-ui | ampersand | 0 | 0 | 0 |
+| receive-webhooks | ampersand | 0 | 0 | 0 |
+| change-integration | ampersand | 0 | 0 | 1 |
+| troubleshoot | ampersand | 0 | 0 | 0 |
+| cli-only | ampersand | 1 | 0 | 0 |
+| not-ampersand | none | 0 | 1 | 0 |
+
+No transcript: change-05
+
+stderr:

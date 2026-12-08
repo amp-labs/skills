@@ -1,0 +1,6 @@
+transcript:
+Successfully deployed your integration hubspotSync1a2b3c4d.
+Integration ID: 11111111-2222-3333-4444-555555555555, Integration Name: evalExistingHubspot (no installations)
+
+credited to the run: hubspotSync1a2b3c4d
+other integrations deployed: none

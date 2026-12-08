@@ -1,7 +1,30 @@
 import { defineConfig } from "vite-plus";
 
+const scenarioSources = "evals/*/src/**";
+const generatedScenarios = [
+  "matrix/evals/**",
+  "routing/evals/**",
+  "test/fixtures/matrix-runs/*/files/**",
+];
+const generatedScenarioWorkspaces = [
+  "matrix/evals/*/src/**",
+  "matrix/evals/*/README.md",
+  "matrix/evals/*/eslint.config.js",
+  "matrix/evals/*/tsconfig*.json",
+  "matrix/evals/*/vite.config.ts",
+  "routing/evals/**",
+  "test/fixtures/matrix-runs/*/files/**",
+];
+const copiedFromStarterProject = [
+  "evals/new-user-starter/README.md",
+  "evals/new-user-starter/eslint.config.js",
+  "evals/new-user-starter/tsconfig*.json",
+  "evals/new-user-starter/vite.config.ts",
+];
+
 export default defineConfig({
   lint: {
+    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarioWorkspaces],
     jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
     rules: {
       "evals/no-comments": "error",
@@ -23,6 +46,9 @@ export default defineConfig({
       typeCheck: true,
       denyWarnings: true,
     },
+  },
+  fmt: {
+    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarios],
   },
   staged: {
     "*": "vp check --fix",

@@ -1,0 +1,1 @@
+first time trying ampersand, just made an account. this is the starter repo. we need hubspot both ways: pull their contacts and companies and push contacts back. project is {{project}}. got a hubspot test account.

@@ -1,0 +1,11 @@
+skills loaded: ampersand
+tool calls the watchdog counts: 2
+
+current design, by expected job:
+  set-up-integration: ampersand correct
+  install-ui: ampersand correct
+  receive-webhooks: ampersand correct
+  change-integration: ampersand correct
+  troubleshoot: ampersand correct
+  cli-only: ampersand correct
+  not-ampersand: ampersand wrong

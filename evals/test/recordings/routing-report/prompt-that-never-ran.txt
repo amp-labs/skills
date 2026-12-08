@@ -1,0 +1,24 @@
+$ node scripts/routing-report.ts test/fixtures/routing/results codex-current
+exit code: 1
+stdout:
+### codex-current
+
+Routing accuracy: 3/4 (75.0%) of the runs with a transcript. Runs without one: 0.
+
+| Job | Expected | ampersand | none |
+| --- | --- | --- | --- |
+| set-up-integration | ampersand | 1 | 0 |
+| install-ui | ampersand | 0 | 0 |
+| receive-webhooks | ampersand | 0 | 0 |
+| change-integration | ampersand | 0 | 1 |
+| troubleshoot | ampersand | 0 | 0 |
+| cli-only | ampersand | 1 | 0 |
+| not-ampersand | none | 0 | 1 |
+
+Misrouted:
+
+- change-05 (change-integration): loaded none, expected ampersand
+
+Missing: troubleshoot-03
+
+stderr:

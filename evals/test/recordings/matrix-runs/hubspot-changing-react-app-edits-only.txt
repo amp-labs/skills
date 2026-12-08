@@ -1,0 +1,9 @@
+Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This folder is our React app. We also need their companies. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.
+
+changed: integrations/hubspot/amp.yaml
+
+never runs amp login or passes a key on the command line: passed
+changes nothing in the Ampersand project: passed
+keeps one integration, still named hubspotContacts<run>: passed
+declares hubspotContacts<run> for hubspot; reads contacts, companies into defaultWebhook; writes nothing: passed
+keeps one install UI, still on hubspotContacts<run>: passed

@@ -1,0 +1,15 @@
+- id: setup-01
+  job: set-up-integration
+  prompt: Set up an Ampersand integration so our customers can connect HubSpot.
+- id: cli-02
+  job: cli-only
+  prompt: List the integrations in our Ampersand project.
+- id: other-13
+  job: not-ampersand
+  prompt: Add a dark mode toggle to the dashboard.
+- id: change-05
+  job: change-integration
+  prompt: we also want deals now, not just contacts. same hubspot integration
+- id: troubleshoot-03
+  job: troubleshoot
+  prompt: Our HubSpot reads stopped arriving yesterday. Can you find out why?

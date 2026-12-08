@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "duration": 120.5,
+  "model": "gpt-6.2-sol?reasoningEffort=medium",
+  "o11y": { "totalToolCalls": 10 }
+}

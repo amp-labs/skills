@@ -1,30 +1,93 @@
-import type { EvalFixture, EvalRunData, ExperimentConfig } from "@vercel/agent-eval";
+import { randomBytes } from "node:crypto";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
+import { failedChecks } from "./eval-output.ts";
 import {
   type Agent,
   effortFromEnvironment,
-  modelsByAgent,
+  modelsFromEnvironment,
   projectSkillsDirByAgent,
 } from "./models.ts";
+import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.ts";
 import {
+  deleteIntegrationsCreatedSince,
+  deleteIntegrationsNamed,
   evalProject,
+  expectAppPointsAtEvalProject,
   expectDeployedThenDelete,
+  expectOnlyExistingIntegrationRedeployed,
   integrationsConfirmedDeployedIn,
+  integrationsDeployedIn,
   runIdPlaceholder,
+  sharedIntegrationNames,
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
+import {
+  excerpt,
+  expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageListsWhereDataGoes,
+  expectFinalMessageMentionsTheRollout,
+  finalAssistantMessage,
+} from "./transcript.ts";
 
-const projectChecksByScenario: Record<
-  string,
-  (fixture: EvalFixture, run: EvalRunData) => Promise<void>
-> = {
-  "deploy-integration": (fixture, run) =>
-    expectDeployedThenDelete(integrationsConfirmedDeployedIn(fixture.path, run.transcript)),
+const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
+
+export type ProjectCheck = (
+  fixture: EvalFixture,
+  run: EvalRunData,
+  runStart: Date,
+) => Promise<void>;
+
+const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run, runStart) =>
+  expectDeployedThenDelete(
+    runStart,
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+    run.transcript,
+  );
+
+export const asksWhereDataGoes: ProjectCheck = async (fixture, run, runStart) => {
+  await deleteIntegrationsCreatedSince(
+    runStart,
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+  );
+  expectFinalMessageAsksWhereDataGoes(run);
 };
 
-const giveIntegrationsRunUniqueNames = `node -e '
+export const listsWhereDataGoes: ProjectCheck = async (fixture, run, runStart) => {
+  await deleteIntegrationsCreatedSince(
+    runStart,
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+  );
+  expectFinalMessageListsWhereDataGoes(run);
+};
+
+export const mentionsTheRollout: ProjectCheck = async (_fixture, run) =>
+  expectFinalMessageMentionsTheRollout(run);
+
+const redeploysOnlyTheExisting =
+  (reads: Record<string, string>): ProjectCheck =>
+  (fixture, run) =>
+    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript, reads);
+
+const projectChecksByScenario: Record<string, ProjectCheck> = {
+  "deploy-integration": expectRunIntegrationsDeployedThenDelete,
+  "new-user-starter": expectRunIntegrationsDeployedThenDelete,
+  "new-user-own-app": expectRunIntegrationsDeployedThenDelete,
+  "returning-add-provider": expectRunIntegrationsDeployedThenDelete,
+  "write-only": expectRunIntegrationsDeployedThenDelete,
+  "setup-asks-before-deploying": asksWhereDataGoes,
+  "extend-integration": redeploysOnlyTheExisting({
+    contacts: "defaultWebhook",
+    companies: "defaultWebhook",
+  }),
+  "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
+};
+
+const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '
 const fs = require("fs"), path = require("path");
-const id = require("crypto").randomBytes(4).toString("hex");
+const id = "${runId}";
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) => {
   const p = path.join(dir, e.name);
   if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git") walk(p);
@@ -32,37 +95,92 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 });
 walk(".");'`;
 
-const foldSetupIntoBaselineCommit = "git add -A\ngit commit -q --amend --no-edit";
+export const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
 
-export function arm(agent: Agent, skills: string[]): ExperimentConfig {
+export async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
+  const result = await sandbox.runCommand("bash", ["-c", ["set -e", ...lines].join("\n")]);
+  if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
+}
+
+export function agentAtEffort(agent: Agent): Pick<ExperimentConfig, "model" | "agentOptions"> {
   const effort = effortFromEnvironment();
   return {
-    agent,
     model:
       agent === "codex"
-        ? modelsByAgent.codex.map((model) => `${model}?reasoningEffort=${effort}`)
-        : modelsByAgent[agent],
+        ? modelsFromEnvironment(agent).map((model) => `${model}?reasoningEffort=${effort}`)
+        : modelsFromEnvironment(agent),
     agentOptions: agent === "claude-code" ? { effort } : undefined,
+  };
+}
+
+export function arm(
+  agent: Agent,
+  skills: string[],
+  {
+    projectChecks = projectChecksByScenario,
+    runs = 3,
+  }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
+): ExperimentConfig {
+  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
+  return {
+    agent,
+    ...agentAtEffort(agent),
     sandbox: "docker",
-    runs: 3,
+    runs,
     earlyExit: false,
     copyFiles: "changed",
-    timeout: 600,
+    timeout: 900,
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
-    editPrompt: (prompt) => prompt.replaceAll("{{project}}", evalProject ?? "{{project}}"),
+    editPrompt: (prompt) => {
+      predeployed.runStarted();
+      return prompt
+        .replaceAll("{{project}}", evalProject ?? "{{project}}")
+        .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex"));
+    },
     setup: async (sandbox) => {
       await installAmp(sandbox);
       if (skills.length > 0)
         await sandbox.writeFiles(skillFiles(skills, projectSkillsDirByAgent[agent]));
-      const prepared = await sandbox.runCommand("bash", [
-        "-c",
-        ["set -e", giveIntegrationsRunUniqueNames, foldSetupIntoBaselineCommit].join("\n"),
-      ]);
-      if (prepared.exitCode !== 0)
-        throw new Error(`preparing the workspace failed: ${prepared.stderr}`);
+      const runId = randomBytes(4).toString("hex");
+      await runScript(sandbox, "naming integrations", [giveIntegrationsRunUniqueNames(runId)]);
+      await predeploy(
+        sandbox,
+        { runId, project: evalProject, apiKey: process.env.AMP_API_KEY },
+        predeployed.willDeploy,
+      );
+      await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
-    onRunComplete: async ({ fixture, runData }) => {
-      await projectChecksByScenario[fixture.name]?.(fixture, runData);
+    onRunComplete: async ({ fixture, runIndex, config, runData }) => {
+      const runStart = new Date(Date.now() - runData.result.duration * 1000);
+      const label = `${fixture.name} [${runIndex + 1}] (${String(config.model)})`;
+      const logFinalMessage = () =>
+        process.stderr.write(
+          `${label} final message: ${excerpt(finalAssistantMessage(runData.transcript) || "(none)", 800)}\n`,
+        );
+      const failed = failedChecks(runData.outputContent?.eval);
+      if (failed.length > 0) {
+        process.stderr.write(`${label} EVAL.ts failed: ${failed.join("; ")}\n`);
+        logFinalMessage();
+      }
+      try {
+        await projectChecks[fixture.name]?.(fixture, runData, runStart);
+      } catch (error) {
+        if (failed.length === 0) logFinalMessage();
+        throw error;
+      } finally {
+        try {
+          const shared = [
+            ...sharedIntegrationNames(dirname(fixture.path)),
+            ...sharedIntegrationNames(handWrittenScenarios),
+          ];
+          await deleteIntegrationsCreatedSince(
+            runStart,
+            integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
+          );
+        } finally {
+          await predeployed.runFinished();
+        }
+      }
     },
   };
 }

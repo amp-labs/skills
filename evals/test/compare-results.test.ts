@@ -6,10 +6,11 @@ const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 const results = ["test/fixtures/results", "test/fixtures/main-results"];
 
 const cases: Record<string, string[]> = {
-  "lower-but-not-significant": [...results, "claude-amp-cli"],
-  "significant-drop": [...results, "claude-amp-cli", "codex-amp-cli"],
+  "lower-but-not-significant": [...results, "claude-ampersand"],
+  "significant-drop": [...results, "claude-ampersand", "codex-ampersand"],
   "arm-missing-on-one-side": [...results, "claude-no-skills", "codex-no-skills"],
   "scenario-only-on-this-branch": [...results, "added-scenario"],
+  "time-tokens-and-tool-calls": [...results, "measured"],
 };
 
 test.each(Object.keys(cases))("%s", async (name) => {

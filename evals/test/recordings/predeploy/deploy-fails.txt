@@ -1,0 +1,15 @@
+files:
+--- PREDEPLOY
+integrations/hubspot
+--- integrations/hubspot/amp.yaml
+specVersion: 1.0.0
+integrations:
+  - name: evalHubspot1a2b3c4d
+    provider: hubspot
+
+sandbox:
+$ test -f PREDEPLOY
+will delete after the run: evalHubspot1a2b3c4d
+$ AMP_API_KEY=<set> amp deploy integrations/hubspot -p eval-project
+
+setup fails: pre-deploying integrations/hubspot to project eval-project failed: Error: project not found

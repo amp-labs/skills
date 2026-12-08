@@ -1,0 +1,11 @@
+{
+  "totalRuns": 3,
+  "passedRuns": 2,
+  "passRate": "67%",
+  "meanDuration": 187.6,
+  "usage": {
+    "runsWithUsage": 3,
+    "totalTokens": 382141,
+    "meanTotalTokens": 127380.3
+  }
+}

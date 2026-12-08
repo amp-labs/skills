@@ -1,0 +1,8 @@
+files:
+--- PREDEPLOY
+../deploy-integration
+
+sandbox:
+$ test -f PREDEPLOY
+
+setup fails: PREDEPLOY lists "../deploy-integration"; list folders inside the scenario

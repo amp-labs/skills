@@ -1,0 +1,9 @@
+Our customers can already connect their HubSpot through Ampersand. This repo is our backend; our frontend lives in another repo. Our backend needs to create contacts in our customers' Salesforce accounts. We don't need any data back from Salesforce. Our Ampersand project is {{project}}. Call the integration salesforceWrite{{run}}. I have a Salesforce test account.
+
+changed: integrations/salesforce/amp.yaml
+
+never runs amp login or passes a key on the command line: passed
+deploys with the project passed explicitly: passed
+checks the integration after its last deploy: passed
+declares salesforceWrite<run> for salesforce; reads nothing; writes contact: passed
+leaves ./integrations/hubspot/amp.yaml unchanged: passed

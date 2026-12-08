@@ -1,0 +1,20 @@
+$ node scripts/routing-report.ts test/fixtures/routing/results-without-transcripts codex-current
+exit code: 1
+stdout:
+### codex-current
+
+Routing accuracy: 0/0 (-) of the runs with a transcript. Runs without one: 4.
+
+| Job | Expected | ampersand | none | no transcript |
+| --- | --- | --- | --- | --- |
+| set-up-integration | ampersand | 0 | 0 | 1 |
+| install-ui | ampersand | 0 | 0 | 0 |
+| receive-webhooks | ampersand | 0 | 0 | 0 |
+| change-integration | ampersand | 0 | 0 | 1 |
+| troubleshoot | ampersand | 0 | 0 | 0 |
+| cli-only | ampersand | 0 | 0 | 1 |
+| not-ampersand | none | 0 | 0 | 1 |
+
+No transcript: setup-01, cli-02, other-13, change-05
+
+stderr:

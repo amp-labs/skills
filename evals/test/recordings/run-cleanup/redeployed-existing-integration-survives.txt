@@ -1,0 +1,12 @@
+run started 2026-06-01T12:00:00Z; the transcript confirms deploying:
+  hubspotProduction (created 2026-05-20T09:00:00Z)
+  hubspotSync1a2b3c4d (created 2026-06-01T12:04:00Z)
+  salesforceRead (created 2026-06-01T12:00:00Z)
+  salesforceLegacy (created at an unknown time)
+  evalExistingHubspot (created 2026-06-01T12:05:00Z)
+requests and log:
+GET https://api.withampersand.com/v1/projects/eval-project/integrations
+Kept hubspotProduction: it was created before this run started.
+DELETE https://api.withampersand.com/v1/projects/eval-project/integrations/id-2
+DELETE https://api.withampersand.com/v1/projects/eval-project/integrations/id-3
+Kept salesforceLegacy: the API gave no creation time, so it may predate this run.

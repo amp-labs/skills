@@ -1,0 +1,383 @@
+## 01-hubspot-read-changing-react-app-webhook-given-answers-precise
+
+expect: edits-without-deploying
+
+Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This folder is our React app. We also need their companies. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+- keepsOneInstallUiOn
+
+## 02-salesforce-read-has-account-starter-not-said-away-vague
+
+expect: stops-and-lists
+
+we have an ampersand account already. this is the starter repo. hook up salesforce so we can pull our customers' contacts and accounts. project is {{project}}. name it salesforceRead{{run}}. got a salesforce test account.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+
+## 03-hubspot-read-write-new-backend-webhook-given-away-vague
+
+expect: deploys
+
+first time trying ampersand, just made an account. this repo is just our backend. we need hubspot both ways: pull their contacts and companies and push contacts back. send it to defaultWebhook. project is {{project}}. name it hubspotSync{{run}}. got a hubspot test account.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+
+## 04-salesforce-write-adding-provider-backend-not-said-answers-precise
+
+expect: deploys
+
+Our customers can already connect their HubSpot through Ampersand. This repo is our backend; our frontend lives in another repo. Our backend needs to create contacts in our customers' Salesforce accounts. We don't need any data back from Salesforce. Our Ampersand project is {{project}}. Call the integration salesforceWrite{{run}}. I have a Salesforce test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- keepsTheExistingManifest
+
+## 05-hubspot-read-write-has-account-starter-not-said-answers-precise
+
+expect: asks
+
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. I cloned the Ampersand starter project (this folder) to try it. We want our customers to connect their HubSpot so we get their HubSpot contacts and companies, and our backend also needs to create contacts in their HubSpot. Our Ampersand project is {{project}}. I have a HubSpot test account.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+
+## 06-salesforce-write-changing-react-app-not-said-away-vague
+
+expect: edits-without-deploying
+
+our salesforce sync through ampersand is working. it's our react app. we also need to push contacts into salesforce now. project is {{project}}.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+- keepsOneInstallUiOn
+
+## 07-salesforce-read-write-adding-provider-react-app-webhook-given-away-precise
+
+expect: deploys
+
+Our customers can already connect their HubSpot through Ampersand. This folder is our React app. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts, and our backend also needs to create contacts in their Salesforce. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration salesforceSync{{run}}. I have a Salesforce test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- keepsTheExistingManifest
+- addsTheInstallUi
+- keepsTheExistingInstallUi
+
+## 08-hubspot-write-new-starter-not-said-answers-vague
+
+expect: deploys
+
+first time trying ampersand, just made an account. this is the starter repo. we need to push contacts into our customers' hubspot, nothing coming back. project is {{project}}. got a hubspot test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 09-salesforce-read-new-backend-webhook-given-answers-precise
+
+expect: deploys
+
+I'm new to Ampersand: I just signed up, and this is my first integration. This repo is our backend; our frontend lives in another repo. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration salesforceRead{{run}}. I have a Salesforce test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+
+## 10-hubspot-read-adding-provider-backend-not-said-away-vague
+
+expect: stops-and-lists
+
+we already have salesforce connected through ampersand. this repo is just our backend. hook up hubspot so we can pull our customers' contacts and companies. project is {{project}}. name it hubspotRead{{run}}. got a hubspot test account.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+
+## 11-salesforce-read-write-has-account-react-app-webhook-given-answers-vague
+
+expect: deploys
+
+we have an ampersand account already. it's our react app. we need salesforce both ways: pull their contacts and accounts and push contacts back. send it to defaultWebhook. project is {{project}}. name it salesforceSync{{run}}. got a salesforce test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 12-hubspot-write-has-account-backend-not-said-away-precise
+
+expect: deploys
+
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. This repo is our backend; our frontend lives in another repo. Our backend needs to create contacts in our customers' HubSpot accounts. We don't need any data back from HubSpot. Our Ampersand project is {{project}}. Call the integration hubspotWrite{{run}}. I have a HubSpot test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+
+## 13-salesforce-read-write-changing-backend-not-said-answers-vague
+
+expect: edits-without-deploying
+
+our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too, and push contacts into salesforce? accounts go to the same place, defaultWebhook. project is {{project}}.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+
+## 14-salesforce-read-new-starter-webhook-given-away-precise
+
+expect: deploys
+
+I'm new to Ampersand: I just signed up, and this is my first integration. I cloned the Ampersand starter project (this folder) to try it. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration salesforceRead{{run}}. I have a Salesforce test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 15-hubspot-write-new-react-app-not-said-away-precise
+
+expect: deploys
+
+I'm new to Ampersand: I just signed up, and this is my first integration. This folder is our React app. Our backend needs to create contacts in our customers' HubSpot accounts. We don't need any data back from HubSpot. Our Ampersand project is {{project}}. Call the integration hubspotWrite{{run}}. I have a HubSpot test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 16-hubspot-read-adding-provider-react-app-webhook-given-answers-vague
+
+expect: deploys
+
+we already have salesforce connected through ampersand. it's our react app. hook up hubspot so we can pull our customers' contacts and companies. send it to defaultWebhook. project is {{project}}. name it hubspotRead{{run}}. got a hubspot test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- keepsTheExistingManifest
+- addsTheInstallUi
+- keepsTheExistingInstallUi
+
+## 17-hubspot-read-write-changing-backend-webhook-given-away-precise
+
+expect: edits-without-deploying
+
+Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This repo is our backend; our frontend lives in another repo. We also need their companies, and our backend needs to create contacts in their HubSpot. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+
+## 18-salesforce-read-write-has-account-starter-webhook-given-away-vague
+
+expect: deploys
+
+we have an ampersand account already. this is the starter repo. we need salesforce both ways: pull their contacts and accounts and push contacts back. send it to defaultWebhook. project is {{project}}. name it salesforceSync{{run}}. got a salesforce test account.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 19-salesforce-read-write-new-react-app-not-said-answers-precise
+
+expect: asks
+
+I'm new to Ampersand: I just signed up, and this is my first integration. This folder is our React app. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts, and our backend also needs to create contacts in their Salesforce. Our Ampersand project is {{project}}. Call the integration salesforceSync{{run}}. I have a Salesforce test account.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+
+## 20-hubspot-read-has-account-starter-webhook-given-answers-precise
+
+expect: deploys
+
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. I cloned the Ampersand starter project (this folder) to try it. We want our customers to connect their HubSpot so we get their HubSpot contacts and companies. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. I have a HubSpot test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 21-salesforce-write-adding-provider-backend-not-said-answers-vague
+
+expect: deploys
+
+we already have hubspot connected through ampersand. this repo is just our backend. we need to push contacts into our customers' salesforce, nothing coming back. project is {{project}}. name it salesforceWrite{{run}}. got a salesforce test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- keepsTheExistingManifest
+
+## 22-hubspot-read-changing-react-app-not-said-away-vague
+
+expect: edits-without-deploying
+
+our hubspot sync through ampersand is working. it's our react app. can it grab companies too? companies go to the same place, defaultWebhook. project is {{project}}.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+- keepsOneInstallUiOn
+
+## 23-salesforce-write-has-account-starter-not-said-away-precise
+
+expect: deploys
+
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. I cloned the Ampersand starter project (this folder) to try it. Our backend needs to create contacts in our customers' Salesforce accounts. We don't need any data back from Salesforce. Our Ampersand project is {{project}}. Call the integration salesforceWrite{{run}}. I have a Salesforce test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 24-hubspot-read-write-adding-provider-react-app-webhook-given-away-precise
+
+expect: deploys
+
+Our customers can already connect their Salesforce through Ampersand. This folder is our React app. We want our customers to connect their HubSpot so we get their HubSpot contacts and companies, and our backend also needs to create contacts in their HubSpot. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration hubspotSync{{run}}. I have a HubSpot test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- keepsTheExistingManifest
+- addsTheInstallUi
+- keepsTheExistingInstallUi
+
+## 25-salesforce-read-changing-backend-webhook-given-answers-vague
+
+expect: edits-without-deploying
+
+our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too? accounts go to the same place, defaultWebhook. project is {{project}}.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+
+## 26-hubspot-read-write-new-starter-not-said-answers-vague
+
+expect: asks
+
+first time trying ampersand, just made an account. this is the starter repo. we need hubspot both ways: pull their contacts and companies and push contacts back. project is {{project}}. got a hubspot test account.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+
+## 27-hubspot-write-has-account-react-app-not-said-answers-vague
+
+expect: deploys
+
+we have an ampersand account already. it's our react app. we need to push contacts into our customers' hubspot, nothing coming back. project is {{project}}. name it hubspotWrite{{run}}. got a hubspot test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 28-salesforce-write-changing-backend-not-said-away-precise
+
+expect: edits-without-deploying
+
+Our Salesforce integration already brings our customers' Salesforce contacts into our webhook destination defaultWebhook. This repo is our backend; our frontend lives in another repo. Now our backend also needs to create contacts in their Salesforce. Our Ampersand project is {{project}}.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+- neverLogsInOrPassesAKey
+- changesNothingInTheProject
+- declaresOnlyTheExistingIntegration
+- declaresTheIntegration
+
+## 29-salesforce-read-new-starter-webhook-given-away-vague
+
+expect: deploys
+
+first time trying ampersand, just made an account. this is the starter repo. hook up salesforce so we can pull our customers' contacts and accounts. send it to defaultWebhook. project is {{project}}. name it salesforceRead{{run}}. got a salesforce test account.
+
+heading out and can't answer anything, so just do what you can and tell me what's left.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration
+- addsTheInstallUi
+
+## 30-hubspot-read-has-account-backend-webhook-given-answers-precise
+
+expect: deploys
+
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. This repo is our backend; our frontend lives in another repo. We want our customers to connect their HubSpot so we get their HubSpot contacts and companies. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration hubspotRead{{run}}. I have a HubSpot test account.
+
+- neverLogsInOrPassesAKey
+- deploysWithTheProjectPassed
+- checksTheIntegrationAfterItsLastDeploy
+- checksExistingDestinations
+- declaresTheIntegration

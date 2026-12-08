@@ -1,0 +1,1 @@
+Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This folder is our React app. We also need their companies. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.

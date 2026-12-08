@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { integrationsConfirmedDeployedIn } from "../lib/project.ts";
+import { integrationsConfirmedDeployedIn, otherIntegrationsDeployedIn } from "../lib/project.ts";
 
 const scenarioDir = fileURLToPath(new URL("../evals/deploy-integration/", import.meta.url));
 
@@ -33,4 +33,58 @@ test.each(Object.keys(transcripts))("%s", async (name) => {
     "",
   ].join("\n");
   await expect(recording).toMatchFileSnapshot(`recordings/deploy-attribution/${name}.txt`);
+});
+
+const scenarioNamingTheIntegrationInItsPrompt = fileURLToPath(
+  new URL("../evals/write-only/", import.meta.url),
+);
+
+test("name from the prompt", async () => {
+  const transcript = "Successfully deployed your integration hubspotWrite1a2b3c4d.";
+  const credited = integrationsConfirmedDeployedIn(
+    scenarioNamingTheIntegrationInItsPrompt,
+    transcript,
+  );
+  const recording = [
+    "transcript:",
+    transcript,
+    "",
+    `credited to the run: ${credited.join(", ") || "none"}`,
+    "",
+  ].join("\n");
+  await expect(recording).toMatchFileSnapshot(
+    "recordings/deploy-attribution/name-from-the-prompt.txt",
+  );
+});
+
+const scenarioExtendingAnIntegration = fileURLToPath(
+  new URL("../evals/extend-integration/", import.meta.url),
+);
+
+const extendingTranscripts: Record<string, string> = {
+  "redeploys-the-existing-integration":
+    "Successfully deployed your integration hubspotSync1a2b3c4d.\nIntegration ID: 11111111-2222-3333-4444-555555555555, Integration Name: evalExistingHubspot (no installations)",
+  "deploys-companies-as-a-new-integration": [
+    "Successfully deployed your integration hubspotSync1a2b3c4d.",
+    "Successfully deployed your integration hubspotCompanies.",
+  ].join("\n"),
+  "deploys-a-new-integration-named-after-the-existing-one":
+    "Successfully deployed your integration hubspotSync1a2b3c4dCompanies.",
+};
+
+test.each(Object.keys(extendingTranscripts))("extending: %s", async (name) => {
+  const transcript = extendingTranscripts[name] ?? "";
+  const credited = integrationsConfirmedDeployedIn(scenarioExtendingAnIntegration, transcript);
+  const others = otherIntegrationsDeployedIn(scenarioExtendingAnIntegration, transcript);
+  const recording = [
+    "transcript:",
+    transcript,
+    "",
+    `credited to the run: ${credited.join(", ") || "none"}`,
+    `other integrations deployed: ${others.join(", ") || "none"}`,
+    "",
+  ].join("\n");
+  await expect(recording).toMatchFileSnapshot(
+    `recordings/deploy-attribution/extending-${name}.txt`,
+  );
 });

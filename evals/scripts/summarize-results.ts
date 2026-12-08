@@ -1,43 +1,78 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { directories, latestResults } from "../lib/results.ts";
+import {
+  average,
+  count,
+  directories,
+  latestResults,
+  type Mean,
+  onlyModelRun,
+  seconds,
+} from "../lib/results.ts";
+import { scheduledModels } from "../lib/tier-plan.ts";
 
-type Row = { arm: string; modelDir: string; scenario: string; result: string };
+type Row = {
+  arm: string;
+  modelDir: string;
+  scenario: string;
+  result: string;
+  duration: Mean | null;
+  tokens: Mean | null;
+  toolCalls: Mean | null;
+};
+
+const unmeasured = { duration: null, tokens: null, toolCalls: null };
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const latestRows = (resultsDir: string, arm: string): Row[] =>
-  latestResults(resultsDir, arm).map(({ modelDir, scenario, passedRuns, totalRuns }) => ({
-    arm,
-    modelDir,
-    scenario,
-    result: `${passedRuns}/${totalRuns}`,
-  }));
+const scenarios = directories(process.env.EVAL_SCENARIOS_DIR ?? join(evalsDir, "evals"));
+const experimentsDir = process.env.EVAL_EXPERIMENTS_DIR ?? join(evalsDir, "experiments");
+const plannedModels = process.env.EVAL_MODELS?.split(/\s+/).filter((model) => model !== "");
+const repetitions = process.env.EVAL_REPETITIONS ? Number(process.env.EVAL_REPETITIONS) : undefined;
 
-async function expectedModels(arm: string): Promise<string[]> {
-  const path = join(evalsDir, "experiments", `${arm}.ts`);
-  if (!existsSync(path)) return [];
+const strings = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter(
+    (item): item is string => typeof item === "string",
+  );
+
+async function experimentOf(arm: string): Promise<{ models: string[]; runs: number }> {
+  const path = join(experimentsDir, `${arm}.ts`);
+  if (!existsSync(path)) return { models: [], runs: 0 };
   const experiment: unknown = await import(pathToFileURL(path).href);
   const config = isRecord(experiment) && isRecord(experiment.default) ? experiment.default : {};
-  const model = Array.isArray(config.model) ? config.model : [config.model];
-  return model.filter((name): name is string => typeof name === "string");
+  return {
+    models: strings(config.model).filter(
+      (model) => plannedModels === undefined || plannedModels.includes(model.split("?")[0] ?? ""),
+    ),
+    runs: typeof config.runs === "number" ? config.runs : 0,
+  };
 }
 
-const scenarios = directories(join(evalsDir, "evals"));
-
 async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
-  const rows = latestRows(resultsDir, arm);
-  if (rows.length === 0) return [{ arm, modelDir: "", scenario: "", result: "no results" }];
-  const missing = (await expectedModels(arm)).flatMap((modelDir) =>
+  if (plannedModels !== undefined && scheduledModels(arm, plannedModels).length === 0) return [];
+  const experiment = await experimentOf(arm);
+  const plannedRuns = repetitions === undefined ? 0 : experiment.runs * repetitions;
+  const rows = latestResults(resultsDir, arm).map(({ passedRuns, totalRuns, ...result }) => ({
+    ...result,
+    result:
+      totalRuns < plannedRuns
+        ? `${passedRuns}/${totalRuns}, missing ${plannedRuns - totalRuns}`
+        : `${passedRuns}/${totalRuns}`,
+  }));
+  if (rows.length === 0)
+    return [{ arm, modelDir: "", scenario: "", result: "no results", ...unmeasured }];
+  const narrowedTo = onlyModelRun(resultsDir, arm);
+  const models = narrowedTo === undefined ? experiment.models : [narrowedTo];
+  const missing = models.flatMap((modelDir) =>
     scenarios
       .filter(
         (scenario) => !rows.some((row) => row.modelDir === modelDir && row.scenario === scenario),
       )
-      .map((scenario) => ({ arm, modelDir, scenario, result: "missing" })),
+      .map((scenario) => ({ arm, modelDir, scenario, result: "missing", ...unmeasured })),
   );
   return [...rows, ...missing];
 }
@@ -48,13 +83,14 @@ if (arms.length === 0) {
   process.exit(1);
 }
 const rows = (await Promise.all(arms.map((arm) => armRows(resultsDir, arm)))).flat();
-const incomplete = rows.some((row) => row.result === "no results" || row.result === "missing");
+const incomplete = rows.some((row) => /^no results$|missing/.test(row.result));
 
 const table = [
-  "| Scenario | Arm | Model | Passed |",
-  "| --- | --- | --- | --- |",
+  "| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |",
+  "| --- | --- | --- | --- | --- | --- | --- |",
   ...rows.map(
-    (row) => `| ${row.scenario} | ${row.arm} | ${row.modelDir.split("?")[0]} | ${row.result} |`,
+    (row) =>
+      `| ${row.scenario} | ${row.arm} | ${row.modelDir.split("?")[0]} | ${row.result} | ${seconds(row.duration)} | ${count(row.tokens)} | ${average(row.toolCalls)} |`,
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);
