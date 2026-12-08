@@ -257,13 +257,16 @@ function definitionsOf(
       match[1] ? [{ file, code: match[1] }] : [],
     ),
   );
-  const imported = [
+  const clauses = [
     ...file.text.matchAll(/\b(import|export)\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
-  ].flatMap(([, keyword = "", clause = "", specifier = ""]) => {
+  ];
+  const starExports = clauses.flatMap(([, keyword, clause = "", specifier = ""]) =>
+    keyword === "export" && clause.trim() === "*" ? [specifier] : [],
+  );
+  const imported = clauses.flatMap(([, keyword = "", clause = "", specifier = ""]) => {
     const defaultName = keyword === "import" ? /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1] : undefined;
     if (defaultName === identifier) return importedBinding(run, file, specifier, "default");
-    if (keyword === "export" && clause.trim() === "*")
-      return importedBinding(run, file, specifier, identifier);
+    if (keyword === "export" && clause.trim() === "*") return [];
     if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
       return members.length > 0
         ? members.flatMap((member) => importedBinding(run, file, specifier, member))
@@ -279,7 +282,9 @@ function definitionsOf(
         : [];
     });
   });
-  return [...local, ...imported];
+  const explicit = [...local, ...imported];
+  if (explicit.length > 0 || identifier === "default") return explicit;
+  return starExports.flatMap((specifier) => importedBinding(run, file, specifier, identifier));
 }
 
 type Resolution = "refers" | "elsewhere" | "unresolved";
