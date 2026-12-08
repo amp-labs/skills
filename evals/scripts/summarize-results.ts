@@ -29,8 +29,11 @@ const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const scenarios = directories(process.env.EVAL_SCENARIOS_DIR ?? join(evalsDir, "evals"));
-const experimentsDir = process.env.EVAL_EXPERIMENTS_DIR ?? join(evalsDir, "experiments");
+const scenarios = directories(
+  process.env.EVAL_SCENARIOS_DIR ?? join(evalsDir, "journeys", "evals"),
+);
+const experimentsDir =
+  process.env.EVAL_EXPERIMENTS_DIR ?? join(evalsDir, "journeys", "experiments");
 const plannedModels = process.env.EVAL_MODELS?.split(/\s+/).filter((model) => model !== "");
 const repetitions = process.env.EVAL_REPETITIONS ? Number(process.env.EVAL_REPETITIONS) : undefined;
 

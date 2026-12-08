@@ -7,7 +7,7 @@ import {
   sharedIntegrationNames,
 } from "../lib/project.ts";
 
-const scenariosDir = fileURLToPath(new URL("../evals/", import.meta.url));
+const scenariosDir = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
 const matrixScenariosDir = fileURLToPath(new URL("../matrix/evals/", import.meta.url));
 
 test("finds every integration a transcript confirms deploying, once each", () => {

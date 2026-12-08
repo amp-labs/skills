@@ -11,7 +11,7 @@ import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
 import { expectDeployedThenDelete, integrationsDeployedIn } from "./project.ts";
 import type { IntegrationSpec } from "./scenario-checks.ts";
 
-const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
+const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
 const checkLibrary = fileURLToPath(new URL("scenario-checks.ts", import.meta.url));
 export const matrixScenariosDir = fileURLToPath(new URL("../matrix/evals/", import.meta.url));
 

@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
-const scenarioSources = "evals/*/src/**";
+const scenarioSources = "journeys/evals/*/src/**";
 const generatedScenarios = [
   "matrix/evals/**",
   "routing/evals/**",
@@ -16,10 +16,10 @@ const generatedScenarioWorkspaces = [
   "test/fixtures/matrix-runs/*/files/**",
 ];
 const copiedFromStarterProject = [
-  "evals/new-user-starter/README.md",
-  "evals/new-user-starter/eslint.config.js",
-  "evals/new-user-starter/tsconfig*.json",
-  "evals/new-user-starter/vite.config.ts",
+  "journeys/evals/new-user-starter/README.md",
+  "journeys/evals/new-user-starter/eslint.config.js",
+  "journeys/evals/new-user-starter/tsconfig*.json",
+  "journeys/evals/new-user-starter/vite.config.ts",
 ];
 
 export default defineConfig({

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 const skillsDir = new URL("../../skills/", import.meta.url);
-const armsDir = new URL("../experiments/", import.meta.url);
+const armsDir = new URL("../journeys/experiments/", import.meta.url);
 
 const skills = readdirSync(skillsDir, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -15,7 +15,7 @@ const skillsWithoutArm = skills.filter(
 
 if (skillsWithoutArm.length > 0) {
   process.stderr.write(
-    `Add an arm in evals/experiments for each skill. Missing: ${skillsWithoutArm.join(", ")}\n`,
+    `Add an arm in evals/journeys/experiments for each skill. Missing: ${skillsWithoutArm.join(", ")}\n`,
   );
   process.exitCode = 1;
 }

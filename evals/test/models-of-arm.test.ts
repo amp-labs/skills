@@ -20,7 +20,7 @@ test("EVAL_MODEL narrows an arm to that model", () => {
   const loaded = run(
     [
       "-e",
-      'import("./experiments/codex-no-skills.ts").then((m) => console.log(m.default.model.join()))',
+      'import("./journeys/experiments/codex-no-skills.ts").then((m) => console.log(m.default.model.join()))',
     ],
     { EVAL_MODEL: "gpt-6-luna?reasoningEffort=medium", EVAL_EFFORT: "medium" },
   );
@@ -29,7 +29,10 @@ test("EVAL_MODEL narrows an arm to that model", () => {
 
 test("EVAL_MODEL rejects a model the arm's agent does not run", () => {
   const rejected = run(
-    ["-e", 'import("./experiments/claude-no-skills.ts").catch((e) => { console.log(e.message); })'],
+    [
+      "-e",
+      'import("./journeys/experiments/claude-no-skills.ts").catch((e) => { console.log(e.message); })',
+    ],
     { EVAL_MODEL: "gpt-6-luna" },
   );
   expect(rejected.stdout).toContain("EVAL_MODEL must be one of");

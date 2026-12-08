@@ -32,7 +32,7 @@ import {
   finalAssistantMessage,
 } from "./transcript.ts";
 
-const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
+const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
 
 export type ProjectCheck = (
   fixture: EvalFixture,

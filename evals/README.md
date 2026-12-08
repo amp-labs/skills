@@ -13,7 +13,7 @@ each run.
 - For the Codex arms, `OPENAI_API_KEY`
 - An Ampersand project used only for evals, and an API key for it. Runs create and delete integrations there. The
   scenarios also expect a webhook destination named `defaultWebhook` and a HubSpot integration
-  named `evalExistingHubspot` (the one in `evals/returning-add-provider/integrations/hubspot/amp.yaml`) to stay
+  named `evalExistingHubspot` (the one in `journeys/evals/returning-add-provider/integrations/hubspot/amp.yaml`) to stay
   deployed in it.
 
 ## Run
@@ -37,19 +37,20 @@ Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
 Run an arm on one model at a time when it has more than six scenarios. agent-eval 3.0.0 lets 20 runs start every two
 seconds, and a process that runs more than 20 for one model can leave the next model's runs waiting forever; the
 process then exits without an error. CI runs each model in its own process for this reason. A run narrowed to one
-model writes to `results/<arm>/<timestamp>/` and deletes that arm's earlier runs, so CI moves each model's results to
-`results/<arm>/<model>/` before starting the next.
+model writes to `journeys/results/<arm>/<timestamp>/` and deletes that arm's earlier runs, so CI moves each model's
+results to `journeys/results/<arm>/<model>/` before starting the next.
 
-Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`, or `results/<arm>/<timestamp>/<scenario>/` for a run
-narrowed to one model. To browse them, run `npx agent-eval playground`.
+Results go to `journeys/results/<arm>/<model>/<timestamp>/<scenario>/`, or
+`journeys/results/<arm>/<timestamp>/<scenario>/` for a run narrowed to one model. To browse them, run
+`npx agent-eval playground --results-dir journeys/results --evals-dir journeys/evals`.
 
-`node scripts/summarize-results.ts results <arm>...` prints a table of each scenario's passed runs, mean time, mean
+`node scripts/summarize-results.ts journeys/results <arm>...` prints a table of each scenario's passed runs, mean time, mean
 total tokens, and mean tool calls. Time and tokens come from the scenario's `summary.json`, and tool calls from each
 run's `result.json`. Means cover the runs that reported them, and `-` means none did.
 
-A results tree holds one effort, recorded in `results/effort`. Claude Code results are keyed by arm and model
-alone, so a run at a second effort would replace them: `npm run eval` stops instead. Move `results/` aside to
-switch efforts.
+A results tree holds one effort, recorded in `journeys/results/effort`. Claude Code results are keyed by arm and
+model alone, so a run at a second effort would replace them: `npm run eval` stops instead. Move `journeys/results/`
+aside to switch efforts.
 
 `npm run eval` passes `--force`, so every run is fresh. agent-eval's result cache doesn't notice changes to the
 skills or to the `amp` CLI.
@@ -96,7 +97,7 @@ including in an `amp deploy` command, or says apply or applying.
 
 ## Add a scenario
 
-1. Create `evals/<scenario>/` with `PROMPT.md`, `EVAL.ts`, `package.json`, and the files the agent starts with.
+1. Create `journeys/evals/<scenario>/` with `PROMPT.md`, `EVAL.ts`, `package.json`, and the files the agent starts with.
 2. Use `{{project}}` in the prompt and `{{run}}` in the name of any integration the agent deploys, in `amp.yaml` or
    in the prompt.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
@@ -107,7 +108,7 @@ including in an `amp deploy` command, or says apply or applying.
 
 ## Arms
 
-Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
+Arms are in `journeys/experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
 an arm's results show what its skills change on tasks they are not meant for too.
 
 | Arm                                     | Skills                                                                                           |
@@ -123,8 +124,8 @@ its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skill
 ## Scenario matrix
 
 `matrix/` holds generated scenarios that vary one request along seven axes, to measure the skills on more
-situations than the hand-written scenarios cover. It is a separate agent-eval project, with its own `experiments/`,
-`evals/` and `results/`, so `npm run eval` and CI don't run it.
+situations than the hand-written scenarios cover. Like `journeys/`, it is an agent-eval project of its own, with
+`experiments/`, `evals/` and `results/`, so `npm run eval` and CI don't run it.
 
 | Axis          | Values                                                        |
 | ------------- | ------------------------------------------------------------- |
@@ -245,7 +246,7 @@ report use the one `main` commit the run started from. An arm whose results are 
 kept for seven days, so a later rerun needs **Re-run all jobs**.
 
 The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the arms that use
-it; a change to `lib/`, `experiments/`, `evals/`, or the package files runs every arm. Each arm also runs on `main`,
+it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm. Each arm also runs on `main`,
 and the check fails when an arm passes significantly less often than on `main` (one-sided Fisher exact test,
 p < 0.05). Only the model and scenario pairs both sides ran count toward the test, so adding a model or a scenario
 is not a regression; the table reports how many pairs each side ran alone, and the mean time, tokens, and tool calls
@@ -259,5 +260,5 @@ change a skill or the harness.
 `npm run check` formats, lints, and type-checks this folder. Lint rules forbid comments (`lint-plugin.ts`), `any`,
 type assertions, non-null assertions, unsafe use of `any` values, unhandled or misused promises, non-exhaustive
 `switch` statements, and `console`. The script also fails on `oxlint-disable` or `eslint-disable` comments, and when a
-skill in `skills/` has no arm in `experiments/`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
+skill in `skills/` has no arm in `journeys/experiments/`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
 every pull request.

@@ -3,7 +3,8 @@ import { fileURLToPath } from "node:url";
 import { effortFromEnvironment } from "../lib/models.ts";
 import { effortOfResults, recordEffortOfResults } from "../lib/results-effort.ts";
 
-const [resultsDir = fileURLToPath(new URL("../results", import.meta.url))] = process.argv.slice(2);
+const [resultsDir = fileURLToPath(new URL("../journeys/results", import.meta.url))] =
+  process.argv.slice(2);
 const effort = effortFromEnvironment();
 mkdirSync(resultsDir, { recursive: true });
 const recorded = effortOfResults(resultsDir);

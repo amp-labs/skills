@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "eval": "node scripts/one-effort-per-results-tree.ts && agent-eval run --force",
+    "eval": "cd journeys && node ../scripts/one-effort-per-results-tree.ts results && agent-eval run --force",
     "eval:matrix": "cd matrix && node ../scripts/one-effort-per-results-tree.ts results && agent-eval run --force",
     "eval:routing": "node scripts/write-routing-fixtures.ts && cd routing && node ../scripts/one-effort-per-results-tree.ts results && agent-eval run --force",
     "prepare": "vp config --no-agent",

@@ -12,7 +12,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 
-const evalFile = fileURLToPath(new URL("../evals/add-install-ui/EVAL.ts", import.meta.url));
+const evalFile = fileURLToPath(
+  new URL("../journeys/evals/add-install-ui/EVAL.ts", import.meta.url),
+);
 const nodeModules = fileURLToPath(new URL("../node_modules", import.meta.url));
 const scenarioVitest = join(nodeModules, ".bin", "vitest");
 const projectCheck = "points the install UI at a project";
