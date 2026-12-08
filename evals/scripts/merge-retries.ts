@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { basename, dirname, join } from "node:path";
 import { checkPlannedRuns, isInvalid } from "../lib/gate.ts";
 import { isSide, readPlan } from "../lib/plan.ts";
-import { directories, latestRuns, latestScenarioDirs } from "../lib/results.ts";
+import { directories, everyRun, latestScenarioDirs } from "../lib/results.ts";
 import { packedOutcome, runOutcome } from "../lib/run-outcome.ts";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -52,7 +52,7 @@ for (const cell of plan) {
     run.arm === cell.arm &&
     (run.model ?? run.modelDir) === cell.model &&
     run.scenario === cell.scenario;
-  const retried = latestRuns(retriedDir, cell.arm).filter(sameCell);
+  const retried = everyRun(retriedDir, cell.arm).filter(sameCell);
   const [firstRetried] = retried;
   if (!firstRetried) continue;
   const slots = unusable.filter(sameCell).map((run) => run.run);

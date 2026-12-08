@@ -15,7 +15,7 @@ claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-depl
 claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-3/outputs/eval.txt
 claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-3/result.json
 claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/summary.json
-summary.json:
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/summary.json:
 {
   "totalRuns": 3,
   "passedRuns": 2,
@@ -34,6 +34,7 @@ summary.json:
   "contentFingerprint": "28ba3c80f8e0637b124033541d9231dfe121ee6d59a6f10e6e404eb5e6ebcd43",
   "reuseCompatibilityFingerprint": "d5630d23247a7d29ce3ff7832911b29a71a315ab0810134c590659ac6db405ce"
 }
+
 $ node scripts/gate-verdict.ts test/fixtures/gate-results/a-retry-passes-after-a-rule-broke/plan.json <merged branch> test/fixtures/gate-results/a-retry-passes-after-a-rule-broke/main
 exit code: 1
 stdout:

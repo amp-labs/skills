@@ -136,6 +136,22 @@ export const latestRuns = (resultsDir: string, arm: string): RunDir[] =>
     runDirectories(dir).map((run) => ({ ...where, run, dir: join(dir, run) })),
   );
 
+export function everyRun(resultsDir: string, arm: string): RunDir[] {
+  const armDir = join(resultsDir, arm);
+  const { modelDirs, singleModelRun } = armLayout(armDir);
+  const single = singleModelRun ? [join(armDir, singleModelRun)] : [];
+  return [
+    ...modelDirs.flatMap((modelDir) =>
+      directories(join(armDir, modelDir)).flatMap((batch) =>
+        scenarioDirsIn(join(armDir, modelDir, batch), arm, modelDir),
+      ),
+    ),
+    ...single.flatMap((runDir) => scenarioDirsIn(runDir, arm, modelOfRun(runDir))),
+  ].flatMap(({ dir, ...where }) =>
+    runDirectories(dir).map((run) => ({ ...where, run, dir: join(dir, run) })),
+  );
+}
+
 export function onlyModelRun(resultsDir: string, arm: string): string | undefined {
   const armDir = join(resultsDir, arm);
   const { modelDirs, singleModelRun } = armLayout(armDir);
