@@ -1,9 +1,8 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { skillsOfArm } from "./arm.ts";
 import { directories } from "./results.ts";
-import { hasSkill } from "./skills.ts";
+import { hasSkill, skillsOfArm } from "./skills.ts";
 
 export type Side = "branch" | "main";
 

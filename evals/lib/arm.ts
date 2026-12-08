@@ -25,7 +25,7 @@ import {
   sharedIntegrationNames,
 } from "./project.ts";
 import { infrastructureFailure } from "./run-outcome.ts";
-import { skillFiles } from "./skills.ts";
+import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
   expectFinalMessageAsksWhereDataGoes,
@@ -118,10 +118,6 @@ export function agentAtEffort(agent: Agent): Pick<ExperimentConfig, "model" | "a
   };
 }
 
-const skillsByArm = new WeakMap<object, string[]>();
-
-export const skillsOfArm = (config: object): string[] | undefined => skillsByArm.get(config);
-
 export function arm(
   agent: Agent,
   skills: string[],
@@ -197,6 +193,6 @@ export function arm(
       }
     },
   };
-  skillsByArm.set(config, skills);
+  recordSkillsOfArm(config, skills);
   return config;
 }
