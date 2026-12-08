@@ -1,0 +1,13 @@
+files:
+--- PREDEPLOY
+integrations/hubspot
+--- integrations/hubspot/amp.yaml
+specVersion: 1.0.0
+integrations:
+  - name: evalHubspot
+    provider: hubspot
+
+sandbox:
+$ test -f PREDEPLOY
+
+setup fails: integrations/hubspot/amp.yaml is pre-deployed, so every integration name needs {{run}}: evalHubspot

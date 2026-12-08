@@ -1,8 +1,16 @@
 import { defineConfig } from "vite-plus";
 
+const scenarioSources = "evals/*/src/**";
+const copiedFromStarterProject = [
+  "evals/new-user-starter/README.md",
+  "evals/new-user-starter/eslint.config.js",
+  "evals/new-user-starter/tsconfig*.json",
+  "evals/new-user-starter/vite.config.ts",
+];
+
 export default defineConfig({
   lint: {
-    ignorePatterns: ["evals/*/src/**"],
+    ignorePatterns: [scenarioSources, ...copiedFromStarterProject],
     jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
     rules: {
       "evals/no-comments": "error",
@@ -26,7 +34,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["evals/*/src/**"],
+    ignorePatterns: [scenarioSources, ...copiedFromStarterProject],
   },
   staged: {
     "*": "vp check --fix",

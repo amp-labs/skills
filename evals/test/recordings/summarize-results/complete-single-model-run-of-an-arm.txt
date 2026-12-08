@@ -1,0 +1,9 @@
+$ node scripts/summarize-results.ts test/fixtures/single-model-results codex-all-skills
+exit code: 0
+stdout:
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | codex-all-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+| new-user-starter | codex-all-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+
+stderr:

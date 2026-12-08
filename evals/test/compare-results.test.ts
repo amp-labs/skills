@@ -10,6 +10,7 @@ const cases: Record<string, string[]> = {
   "significant-drop": [...results, "claude-amp-cli", "codex-amp-cli"],
   "arm-missing-on-one-side": [...results, "claude-no-skills", "codex-no-skills"],
   "scenario-only-on-this-branch": [...results, "added-scenario"],
+  "time-tokens-and-tool-calls": [...results, "measured"],
 };
 
 test.each(Object.keys(cases))("%s", async (name) => {

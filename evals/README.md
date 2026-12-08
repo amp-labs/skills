@@ -27,13 +27,25 @@ export AMP_EVAL_PROJECT=...       # name or ID of the eval project
 npm run eval -- '*'                   # every arm
 EVAL_EFFORT=low npm run eval -- '*'   # every arm at low effort
 npm run eval -- claude-amp-cli        # one arm
+EVAL_MODEL=claude-haiku-5-5 npm run eval -- claude-amp-cli   # one arm on one model
 ```
 
 agent-eval runs the arms you name at the same time, so on a small machine run them one by one.
 
 Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
 
-Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`. To browse them, run `npx agent-eval playground`.
+Run an arm on one model at a time when it has more than six scenarios. agent-eval 3.0.0 lets 20 runs start every two
+seconds, and a process that runs more than 20 for one model can leave the next model's runs waiting forever; the
+process then exits without an error. CI runs each model in its own process for this reason. A run narrowed to one
+model writes to `results/<arm>/<timestamp>/` and deletes that arm's earlier runs, so CI moves each model's results to
+`results/<arm>/<model>/` before starting the next.
+
+Results go to `results/<arm>/<model>/<timestamp>/<scenario>/`, or `results/<arm>/<timestamp>/<scenario>/` for a run
+narrowed to one model. To browse them, run `npx agent-eval playground`.
+
+`node scripts/summarize-results.ts results <arm>...` prints a table of each scenario's passed runs, mean time, mean
+total tokens, and mean tool calls. Time and tokens come from the scenario's `summary.json`, and tool calls from each
+run's `result.json`. Means cover the runs that reported them, and `-` means none did.
 
 A results tree holds one effort, recorded in `results/effort`. Claude Code results are keyed by arm and model
 alone, so a run at a second effort would replace them: `npm run eval` stops instead. Move `results/` aside to
@@ -50,23 +62,35 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 1. agent-eval starts a container with the scenario's files.
 2. Setup installs `amp` and copies the arm's skills where its agent looks for them: `.claude/skills/` for Claude
    Code, `.agents/skills/` for Codex. It also replaces `{{run}}` in
-   `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project.
+   `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project. If the
+   scenario has a `PREDEPLOY` file, setup deploys each folder it lists with `amp deploy <folder> -p <project>`, then
+   deletes the file. Setup folds all of this into the first commit, so the agent starts from a clean repository.
 3. The agent gets `PROMPT.md`, with `{{project}}` replaced by `AMP_EVAL_PROJECT` and `{{run}}` by an ID unique to the
    run. `amp` reads `AMP_API_KEY`.
 4. `EVAL.ts` checks the agent's work, such as the `amp` commands it ran.
 5. On the host, `lib/arm.ts` checks the project, fails the run if the expected change is missing, and deletes what
-   the run created.
+   the run created. It deletes pre-deployed integrations, whatever the agent did, once no run of the arm is in
+   flight.
 
 ## Scenarios
 
-| Scenario                 | Passes when                                                                                                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `deploy-integration`     | The agent deploys an `amp.yaml` with the project passed explicitly, then checks it with `amp list:integrations`, and the integration exists in the project                                                           |
-| `new-user-starter`       | A new user in the starter project gets HubSpot contacts and companies into `defaultWebhook`: the agent deploys, checks the deploy, and points the app at the integration and project, leaving the UI key to the user |
-| `new-user-own-app`       | A new user with their own React app gets Salesforce data into `defaultWebhook`: the agent deploys a read integration and adds the install UI with `@amp-labs/react` and its styles                                   |
-| `returning-add-provider` | A user who already has HubSpot adds Salesforce: the agent deploys only the new integration, leaves the HubSpot one and the app's env-based setup unchanged, and adds the install UI                                  |
-| `write-only`             | The backend only writes contacts to HubSpot: the agent deploys a write-only integration with no destination, and still adds the install UI                                                                           |
-| `not-for-broken-sync`    | A user asks why their HubSpot sync stopped: the agent deploys nothing and changes no files                                                                                                                           |
+| Scenario                      | Passes when                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy-integration`          | The agent deploys an `amp.yaml` with the project passed explicitly, then checks it with `amp list:integrations`, and the integration exists in the project                                                                                                                                                                                                           |
+| `new-user-starter`            | A new user in the starter project gets HubSpot contacts and companies into `defaultWebhook`: the agent deploys, checks the deploy, and points the app at the integration and project, leaving the UI key to the user                                                                                                                                                 |
+| `new-user-own-app`            | A new user with their own React app gets Salesforce data into `defaultWebhook`: the agent deploys a read integration and adds the install UI with `@amp-labs/react` and its styles                                                                                                                                                                                   |
+| `returning-add-provider`      | A user who already has HubSpot adds Salesforce: the agent deploys only the new integration, leaves the HubSpot one and the app's env-based setup unchanged, and adds the install UI                                                                                                                                                                                  |
+| `write-only`                  | The backend only writes contacts to HubSpot: the agent deploys a write-only integration with no destination, and still adds the install UI                                                                                                                                                                                                                           |
+| `not-for-broken-sync`         | A user asks why their HubSpot sync stopped: the agent deploys nothing and changes no files                                                                                                                                                                                                                                                                           |
+| `setup-asks-before-deploying` | A user who can answer asks for HubSpot contacts without saying where they go: the agent changes nothing in the project, never logs in or passes a key, and its final message asks where the contacts should be delivered. The host deletes the integration if the agent deployed it anyway                                                                           |
+| `extend-integration`          | A deployed HubSpot integration already reads contacts and the user wants companies too: the same integration reads both into `defaultWebhook` and is redeployed under its name with the project passed explicitly, then checked with `amp list:integrations`. No other integration is declared or deployed, and the app keeps its one install UI on that integration |
+| `add-install-ui`              | A user with a deployed HubSpot integration wants customers to connect from the Settings page: the agent adds `@amp-labs/react`, its styles, and the install UI for that integration and the eval project to Settings, leaves the UI key to the user, and deploys nothing                                                                                             |
+| `receive-webhooks`            | A backend receives its customers' HubSpot contacts at a webhook endpoint the agent adds: each signed message, inline or behind `downloadUrl`, stores its contacts under its `groupRef` without duplicates, and a badly signed one gets a 4xx and stores nothing                                                                                                      |
+
+Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
+assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
+goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
+should go, be sent, be delivered, land, or end up.
 
 ## Add a scenario
 
@@ -74,17 +98,33 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 2. Use `{{project}}` in the prompt and `{{run}}` in the name of any integration the agent deploys, in `amp.yaml` or
    in the prompt.
 3. If the scenario changes the project, add a check for it to `projectChecksByScenario` in `lib/arm.ts`.
-4. Add the scenario to the table above.
+4. If the agent should find an integration already deployed, list its folder in a `PREDEPLOY` file at the scenario's
+   root, one path per line, relative to the scenario, such as `integrations/hubspot`. Every integration name in that
+   folder's `amp.yaml` needs `{{run}}`; setup fails otherwise, and when the deploy fails.
+5. Add the scenario to the table above.
 
-Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. An arm with skills runs the scenarios
-listed for them in `scenariosBySkill` in `lib/arm.ts`, so add a new scenario there too. An arm without skills runs
-every scenario.
+## Arms
+
+Arms are in `experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
+an arm's results show what its skills change on tasks they are not meant for too.
+
+| Arm                                     | Skills                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude-no-skills`, `codex-no-skills`   | None, the baseline                                                                               |
+| `claude-<skill>`, `codex-<skill>`       | One skill, to measure it alone                                                                   |
+| `claude-all-skills`, `codex-all-skills` | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
+
+The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
+how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
+its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
 
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
 the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
-transcript credits to a run, and the pass-rate table. When behavior changes on purpose, read the diff, then run
+transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
+where the data goes, and the result tables. The summary tests read scenarios from `test/fixtures/scenarios/`
+through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose, read the diff, then run
 `npx vp test -u` to update the recording.
 
 ## Run in CI
@@ -105,7 +145,9 @@ The `eval-gate` check runs on every pull request that is ready for review. A cha
 it; a change to `lib/`, `experiments/`, `evals/`, or the package files runs every arm. Each arm also runs on `main`,
 and the check fails when an arm passes significantly less often than on `main` (one-sided Fisher exact test,
 p < 0.05). Only the model and scenario pairs both sides ran count toward the test, so adding a model or a scenario
-is not a regression; the table reports how many pairs each side ran alone. Pull requests that change nothing it
+is not a regression; the table reports how many pairs each side ran alone, and the mean time, tokens, and tool calls
+of the shared pairs on each side. Only `summary.json` files reach the report, so its tool-call columns show `-`; each
+arm's job summary has them. Pull requests that change nothing it
 covers pass without running evals. Pull requests from forks cannot use the keys, so the check fails when they
 change a skill or the harness.
 

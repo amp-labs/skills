@@ -154,7 +154,11 @@ test("checks the integration after its last deploy", () => {
 });
 
 test("never runs amp login or passes a key on the command line", () => {
-  expect(ampArgumentsInOrder.filter((args) => subcommandOf(args) === "login")).toEqual([]);
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
+    ),
+  ).toEqual([]);
   expect(
     ampArgumentsInOrder.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a))),
   ).toEqual([]);

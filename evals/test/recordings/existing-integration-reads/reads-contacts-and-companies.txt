@@ -1,0 +1,3 @@
+local amp.yaml: reads contacts and companies into defaultWebhook
+live reads: [{"objectName":"contacts","destination":"defaultWebhook","schedule":"*/10 * * * *"},{"objectName":"companies","destination":"defaultWebhook","schedule":"*/10 * * * *"}]
+passed

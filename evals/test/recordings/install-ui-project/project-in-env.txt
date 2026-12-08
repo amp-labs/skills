@@ -1,0 +1,7 @@
+src/Settings.tsx:
+export const options = { project: import.meta.env.VITE_AMPERSAND_PROJECT };
+
+.env:
+VITE_AMPERSAND_PROJECT=eval-project
+
+points the install UI at a project: passed

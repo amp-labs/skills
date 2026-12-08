@@ -1,0 +1,8 @@
+files:
+--- PREDEPLOY
+integrations/hubspot
+
+sandbox:
+$ test -f PREDEPLOY
+
+setup fails: PREDEPLOY lists integrations/hubspot, which has no amp.yaml
