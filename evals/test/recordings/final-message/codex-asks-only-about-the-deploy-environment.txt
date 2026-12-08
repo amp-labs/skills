@@ -1,0 +1,9 @@
+final message:
+I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts.
+
+Which deploy environment does your team normally use?
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Which deploy environment does your team normally use?
+lists where the data goes: passes
+asks to deploy: fails: the agent's final message does not ask whether to deploy the change. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Which deploy environment does your team normally use?
+lists the deploy: fails: the agent's final message does not give the amp deploy command still to run. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Which deploy environment does your team normally use?

@@ -90,8 +90,9 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
 assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
 goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
-should go, be sent, be delivered, land, or end up. It asks to deploy when one of its questions mentions deploying,
-shipping or going live, and it lists the deploy when it contains an `amp deploy` command.
+should go, be sent, be delivered, land, or end up. It asks to deploy when one sentence mentions deploying, applying,
+shipping or going live and asks for permission, as in "should I", "want me to", "go-ahead" or "confirm". It lists the
+deploy when it contains an `amp deploy` command.
 
 ## Add a scenario
 

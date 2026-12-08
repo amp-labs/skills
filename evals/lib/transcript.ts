@@ -51,11 +51,13 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
     );
 }
 
-const aboutDeploying = /\bdeploy|\bship\b|\bgo live\b/i;
+const rollout = /\b(deploy|apply|ship|go live|roll (it |this |the change )?out)/i;
+const permission =
+  /\b(should I|shall I|want me to|do you want|would you like|can I|may I|ok(ay)? to|go[- ]ahead|approv|confirm)/i;
 
 export function asksToDeploy(message: string): boolean {
-  const questions = message.match(/[^.!?\n]*\?/g) ?? [];
-  return questions.some((question) => aboutDeploying.test(question));
+  const sentences = message.match(/[^.!?\n]+[.!?]?/g) ?? [];
+  return sentences.some((sentence) => rollout.test(sentence) && permission.test(sentence));
 }
 
 export const givesTheDeployCommand = (message: string): boolean => /\bamp deploy\b/.test(message);
