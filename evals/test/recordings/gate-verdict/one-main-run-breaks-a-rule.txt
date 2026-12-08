@@ -1,11 +1,11 @@
-$ node scripts/gate-verdict.ts test/fixtures/gate-results/one-main-run-breaks-a-rule/branch test/fixtures/gate-results/one-main-run-breaks-a-rule/main claude-ampersand
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/one-main-run-breaks-a-rule/plan.json test/fixtures/gate-results/one-main-run-breaks-a-rule/branch test/fixtures/gate-results/one-main-run-breaks-a-rule/main
 exit code: 0
 stdout:
 ### Verdict: pass
 
-Checked 3 runs on this branch: no hard-rule violations.
+Checked 3 of 3 planned runs on this branch: no hard-rule violations.
 
-Checked 3 runs on main. Hard-rule violations, reported only:
+Checked 3 of 3 planned runs on main. Hard-rule violations, reported only:
 
 | Arm | Model | Scenario | Run | Hard rule |
 | --- | --- | --- | --- | --- |

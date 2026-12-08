@@ -1,0 +1,17 @@
+$ node scripts/merge-retries.ts <a-branch-run-is-missing/branch> test/fixtures/gate-results/asks-first/main
+exit code: 0
+stderr: 
+before:
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-2/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-2/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/summary.json
+after:
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-2/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-2/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-3/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/run-3/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T19-19-59.210Z/setup-asks-before-deploying/summary.json
