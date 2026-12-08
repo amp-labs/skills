@@ -1,0 +1,6 @@
+$ node scripts/plan-reruns.ts test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/plan.json test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/branch test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/main
+exit code: 0
+stdout:
+[]
+
+stderr:

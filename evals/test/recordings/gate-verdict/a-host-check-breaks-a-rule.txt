@@ -13,10 +13,10 @@ Checked 3 usable of 3 planned runs on main: no hard-rule violations.
 
 No scenario failed enough more runs on this branch than on main to rerun it.
 
-Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. An arm is worse, which fails the gate, when p is at most 0.02 divided by the number of arms compared. The drop is main's pass rate minus this branch's, in points, with an approximate 95% interval.
+Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. With 1 arm compared, an arm is worse at p ≤ 0.0040, has no significant drop at p > 0.4, and otherwise runs every pair 6 more times on both sides, alternating. It is then worse when the p of both stages, exact for this rule, is at most 0.0200. Across the arms, a change that alters nothing is called worse at most 2% of the time. Worse fails the gate. The drop is main's pass rate minus this branch's over all the arm's runs, in points, with an approximate 95% interval.
 
-| Arm | Models × scenarios | Runs passed, main → branch | Drop, points | 95% interval | p | Worse at | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| claude-ampersand | 1 | 3/3 → 2/3 | 33.3 | -29.1 to 79.2 | 0.5000 | p ≤ 0.0200 | no significant drop |
+| Arm | Models × scenarios | First runs, main → branch | p | Second stage, main → branch | p, both stages | Drop, points | 95% interval | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-ampersand | 1 | 3/3 → 2/3 | 0.5000 | - | - | 33.3 | -29.1 to 79.2 | no significant drop |
 
 stderr:

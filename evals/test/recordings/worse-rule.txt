@@ -2,18 +2,18 @@ Pass rates of each model and scenario from the full journeys runs 47512288962 an
 Each simulated pull request runs every cell 3 times per side. 10 points lower means each cell's rate minus 0.1, floored at 0. 20000 seeded pull requests per row.
 
 - today: an arm passes significantly less often than main in a one-sided Fisher exact test over all its runs, p < 0.05
-- worse: an arm fails more runs than main in a one-sided exact test conditional on each cell's failed runs, p ≤ 0.02 / 2 arms
-- collapse: the collapse rule, with its 6 more runs per side for each flagged cell
+- worse: an arm fails more runs than main in a one-sided exact test conditional on each cell's failed runs. With 2 arms, worse at p ≤ 0.002, no drop at p > 0.4, else a second stage of 6 more runs per side in every cell of the arm, worse at p ≤ 0.01 over both stages. At most 2% for any pass rates.
+- collapse: the collapse rule, with its 6 more runs per side for each flagged cell; a cell both rules rerun runs once
 
-The last column is how often an arm's 95% interval for the drop holds its true drop, the mean over its cells of main's rate minus the branch's.
+Second stages counts the arms that run one, per arm. Runs counts both sides' runs per pull request, first and reruns, today and with this gate. The interval column is how often an arm's 95% interval for the drop holds its true drop, the mean over its cells of main's rate minus the branch's.
 
-| Rates | Change | today | worse | collapse | worse or collapse | Interval holds the true drop |
-| --- | --- | --- | --- | --- | --- | --- |
-| observed, k/n | nothing changes | 1.06% | 0.43% | 0.63% | 1.03% | 99.18% |
-| observed, k/n | every arm 10 points lower | 86.53% | 70.97% | 9.22% | 72.30% | 97.89% |
-| observed, k/n | only claude-ampersand 10 points lower | 71.12% | 47.53% | 5.50% | 48.95% | 98.39% |
-| observed, k/n | only codex-ampersand 10 points lower | 53.45% | 45.17% | 4.67% | 46.69% | 98.68% |
-| smoothed, (k+1)/(n+2) | nothing changes | 5.17% | 1.13% | 1.85% | 2.93% | 96.38% |
-| smoothed, (k+1)/(n+2) | every arm 10 points lower | 65.72% | 36.14% | 27.47% | 50.98% | 96.26% |
-| smoothed, (k+1)/(n+2) | only claude-ampersand 10 points lower | 45.48% | 21.25% | 16.50% | 31.73% | 96.29% |
-| smoothed, (k+1)/(n+2) | only codex-ampersand 10 points lower | 40.90% | 21.04% | 15.20% | 30.92% | 96.13% |
+| Rates | Change | today's drop test | today's gate, with collapse | worse | collapse | worse or collapse | Second stages | Runs today | Runs | Interval holds the true drop |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| observed, k/n | nothing changes | 0.95% | 1.59% | 1.11% | 0.66% | 1.70% | 26.91% | 373 | 558 | 99.01% |
+| observed, k/n | every arm 10 points lower | 86.24% | 86.72% | 99.87% | 9.12% | 99.87% | 74.27% | 434 | 927 | 96.96% |
+| observed, k/n | only claude-ampersand 10 points lower | 71.50% | 71.98% | 97.45% | 5.27% | 97.48% | 50.46% | 404 | 743 | 97.73% |
+| observed, k/n | only codex-ampersand 10 points lower | 53.69% | 54.77% | 96.28% | 4.83% | 96.31% | 50.07% | 403 | 739 | 98.30% |
+| smoothed, (k+1)/(n+2) | nothing changes | 5.33% | 7.05% | 1.65% | 1.88% | 3.42% | 30.21% | 413 | 604 | 96.42% |
+| smoothed, (k+1)/(n+2) | every arm 10 points lower | 66.14% | 72.65% | 88.74% | 27.32% | 89.91% | 80.97% | 511 | 972 | 94.45% |
+| smoothed, (k+1)/(n+2) | only claude-ampersand 10 points lower | 45.55% | 51.81% | 67.62% | 16.55% | 70.05% | 55.57% | 463 | 789 | 95.23% |
+| smoothed, (k+1)/(n+2) | only codex-ampersand 10 points lower | 41.27% | 47.42% | 66.81% | 14.81% | 68.98% | 55.36% | 461 | 786 | 95.45% |

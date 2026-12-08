@@ -1,0 +1,18 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/an-arm-drops-a-little-then-recovers/plan.json test/fixtures/gate-results/an-arm-drops-a-little-then-recovers/branch test/fixtures/gate-results/an-arm-drops-a-little-then-recovers/main test/fixtures/gate-results/an-arm-drops-a-little-then-recovers/confirmed/branch test/fixtures/gate-results/an-arm-drops-a-little-then-recovers/confirmed/main
+exit code: 0
+stdout:
+### Verdict: pass
+
+Checked 54 usable of 54 planned runs on this branch: no hard-rule violations.
+
+Checked 54 usable of 54 planned runs on main: no hard-rule violations.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
+
+Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. With 1 arm compared, an arm is worse at p ≤ 0.0040, has no significant drop at p > 0.4, and otherwise runs every pair 6 more times on both sides, alternating. It is then worse when the p of both stages, exact for this rule, is at most 0.0200. Across the arms, a change that alters nothing is called worse at most 2% of the time. Worse fails the gate. The drop is main's pass rate minus this branch's over all the arm's runs, in points, with an approximate 95% interval.
+
+| Arm | Models × scenarios | First runs, main → branch | p | Second stage, main → branch | p, both stages | Drop, points | 95% interval | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex-ampersand | 6 | 18/18 → 14/18 | 0.0625 | 36/36 → 36/36 | 0.0625 | 7.4 | -0.6 to 17.6 | no significant drop |
+
+stderr:

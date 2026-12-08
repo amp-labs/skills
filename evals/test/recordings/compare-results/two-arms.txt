@@ -1,0 +1,9 @@
+$ node scripts/compare-results.ts test/fixtures/results test/fixtures/main-results claude-ampersand codex-ampersand
+exit code: 0
+stdout:
+| Arm | Runs passed, main → branch | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- |
+| claude-ampersand | 27/27 → 8/9 | - | - → 31.2s | - | - |
+| codex-ampersand | 27/27 → 3/9 | - | - → 31.2s | - | - |
+
+stderr:

@@ -7,9 +7,7 @@ import {
   type ScenarioResult,
   seconds,
 } from "../lib/results.ts";
-import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
-
-const significance = 0.05;
+import type { Counts } from "../lib/fisher.ts";
 
 type Costs = { duration: Mean | null; tokens: Mean | null; toolCalls: Mean | null };
 
@@ -66,14 +64,11 @@ function compare(branchDir: string, mainDir: string, arm: string): Comparison {
 
 const rate = ({ passed, total }: Counts) => `${passed}/${total}`;
 
-function verdict(comparison: Comparison, p: number | null): string {
-  const { main, branch } = comparison;
+function compared(comparison: Comparison): string {
   if (comparison.branchWorkloads === 0) return "no results";
   if (comparison.mainWorkloads === 0) return "no baseline";
-  if (p === null) return "nothing in common";
-  if (p < significance) return "**dropped**";
-  if (branch.passed / branch.total < main.passed / main.total) return "lower, not significant";
-  return "ok";
+  if (comparison.main.total === 0 || comparison.branch.total === 0) return "nothing in common";
+  return `${rate(comparison.main)} → ${rate(comparison.branch)}`;
 }
 
 function notCompared({ onlyOnBranch, onlyOnMain }: Comparison): string {
@@ -99,22 +94,13 @@ if (!branchResults || !mainResults || arms.length === 0) {
   process.exit(1);
 }
 
-const rows = arms.map((arm) => {
-  const comparison = compare(branchResults, mainResults, arm);
-  const p =
-    comparison.main.total && comparison.branch.total
-      ? probabilityOfDropAtLeastThisLarge(comparison.main, comparison.branch)
-      : null;
-  return { ...comparison, p, verdict: verdict(comparison, p) };
-});
+const rows = arms.map((arm) => compare(branchResults, mainResults, arm));
 
 const table = [
-  "| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |",
-  "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  "| Arm | Runs passed, main → branch | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |",
+  "| --- | --- | --- | --- | --- | --- |",
   ...rows.map(
-    (row) =>
-      `| ${row.arm} | ${rate(row.main)} | ${rate(row.branch)} | ${row.p?.toFixed(3) ?? "-"} | ${row.verdict} | ${notCompared(row)} | ${costColumns(row)} |`,
+    (row) => `| ${row.arm} | ${compared(row)} | ${notCompared(row)} | ${costColumns(row)} |`,
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);
-if (rows.some((row) => row.p !== null && row.p < significance)) process.exitCode = 1;

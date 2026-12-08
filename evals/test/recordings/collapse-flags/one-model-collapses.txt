@@ -1,6 +1,0 @@
-$ node scripts/collapse-flags.ts test/fixtures/gate-results/one-model-collapses/plan.json test/fixtures/gate-results/one-model-collapses/branch test/fixtures/gate-results/one-model-collapses/main
-exit code: 0
-stdout:
-[{"arm":"claude-ampersand","model":"claude-opus-5-5","scenarios":"add-install-ui","plan":[{"side":"branch","arm":"claude-ampersand","model":"claude-opus-5-5","scenario":"add-install-ui","runs":6},{"side":"main","arm":"claude-ampersand","model":"claude-opus-5-5","scenario":"add-install-ui","runs":6}],"artifact":"confirm-1"}]
-
-stderr:

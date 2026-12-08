@@ -4,14 +4,21 @@ import {
   collapseFlags,
   collapseSignificance,
   confirmation,
-  confirmationPlan,
   type Judged,
   judge,
 } from "../lib/collapse.ts";
 import type { Counts } from "../lib/fisher.ts";
 import { type CheckedRun, checkPlannedRuns, isInvalid } from "../lib/gate.ts";
 import { readPlan } from "../lib/plan.ts";
-import { type ArmComparison, compareArms, falseAlarmBudget } from "../lib/worse.ts";
+import {
+  type ArmVerdict,
+  firstLook,
+  judgeArm,
+  rerunPlan,
+  secondStageRuns,
+  totals,
+  worseRule,
+} from "../lib/worse.ts";
 
 type Verdict = "pass" | "broke" | "worse" | "invalid";
 
@@ -101,29 +108,34 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
   ];
 }
 
-function armResult({ complete, worse }: ArmComparison): string {
-  if (!complete) return "not decided, some runs are unusable";
-  return worse ? "**worse**" : "no significant drop";
-}
+const armResults: Record<ArmVerdict["result"], string> = {
+  worse: "**worse**",
+  "no drop": "no significant drop",
+  "not decided": "not decided, some runs are unusable",
+  "not rerun": "second stage not run, because a hard rule already fails the gate",
+};
 
-function armComparisons(compared: ArmComparison[]): string[] {
-  if (compared.length === 0) return ["No arm ran on both sides, so none was compared with main."];
+function armComparisons(verdicts: ArmVerdict[]): string[] {
+  const [first] = verdicts;
+  if (!first) return ["No arm ran on both sides, so none was compared with main."];
+  const { firstLook: early, futility, overall } = first.look.boundaries;
   return [
-    `Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. An arm is worse, which fails the gate, when p is at most ${falseAlarmBudget} divided by the number of arms compared. The drop is main's pass rate minus this branch's, in points, with an approximate 95% interval.`,
+    `Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. With ${verdicts.length} ${verdicts.length === 1 ? "arm" : "arms"} compared, an arm is worse at p ≤ ${pValue(early)}, has no significant drop at p > ${futility}, and otherwise runs every pair ${secondStageRuns} more times on both sides, alternating. It is then worse when the p of both stages, exact for this rule, is at most ${pValue(overall)}. Across the arms, a change that alters nothing is called worse at most ${worseRule.falseAlarmBudget * 100}% of the time. Worse fails the gate. The drop is main's pass rate minus this branch's over all the arm's runs, in points, with an approximate 95% interval.`,
     "",
-    "| Arm | Models × scenarios | Runs passed, main → branch | Drop, points | 95% interval | p | Worse at | Result |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
-    ...compared.map((comparison) =>
+    "| Arm | Models × scenarios | First runs, main → branch | p | Second stage, main → branch | p, both stages | Drop, points | 95% interval | Result |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...verdicts.map(({ look, second, drop, p, result }) =>
       [
         "",
-        comparison.arm,
-        comparison.cells,
-        sides(comparison.drop),
-        percentage(comparison.drop.drop),
-        `${percentage(comparison.drop.low)} to ${percentage(comparison.drop.high)}`,
-        pValue(comparison.p),
-        `p ≤ ${pValue(comparison.significance)}`,
-        armResult(comparison),
+        look.arm,
+        look.cells.length,
+        sides(totals(look.cells)),
+        pValue(look.p),
+        second ? sides(totals(second)) : "-",
+        second ? pValue(p) : "-",
+        percentage(drop.drop),
+        `${percentage(drop.low)} to ${percentage(drop.high)}`,
+        armResults[result],
         "",
       ]
         .join(" | ")
@@ -149,22 +161,20 @@ const plan = readPlan(JSON.parse(readFileSync(planFile, "utf-8")));
 const runs = checkPlannedRuns(plan, { branch: branchResults, main: mainResults });
 const flags = collapseFlags(runs);
 const rerun = !brokeAHardRule(runs);
+const looks = firstLook(runs);
 const confirmed = rerun
-  ? checkPlannedRuns(confirmationPlan(flags), { branch: confirmedBranch, main: confirmedMain })
+  ? checkPlannedRuns(rerunPlan(flags, looks), { branch: confirmedBranch, main: confirmedMain })
   : [];
 const judged = flags.map((flag) => judge(flag, runs, confirmed));
-const asConfirmation = (run: CheckedRun): CheckedRun => ({
-  ...run,
-  run: `confirmation ${run.run}`,
-});
-const all = [...runs, ...confirmed.map(asConfirmation)];
+const arms = looks.map((look) => judgeArm(look, confirmed, rerun));
+const asRerun = (run: CheckedRun): CheckedRun => ({ ...run, run: `rerun ${run.run}` });
+const all = [...runs, ...confirmed.map(asRerun)];
 const branch = all.filter((run) => run.side === "branch");
 const main = all.filter((run) => run.side === "main");
 const invalid = all.filter(isInvalid);
-const compared = compareArms(runs);
 const verdict = verdictOf(
   branch.some((run) => run.hardRules.length > 0) || judged.some((each) => rerun && each.collapsed),
-  compared.some((arm) => arm.worse),
+  arms.some((arm) => arm.result === "worse"),
   invalid,
 );
 
@@ -180,7 +190,7 @@ const report = [
   "",
   ...collapses(judged, rerun),
   "",
-  ...armComparisons(compared),
+  ...armComparisons(arms),
   ...invalidRuns(invalid),
 ];
 process.stdout.write(`${report.join("\n")}\n`);

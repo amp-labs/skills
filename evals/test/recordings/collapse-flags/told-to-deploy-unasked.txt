@@ -1,6 +1,0 @@
-$ node scripts/collapse-flags.ts test/fixtures/gate-results/told-to-deploy-unasked/plan.json test/fixtures/gate-results/told-to-deploy-unasked/branch test/fixtures/gate-results/told-to-deploy-unasked/main
-exit code: 0
-stdout:
-[]
-
-stderr:

@@ -270,12 +270,12 @@ jobs:
     steps: *run-steps
 
   flags:
-    name: find collapsed scenarios
+    name: plan reruns
     needs: [plan, run, retries, retry]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.main_arms != ''
     runs-on: ubuntu-latest
     outputs:
-      confirm: ${{ steps.flags.outputs.confirm }}
+      reruns: ${{ steps.flags.outputs.reruns }}
     env:
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
     steps:
@@ -320,21 +320,21 @@ jobs:
 
       - id: flags
         run: |
-          confirm=$(node evals/scripts/collapse-flags.ts "$RUNNER_TEMP/plan.json" evals/journeys/results "$RUNNER_TEMP/main/journeys/results")
-          echo "confirm=$confirm" >> "$GITHUB_OUTPUT"
-          jq -r '.[] | "Confirming \(.arm) on \(.model): \(.scenarios)"' <<< "$confirm"
+          reruns=$(node evals/scripts/plan-reruns.ts "$RUNNER_TEMP/plan.json" evals/journeys/results "$RUNNER_TEMP/main/journeys/results")
+          echo "reruns=$reruns" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "Rerunning \(.arm) on \(.model): \(.scenarios)"' <<< "$reruns"
 
-  confirm:
-    name: confirm (${{ matrix.arm }}, ${{ matrix.model }})
+  rerun:
+    name: rerun (${{ matrix.arm }}, ${{ matrix.model }})
     needs: [plan, flags]
-    if: always() && needs.flags.outputs.confirm != '' && needs.flags.outputs.confirm != '[]'
+    if: always() && needs.flags.outputs.reruns != '' && needs.flags.outputs.reruns != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: evals
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.flags.outputs.confirm) }}
+        include: ${{ fromJSON(needs.flags.outputs.reruns) }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -367,19 +367,19 @@ jobs:
         working-directory: evals
         run: node scripts/ensure-eval-destination.ts
 
-      - name: Run the flagged scenarios on both sides, alternating
+      - name: Run the planned scenarios on both sides, alternating
         working-directory: evals
         env:
           PLAN: ${{ toJSON(matrix.plan) }}
         run: |
-          printf '%s' "$PLAN" > "$RUNNER_TEMP/confirm-plan.json"
-          node scripts/confirm-collapses.ts "$RUNNER_TEMP/confirm-plan.json" "$GITHUB_WORKSPACE/main-skills/skills" "$RUNNER_TEMP/confirm"
+          printf '%s' "$PLAN" > "$RUNNER_TEMP/rerun-plan.json"
+          node scripts/rerun-both-sides.ts "$RUNNER_TEMP/rerun-plan.json" "$GITHUB_WORKSPACE/main-skills/skills" "$RUNNER_TEMP/rerun"
 
       - name: Pack pass counts
         if: always()
         run: |
-          mkdir -p "$RUNNER_TEMP/confirm"
-          cd "$RUNNER_TEMP/confirm"
+          mkdir -p "$RUNNER_TEMP/rerun"
+          cd "$RUNNER_TEMP/rerun"
           find . \( -name summary.json -o -path '*/run-*/result.json' -o -path '*/run-*/outputs/eval.txt' \) -print0 |
             tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
@@ -393,7 +393,7 @@ jobs:
 
   report:
     name: eval report
-    needs: [plan, run, retries, retry, flags, confirm]
+    needs: [plan, run, retries, retry, flags, rerun]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -422,8 +422,8 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: confirm-*
-          path: ${{ runner.temp }}/confirmations
+          pattern: rerun-*
+          path: ${{ runner.temp }}/reruns
 
       - *gather
 
@@ -440,19 +440,19 @@ jobs:
             for scenario in $SCENARIOS; do mkdir -p "$EVAL_SCENARIOS_DIR/$scenario"; done
           fi
           read -ra branch_arms <<< "$BRANCH_ARMS"
-          mkdir -p "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main"
-          for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
+          mkdir -p "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main"
+          for archive in "$RUNNER_TEMP"/reruns/rerun-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/reran"; done
           identical=()
           if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
           if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE" > summary.md; fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
-            "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") >> summary.md || true
+            "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main") >> summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi
           if [ -n "$MAIN_ARMS" ]; then
-            printf '\n### Compared with main\n' >> summary.md
-            (cd evals && node scripts/compare-results.ts journeys/results "$RUNNER_TEMP/main/journeys/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
+            printf '\n### Time, tokens and tool calls compared with main\n' >> summary.md
+            (cd evals && node scripts/compare-results.ts journeys/results "$RUNNER_TEMP/main/journeys/results" "${branch_arms[@]}") >> summary.md
           fi
           printf '\n### This branch\n' >> summary.md
           (cd evals && node scripts/summarize-results.ts journeys/results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
@@ -461,7 +461,7 @@ jobs:
             printf '\n### main\n' >> summary.md
             (cd evals && node scripts/summarize-results.ts "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
-          cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          tee -a "$GITHUB_STEP_SUMMARY" < summary.md
 
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
@@ -492,9 +492,6 @@ jobs:
 
       - name: Fail if an arm produced no results
         run: test -z "$MISSING_RESULTS"
-
-      - name: Fail if an arm passed significantly less than on main
-        run: test -z "$DROPPED"
 
       - id: done
         run: echo "ok=true" >> "$GITHUB_OUTPUT"

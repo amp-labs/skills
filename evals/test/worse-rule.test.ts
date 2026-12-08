@@ -5,7 +5,15 @@ import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts
 import type { CheckedRun } from "../lib/gate.ts";
 import type { PlannedCell, Side } from "../lib/plan.ts";
 import { directories, latestResults } from "../lib/results.ts";
-import { type ArmComparison, compareArms, falseAlarmBudget } from "../lib/worse.ts";
+import {
+  type ArmVerdict,
+  boundariesFor,
+  firstLook,
+  judgeArm,
+  rerunPlan,
+  secondStageRuns,
+  worseRule,
+} from "../lib/worse.ts";
 
 const realRuns = [
   { run: "47512288962", dir: "fixtures/real-baseline/" },
@@ -82,7 +90,14 @@ function draw(
   });
 }
 
-type Outcome = { pooled: boolean; arms: ArmComparison[]; collapse: boolean };
+type Outcome = {
+  pooled: boolean;
+  arms: ArmVerdict[];
+  collapse: boolean;
+  secondStages: number;
+  runs: number;
+  runsToday: number;
+};
 
 function pooledDrop(runs: CheckedRun[]): boolean {
   const arms = [...new Set(runs.map((run) => run.arm))];
@@ -104,12 +119,16 @@ function gate(random: () => number, truths: Truth[]): Outcome {
   const plan = truths.map(({ cell }) => ({ ...cell, runs: firstRuns }));
   const runs = draw(random, truths, plan);
   const flags = collapseFlags(runs);
-  const confirmations = confirmationPlan(flags).filter((cell) => cell.side === "branch");
-  const confirmed = draw(random, truths, confirmations);
+  const looks = firstLook(runs);
+  const reruns = rerunPlan(flags, looks).filter((cell) => cell.side === "branch");
+  const reran = draw(random, truths, reruns);
   return {
     pooled: pooledDrop(runs),
-    arms: compareArms(runs),
-    collapse: flags.some((flag) => judge(flag, runs, confirmed).collapsed),
+    arms: looks.map((look) => judgeArm(look, reran, true)),
+    collapse: flags.some((flag) => judge(flag, runs, reran).collapsed),
+    secondStages: looks.filter((look) => look.next === "second stage").length,
+    runs: runs.length + reran.length,
+    runsToday: runs.length + secondStageRuns * confirmationPlan(flags).length,
   };
 }
 
@@ -128,6 +147,7 @@ test("the worse rule's false-alarm rate and power on the pass rates of two real 
   const arms = [...new Set(cells.map((cell) => cell.arm))];
   const passed = cells.reduce((sum, cell) => sum + cell.passed, 0);
   const total = cells.reduce((sum, cell) => sum + cell.total, 0);
+  const boundaries = boundariesFor(arms.length);
   const unchanged: string[] = [];
   const changes = [
     { name: "nothing changes", lower: unchanged },
@@ -139,13 +159,13 @@ test("the worse rule's false-alarm rate and power on the pass rates of two real 
     `Each simulated pull request runs every cell ${firstRuns} times per side. 10 points lower means each cell's rate minus 0.1, floored at 0. ${prs} seeded pull requests per row.`,
     "",
     `- today: an arm passes significantly less often than main in a one-sided Fisher exact test over all its runs, p < ${pooledSignificance}`,
-    `- worse: an arm fails more runs than main in a one-sided exact test conditional on each cell's failed runs, p ≤ ${falseAlarmBudget} / ${arms.length} arms`,
-    "- collapse: the collapse rule, with its 6 more runs per side for each flagged cell",
+    `- worse: an arm fails more runs than main in a one-sided exact test conditional on each cell's failed runs. With ${arms.length} arms, worse at p ≤ ${boundaries.firstLook}, no drop at p > ${boundaries.futility}, else a second stage of ${secondStageRuns} more runs per side in every cell of the arm, worse at p ≤ ${boundaries.overall} over both stages. At most ${worseRule.falseAlarmBudget * 100}% for any pass rates.`,
+    `- collapse: the collapse rule, with its ${secondStageRuns} more runs per side for each flagged cell; a cell both rules rerun runs once`,
     "",
-    "The last column is how often an arm's 95% interval for the drop holds its true drop, the mean over its cells of main's rate minus the branch's.",
+    "Second stages counts the arms that run one, per arm. Runs counts both sides' runs per pull request, first and reruns, today and with this gate. The interval column is how often an arm's 95% interval for the drop holds its true drop, the mean over its cells of main's rate minus the branch's.",
     "",
-    "| Rates | Change | today | worse | collapse | worse or collapse | Interval holds the true drop |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Rates | Change | today's drop test | today's gate, with collapse | worse | collapse | worse or collapse | Second stages | Runs today | Runs | Interval holds the true drop |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   for (const [index, { name, rate }] of estimates.entries())
     for (const change of changes) {
@@ -164,24 +184,38 @@ test("the worse rule's false-alarm rate and power on the pass rates of two real 
           return [arm, sum / armTruths.length];
         }),
       );
-      const counts = { pooled: 0, worse: 0, collapse: 0, either: 0, held: 0 };
+      const counts = {
+        pooled: 0,
+        today: 0,
+        worse: 0,
+        collapse: 0,
+        either: 0,
+        secondStages: 0,
+        runs: 0,
+        runsToday: 0,
+        held: 0,
+      };
       for (let pr = 0; pr < prs; pr++) {
         const outcome = gate(random, truths);
-        const worse = outcome.arms.some((arm) => arm.worse);
+        const worse = outcome.arms.some((arm) => arm.result === "worse");
         counts.pooled += Number(outcome.pooled);
+        counts.today += Number(outcome.pooled || outcome.collapse);
         counts.worse += Number(worse);
         counts.collapse += Number(outcome.collapse);
         counts.either += Number(worse || outcome.collapse);
-        counts.held += outcome.arms.filter(({ arm, drop: { low, high } }) => {
-          const truth = trueDrop.get(arm) ?? 0;
+        counts.secondStages += outcome.secondStages;
+        counts.runs += outcome.runs;
+        counts.runsToday += outcome.runsToday;
+        counts.held += outcome.arms.filter(({ look, drop: { low, high } }) => {
+          const truth = trueDrop.get(look.arm) ?? 0;
           return low <= truth && truth <= high;
         }).length;
       }
-      const rates = [counts.pooled, counts.worse, counts.collapse, counts.either].map((count) =>
-        percent(count / prs),
+      const rates = [counts.pooled, counts.today, counts.worse, counts.collapse, counts.either].map(
+        (count) => percent(count / prs),
       );
       lines.push(
-        `| ${name} | ${change.name} | ${rates.join(" | ")} | ${percent(counts.held / (prs * arms.length))} |`,
+        `| ${name} | ${change.name} | ${rates.join(" | ")} | ${percent(counts.secondStages / (prs * arms.length))} | ${Math.round(counts.runsToday / prs)} | ${Math.round(counts.runs / prs)} | ${percent(counts.held / (prs * arms.length))} |`,
       );
     }
   await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/worse-rule.txt");

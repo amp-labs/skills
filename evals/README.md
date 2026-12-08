@@ -239,18 +239,19 @@ table; transcripts stay out of CI because the repository is public.
   are identical. Unless `main`'s verdict is `pass`, it opens or comments on an `eval-drift` issue. `baseline` sets the ref.
 
 Each arm runs in its own job, so a run takes as long as its slowest arm. Both sides run this change's eval code;
-`main`'s side takes only its skills from the merge base. A run with no result, an infrastructure error, or checks that
-did not all run is retried once. The `eval-gate` check runs on every pull request that is ready for review. A change to
+`main`'s side takes only its skills from the merge base. Runs with no result, an infrastructure error, or checks that
+did not all run are retried once. The `eval-gate` check runs on every pull request that is ready for review. A change to
 a skill runs the arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files
 runs every arm. The verdict is `broke` when a branch run fails a `hard rule: ...` check or a scenario collapses, else
 `worse` when an arm fails more runs than `main`, else `invalid` when a run stays unusable. A scenario is flagged when
 the branch fails at least 2 more of a model's runs than `main`, or 3 more across an arm's models; each flagged model
 then runs it 6 more times on both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs
 gives p < 0.005. An arm is worse when a one-sided exact test within each model and scenario, conditional on its failed
-runs, gives p ≤ 0.02 divided by the arms compared (`test/recordings/worse-rule.txt`). The check also fails when an arm
-passes significantly less often than on `main` over all its runs (p < 0.05). Only pairs both sides ran count; the table
-shows each side's mean time, tokens, and tool calls. Pull requests that change nothing it covers pass without evals;
-ones from forks can't use the keys, so the check fails when they change a skill or the harness.
+runs, gives p ≤ 0.004/n for n arms compared. Above 0.4 it passes; in between, every pair of the arm runs 6 more times
+on both sides, alternating, and it is worse when p over both stages, exact for this rule, is ≤ 0.02/n: at most 2% of
+unchanged pull requests (`test/recordings/worse-rule.txt`). The report also shows each side's mean time, tokens, and
+tool calls. Pull requests that change nothing it covers pass without evals; ones from forks can't use the keys, so the
+check fails when they change a skill or the harness.
 
 ## Checks
 

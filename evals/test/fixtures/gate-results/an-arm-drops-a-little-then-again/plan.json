@@ -1,0 +1,86 @@
+[
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "deploy-integration",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "extend-integration",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "new-user-own-app",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "new-user-starter",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "write-only",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "deploy-integration",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "extend-integration",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "new-user-own-app",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "new-user-starter",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenario": "write-only",
+    "runs": 3
+  }
+]
