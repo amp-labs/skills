@@ -1,0 +1,36 @@
+name: eval-weekly
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Git ref whose skills to compare this branch's skills with
+        required: true
+      models:
+        description: Models to run, separated by spaces. Empty runs each arm on all its models
+        default: ""
+      scenarios:
+        description: Scenarios to run, separated by spaces. Empty runs them all
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-weekly
+
+jobs:
+  evals:
+    name: compare with the release
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/run-evals.yml
+    secrets: inherit
+    with:
+      arms: claude-ampersand
+      report: eval-weekly
+      models: ${{ inputs.models }}
+      scenarios: ${{ inputs.scenarios }}
+      compare: true
+      base-ref: ${{ inputs.baseline }}

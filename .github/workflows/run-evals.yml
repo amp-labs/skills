@@ -21,6 +21,9 @@ on:
       compare:
         type: boolean
         default: false
+      base-ref:
+        type: string
+        default: ""
     outputs:
       verdict:
         value: ${{ jobs.report.outputs.verdict }}
@@ -60,6 +63,7 @@ jobs:
           EVAL_MODELS: ${{ inputs.models }}
           EVAL_SCENARIOS: ${{ inputs.scenarios }}
           EVAL_EFFORT: ${{ inputs.effort }}
+          BASE_REF: ${{ inputs.base-ref }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
@@ -73,8 +77,12 @@ jobs:
           base_sha=
           skills_changed=true
           if [ "$COMPARE" = true ]; then
-            git fetch -q origin main
-            base_sha=$(git merge-base HEAD origin/main)
+            if [ -n "$BASE_REF" ]; then
+              base_sha=$(git rev-parse -q --verify "$BASE_REF^{commit}" || git rev-parse --verify "origin/$BASE_REF^{commit}")
+            else
+              git fetch -q origin main
+              base_sha=$(git merge-base HEAD origin/main)
+            fi
             mkdir -p main-skills
             git archive "$base_sha" skills | tar -x -C main-skills
             if git diff --quiet "$base_sha" HEAD -- skills; then skills_changed=false; fi
@@ -123,6 +131,9 @@ jobs:
           ref: ${{ needs.plan.outputs.base_sha }}
           path: main-skills
           sparse-checkout: skills
+
+      - name: Show which skills this side runs
+        run: echo "$EVAL_SKILLS_ROOT holds skills tree $(git -C "$EVAL_SKILLS_ROOT" rev-parse HEAD:skills) of commit $(git -C "$EVAL_SKILLS_ROOT" rev-parse HEAD)"
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -393,6 +404,8 @@ jobs:
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
       SKILLS_CHANGED: ${{ needs.plan.outputs.skills_changed }}
+      BASE_REF: ${{ inputs.base-ref }}
+      BASE_SHA: ${{ needs.plan.outputs.base_sha }}
     steps:
       - uses: actions/checkout@v4
 
@@ -429,8 +442,12 @@ jobs:
           for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
           identical=()
           if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
+          if [ -n "$BASE_REF" ]; then
+            printf "Compared \`%s\` (%s) with \`%s\` (%s). Below, \"this branch\" is \`%s\` and \"main\" is \`%s\`.\n\n" \
+              "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "$BASE_REF" "${BASE_SHA::7}" "$GITHUB_REF_NAME" "$BASE_REF" > summary.md
+          fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
-            "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") > summary.md || true
+            "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") >> summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi
@@ -446,6 +463,13 @@ jobs:
             (cd evals && node scripts/summarize-results.ts "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: summary.md
+          retention-days: 7
 
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
