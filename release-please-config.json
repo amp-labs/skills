@@ -1,10 +1,13 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "25d841a92ca1e4f82a18506493cd5b29a1db9271",
   "packages": {
-    "skills/ampersand": {
+    ".": {
       "release-type": "simple",
-      "component": "ampersand",
-      "initial-version": "0.0.1",
+      "component": "skills",
+      "include-component-in-tag": false,
+      "initial-version": "0.1.0",
+      "bump-minor-pre-major": true,
       "skip-changelog": true
     }
   }
