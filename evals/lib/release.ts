@@ -62,16 +62,26 @@ export type DriftReport = {
   summary: string | undefined;
 };
 
-function reason(verdict: string | undefined): string {
+const listed = (items: string[]): string =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? "");
+
+function reason(summary: string): string {
+  const verdict = /^### Verdict: (.+)$/m.exec(summary)?.[1];
   if (verdict === "broke") return "a run broke a hard rule, or a scenario collapsed";
   if (verdict === "invalid") return "some runs have no usable result, even after a retry";
-  return verdict ? `the verdict is ${verdict}` : "it produced no verdict";
+  if (!verdict) return "it produced no verdict";
+  if (verdict !== "pass") return `the verdict is ${verdict}`;
+  const dropped = [...summary.matchAll(/^\| ([^|]+?) \|.*\| \*\*dropped\*\* \|/gm)].map(
+    (row) => row[1] ?? "",
+  );
+  if (dropped.length === 0) return "the verdict is pass, but a step of the run failed";
+  const baseline = /"main" is `([^`]+)`/.exec(summary)?.[1] ?? "the release";
+  return `the verdict is pass, but ${listed(dropped)} failed significantly more runs than ${baseline} (pooled test)`;
 }
 
 export function driftIssue({ head, run, summary }: DriftReport): string {
-  const verdict = /^### Verdict: (.+)$/m.exec(summary ?? "")?.[1];
   return [
-    `The weekly evals of \`${head}\` did not pass: ${reason(verdict)}.`,
+    `The weekly evals of \`${head}\` did not pass: ${reason(summary ?? "")}.`,
     "",
     `[eval-weekly run](${run})`,
     "",

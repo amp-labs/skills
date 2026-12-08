@@ -25,8 +25,28 @@ function verdict(fixture: string): string {
   ]);
 }
 
+function passWithPooledDrop(): string {
+  const note = node([
+    "scripts/weekly-note.ts",
+    "main",
+    "33eced25a4a8e5e2f70c75ddb57486c7540586ae",
+    "v0.1.0",
+    "2289afb0000000000000000000000000000000000",
+    "changed",
+  ]);
+  const compared = node([
+    "scripts/compare-results.ts",
+    "test/fixtures/results",
+    "test/fixtures/main-results",
+    "claude-ampersand",
+    "codex-ampersand",
+  ]);
+  return `${note}\n${verdict("asks-first")}\n### Compared with main\n${compared}`;
+}
+
 const reports: Record<string, () => string | undefined> = {
   broke: () => verdict("one-branch-run-breaks-a-rule"),
+  "pass-with-pooled-drop": passWithPooledDrop,
   invalid: () => verdict("a-branch-run-is-missing"),
   "no-report": () => undefined,
 };

@@ -81,7 +81,7 @@ jobs:
     name: report a failed comparison
     needs: [baseline, evals]
     if: >-
-      !cancelled() && github.ref == 'refs/heads/main' && needs.evals.outputs.verdict != 'pass'
+      !cancelled() && github.ref == 'refs/heads/main' && needs.evals.result != 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -1,0 +1,24 @@
+$ node scripts/drift-issue.ts main https://github.com/amp-labs/skills/actions/runs/1 <the summary of pass-with-pooled-drop>
+exit code: 0
+stdout:
+The weekly evals of `main` did not pass: the verdict is pass, but codex-ampersand failed significantly more runs than v0.1.0 (pooled test).
+
+[eval-weekly run](https://github.com/amp-labs/skills/actions/runs/1)
+
+Compared the skills of `main` (33eced2) with those of `v0.1.0` (2289afb). Below, "this branch" is `main` and "main" is `v0.1.0`.
+
+### Verdict: pass
+
+Checked 3 usable of 3 planned runs on this branch: no hard-rule violations.
+
+Checked 3 usable of 3 planned runs on main: no hard-rule violations.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
+
+### Compared with main
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-ampersand | 27/27 | 8/9 | 0.250 | lower, not significant | - | - → 31.2s | - | - |
+| codex-ampersand | 27/27 | 3/9 | 0.000 | **dropped** | - | - → 31.2s | - | - |
+
+stderr:
