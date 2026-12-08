@@ -40,3 +40,10 @@ test("parameter", () => {
 test("inline one line", () => {
   expect(output()).toBe("a");
 });
+
+type Shared = string;
+const Shared: Shared = "a\nb\nc\nd";
+
+test("const sharing its name with a type", () => {
+  expect(output()).toBe(Shared);
+});

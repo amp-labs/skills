@@ -1,6 +1,7 @@
 const EXACT_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual", "toContain"]);
 const EXPECT_MODIFIERS = new Set(["not", "resolves", "rejects"]);
 const COPIED_LINES = 4;
+const TYPE_DECLARATIONS = new Set(["TSTypeAliasDeclaration", "TSInterfaceDeclaration"]);
 
 function propertyName(node) {
   if (!node.computed && node.property.type === "Identifier") return node.property.name;
@@ -47,9 +48,10 @@ function constInitializer(context, identifier) {
   for (let scope = context.sourceCode.getScope(identifier); scope; scope = scope.upper) {
     const variable = scope.set.get(identifier.name);
     if (!variable) continue;
-    const [definition] = variable.defs;
+    const values = variable.defs.filter((each) => !TYPE_DECLARATIONS.has(each.node.type));
+    const [definition] = values;
     const declarator = definition?.node;
-    return variable.defs.length === 1 &&
+    return values.length === 1 &&
       definition.type === "Variable" &&
       definition.parent?.kind === "const" &&
       declarator.id.type === "Identifier"

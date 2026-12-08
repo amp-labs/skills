@@ -41,10 +41,18 @@ test("inline one line", () => {
   expect(output()).toBe("a");
 });
 
+type Shared = string;
+const Shared: Shared = "a\nb\nc\nd";
+
+test("const sharing its name with a type", () => {
+  expect(output()).toBe(Shared);
+});
+
 exit: 1
 
 expectations.ts:10:25: Don't write out output by hand. Record it to a file with the test runner's file snapshot, then read the recording, so a change in behavior shows up as a diff. [Error/test-output(no-hand-copied-output)]
 expectations.ts:15:25: Don't write out output by hand. Record it to a file with the test runner's file snapshot, then read the recording, so a change in behavior shows up as a diff. [Error/test-output(no-hand-copied-output)]
 expectations.ts:21:28: Don't write out output by hand. Record it to a file with the test runner's file snapshot, then read the recording, so a change in behavior shows up as a diff. [Error/test-output(no-hand-copied-output)]
+expectations.ts:48:25: Don't write out output by hand. Record it to a file with the test runner's file snapshot, then read the recording, so a change in behavior shows up as a diff. [Error/test-output(no-hand-copied-output)]
 
-3 problems
+4 problems
