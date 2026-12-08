@@ -1,0 +1,19 @@
+First runs 3 per side per model, then 6 more per side for each flagged cell.
+
+| Flag | main pass rate | branch pass rate | Flagged | Confirmed collapse |
+| --- | --- | --- | --- | --- |
+| one model | 0.88 | 0.88 | 2.8% | 0.0045% |
+| one model | 0.88 | 0.5 | 37.6% | 7.4% |
+| one model | 0.88 | 0 | 96.0% | 95.1% |
+| one model | 0.7 | 0.7 | 8.6% | 0.089% |
+| all 3 models | 0.88 | 0.88 | 3.3% | 0.030% |
+| all 3 models | 0.88 | 0.5 | 70.2% | 51.1% |
+| all 3 models | 0.88 | 0 | 100.0% | 100.0% |
+| all 3 models | 0.7 | 0.7 | 9.8% | 0.16% |
+
+Chance that a change which alters nothing fails the gate on a collapse:
+
+- 4 arms (120 cells, 40 scenarios), 0.88 everywhere: 1.7%
+- 4 arms (120 cells, 40 scenarios), 0.7 everywhere: 15.7%
+- 6 arms (180 cells, 60 scenarios), 0.88 everywhere: 2.6%
+- 6 arms (180 cells, 60 scenarios), 0.7 everywhere: 22.6%

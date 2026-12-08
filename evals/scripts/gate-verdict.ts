@@ -1,11 +1,21 @@
 import { readFileSync } from "node:fs";
+import {
+  brokeAHardRule,
+  collapseFlags,
+  collapseSignificance,
+  confirmation,
+  confirmationPlan,
+  type Judged,
+  judge,
+} from "../lib/collapse.ts";
+import type { Counts } from "../lib/fisher.ts";
 import { type CheckedRun, checkPlannedRuns, isInvalid } from "../lib/gate.ts";
 import { readPlan } from "../lib/plan.ts";
 
 type Verdict = "pass" | "broke" | "invalid";
 
-const verdictOf = (branchViolations: CheckedRun[], invalid: CheckedRun[]): Verdict => {
-  if (branchViolations.length > 0) return "broke";
+const verdictOf = (broken: boolean, invalid: CheckedRun[]): Verdict => {
+  if (broken) return "broke";
   if (invalid.length > 0) return "invalid";
   return "pass";
 };
@@ -46,19 +56,66 @@ function invalidRuns(runs: CheckedRun[]): string[] {
   ];
 }
 
-const [planFile, branchResults, mainResults] = process.argv.slice(2);
-if (!planFile || !branchResults || !mainResults) {
-  process.stderr.write("Usage: gate-verdict.ts <plan.json> <branch results> <main results>\n");
+const sides = ({ main, branch }: Record<"main" | "branch", Counts>): string =>
+  `${main.passed}/${main.total} → ${branch.passed}/${branch.total}`;
+
+function collapses(judged: Judged[], rerun: boolean): string[] {
+  if (judged.length === 0)
+    return ["No scenario failed enough more runs on this branch than on main to rerun it."];
+  const reruns = confirmation.rounds * confirmation.runsPerRound;
+  return [
+    rerun
+      ? `These scenarios failed more runs on this branch than on main, so each one ran ${reruns} more times on both sides, alternating. A collapse, which fails the gate, needs p < ${collapseSignificance} in a one-sided Fisher exact test over all the runs.`
+      : "These scenarios failed more runs on this branch than on main. They were not rerun, because a hard rule already fails the gate.",
+    "",
+    "| Flagged on | Arm | Model | Scenario | First runs, main → branch | All runs, main → branch | p | Result |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...judged.map(({ flag, first, all, p, collapsed }) =>
+      [
+        "",
+        flag.kind === "cell" ? "one model" : "all its models",
+        flag.arm,
+        flag.models.join(", "),
+        flag.scenario,
+        sides(first),
+        sides(all),
+        p.toFixed(4),
+        rerun ? (collapsed ? "**scenario collapsed**" : "flagged, not confirmed") : "not rerun",
+        "",
+      ]
+        .join(" | ")
+        .trim(),
+    ),
+  ];
+}
+
+const [planFile, branchResults, mainResults, confirmedBranch, confirmedMain] =
+  process.argv.slice(2);
+if (!planFile || !branchResults || !mainResults || !confirmedBranch || !confirmedMain) {
+  process.stderr.write(
+    "Usage: gate-verdict.ts <plan.json> <branch results> <main results> <confirmed branch> <confirmed main>\n",
+  );
   process.exit(1);
 }
 
 const plan = readPlan(JSON.parse(readFileSync(planFile, "utf-8")));
 const runs = checkPlannedRuns(plan, { branch: branchResults, main: mainResults });
-const branch = runs.filter((run) => run.side === "branch");
-const main = runs.filter((run) => run.side === "main");
-const invalid = runs.filter(isInvalid);
+const flags = collapseFlags(runs);
+const rerun = !brokeAHardRule(runs);
+const confirmed = rerun
+  ? checkPlannedRuns(confirmationPlan(flags), { branch: confirmedBranch, main: confirmedMain })
+  : [];
+const judged = flags.map((flag) => judge(flag, runs, confirmed));
+const asConfirmation = (run: CheckedRun): CheckedRun => ({
+  ...run,
+  run: `confirmation ${run.run}`,
+});
+const all = [...runs, ...confirmed.map(asConfirmation)];
+const branch = all.filter((run) => run.side === "branch");
+const main = all.filter((run) => run.side === "main");
+const invalid = all.filter(isInvalid);
 const verdict = verdictOf(
-  branch.filter((run) => run.hardRules.length > 0),
+  branch.some((run) => run.hardRules.length > 0) || judged.some((each) => rerun && each.collapsed),
   invalid,
 );
 
@@ -68,6 +125,8 @@ const report = [
   ...violations(branch, "this branch", "which fail the gate"),
   "",
   ...violations(main, "main", "reported only"),
+  "",
+  ...collapses(judged, rerun),
   ...invalidRuns(invalid),
 ];
 process.stdout.write(`${report.join("\n")}\n`);

@@ -264,9 +264,134 @@ jobs:
     env: *run-env
     steps: *run-steps
 
+  flags:
+    name: find collapsed scenarios
+    needs: [plan, run, retries, retry]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.main_arms != ''
+    runs-on: ubuntu-latest
+    outputs:
+      confirm: ${{ steps.flags.outputs.confirm }}
+    env:
+      MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
+      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - &download-first
+        uses: actions/download-artifact@v4
+        with:
+          pattern: summaries-*
+          path: ${{ runner.temp }}/summaries
+
+      - &download-retries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: retry-*
+          path: ${{ runner.temp }}/retries
+
+      - &gather
+        name: Gather the first runs and their retries
+        env:
+          CELLS: ${{ needs.plan.outputs.cells }}
+        run: |
+          shopt -s nullglob
+          mkdir -p main-branch/evals
+          for archive in "$RUNNER_TEMP"/summaries/summaries-branch-*/summaries.tgz; do tar xzf "$archive" -C evals; done
+          if [ -n "$MAIN_ARMS" ]; then
+            for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
+          fi
+          for side in branch main; do
+            mkdir -p "$RUNNER_TEMP/retried/$side"
+            for archive in "$RUNNER_TEMP"/retries/retry-"$side"-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/retried/$side"; done
+          done
+          printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
+          (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" branch journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
+          if [ -n "$MAIN_ARMS" ]; then
+            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
+          fi
+
+      - id: flags
+        run: |
+          confirm=$(node evals/scripts/collapse-flags.ts "$RUNNER_TEMP/plan.json" evals/journeys/results "main-branch/evals/$MAIN_SUITE/results")
+          echo "confirm=$confirm" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "Confirming \(.arm) on \(.model): \(.scenarios)"' <<< "$confirm"
+
+  confirm:
+    name: confirm (${{ matrix.arm }}, ${{ matrix.model }})
+    needs: [plan, flags]
+    if: always() && needs.flags.outputs.confirm != '' && needs.flags.outputs.confirm != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: evals
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.flags.outputs.confirm) }}
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
+      AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
+      EVAL_EFFORT: ${{ inputs.effort }}
+      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.main_sha }}
+          path: main-branch
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          working-directory: evals
+
+      - name: Install main's eval dependencies
+        run: cd main-branch/evals && npm ci --silent
+
+      - name: Check the eval project is set
+        run: |
+          if [ -z "$AMP_EVAL_PROJECT" ]; then
+            echo "::error::AMP_EVAL_PROJECT is empty. Set it in the evals environment."
+            exit 1
+          fi
+
+      - name: Make sure the destination the scenarios name exists
+        working-directory: evals
+        run: node scripts/ensure-eval-destination.ts
+
+      - name: Run the flagged scenarios on both sides, alternating
+        working-directory: evals
+        env:
+          PLAN: ${{ toJSON(matrix.plan) }}
+        run: |
+          printf '%s' "$PLAN" > "$RUNNER_TEMP/confirm-plan.json"
+          node scripts/confirm-collapses.ts "$RUNNER_TEMP/confirm-plan.json" ../main-branch/evals "$MAIN_SUITE" "$RUNNER_TEMP/confirm"
+
+      - name: Pack pass counts
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/confirm"
+          cd "$RUNNER_TEMP/confirm"
+          find . \( -name summary.json -o -path '*/run-*/result.json' -o -path '*/run-*/outputs/eval.txt' \) -print0 |
+            tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/summaries.tgz
+          retention-days: 7
+          overwrite: true
+
   report:
     name: eval report
-    needs: [plan, run, retries, retry]
+    needs: [plan, run, retries, retry, flags, confirm]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -294,22 +419,22 @@ jobs:
           node-version: "24"
           working-directory: evals
 
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: summaries-*
-          path: ${{ runner.temp }}/summaries
+      - *download-first
+
+      - *download-retries
 
       - uses: actions/download-artifact@v4
         with:
-          pattern: retry-*
-          path: ${{ runner.temp }}/retries
+          pattern: confirm-*
+          path: ${{ runner.temp }}/confirmations
+
+      - *gather
 
       - name: Summarize
         id: summarize
         env:
           MODELS: ${{ inputs.models }}
           SCENARIOS: ${{ inputs.scenarios }}
-          CELLS: ${{ needs.plan.outputs.cells }}
         run: |
           shopt -s nullglob
           if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
@@ -317,21 +442,11 @@ jobs:
             export EVAL_SCENARIOS_DIR="$RUNNER_TEMP/scenarios"
             for scenario in $SCENARIOS; do mkdir -p "$EVAL_SCENARIOS_DIR/$scenario"; done
           fi
-          for archive in "$RUNNER_TEMP"/summaries/summaries-branch-*/summaries.tgz; do tar xzf "$archive" -C evals; done
           read -ra branch_arms <<< "$BRANCH_ARMS"
-          if [ -n "$MAIN_ARMS" ]; then
-            for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
-          fi
-          for side in branch main; do
-            mkdir -p "$RUNNER_TEMP/retried/$side"
-            for archive in "$RUNNER_TEMP"/retries/retry-"$side"-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/retried/$side"; done
-          done
-          printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
-          (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" branch journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
-          if [ -n "$MAIN_ARMS" ]; then
-            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
-          fi
-          (cd evals && node scripts/gate-verdict.ts "$RUNNER_TEMP/plan.json" journeys/results "../main-branch/evals/$MAIN_SUITE/results") > summary.md || true
+          mkdir -p "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main"
+          for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
+          (cd evals && node scripts/gate-verdict.ts "$RUNNER_TEMP/plan.json" journeys/results "../main-branch/evals/$MAIN_SUITE/results" \
+            "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") > summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi

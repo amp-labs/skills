@@ -9,7 +9,13 @@ const cases = readdirSync(new URL("fixtures/gate-results/", import.meta.url));
 
 test.each(cases)("%s", async (name) => {
   const results = `test/fixtures/gate-results/${name}`;
-  const args = [`${results}/plan.json`, `${results}/branch`, `${results}/main`];
+  const args = [
+    `${results}/plan.json`,
+    `${results}/branch`,
+    `${results}/main`,
+    `${results}/confirmed/branch`,
+    `${results}/confirmed/main`,
+  ];
   const run = spawnSync("node", ["scripts/gate-verdict.ts", ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
