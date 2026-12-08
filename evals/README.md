@@ -236,7 +236,7 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 - `eval-weekly` compares `main` with the skills of the latest `v*` release every Monday, or runs only `main` when they
-  are identical. Unless the verdict is `pass`, it opens or comments on an `eval-drift` issue. `baseline` sets the ref.
+  are identical. Unless `main`'s verdict is `pass`, it opens or comments on an `eval-drift` issue. `baseline` sets the ref.
 
 Each arm runs in its own job, so a full run takes about as long as its slowest arm. Both sides run this change's eval
 code; `main`'s side takes only its skills from the merge base. A planned run with no result, an infrastructure error, or
