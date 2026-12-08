@@ -247,14 +247,15 @@ runs every arm. The verdict is `broke` when a branch run fails a `hard rule: ...
 the branch fails at least 2 more of a model's runs than `main`, or 3 more across an arm's models; each flagged model
 then runs it 6 more times on both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs
 gives p < 0.005. An arm is worse when a one-sided exact test within each model and scenario, conditional on its failed
-runs, gives p ≤ 0.004/n for n arms compared. Above 0.4 it passes; in between, every pair of the arm runs 6 more times
-on both sides, alternating, and it is worse when p over both stages, exact for this rule, is ≤ 0.02/n: at most 2% of
+runs, gives p ≤ 0.004/n for n arms compared. Above 0.4 it passes; in between, every pair of the arm runs 6 more times on
+both sides, alternating, and it is worse when p over both stages, exact for this rule, is ≤ 0.02/n: at most 2% of
 unchanged pull requests (`test/recordings/worse-rule.txt`). The report also shows each side's mean time, tokens, and
-tool calls. The gate reuses a side's first runs, if all were usable, from a run in the last 24 hours with the same
-skills, harness files (`harnessPaths` in `lib/reuse.ts`), models, scenarios, effort and agent CLI; reruns are always
-fresh. It trusts any run of this repository's workflows, so a branch could plant results under a key. Pull requests that
-change nothing it covers pass without evals; ones from forks can't use the keys, so the check fails when they change a
-skill or the harness.
+tool calls. An arm whose skills are identical on both sides runs only on the branch, for hard rules and run health, and
+the report says it was not compared. The gate reuses a side's first runs, if all were usable, from a run in the last 24
+hours with the same skills, harness files (`harnessPaths` in `lib/reuse.ts`), models, scenarios, effort and agent CLI;
+reruns are always fresh. It trusts any run of this repository's workflows, so a branch could plant results under a key.
+Pull requests that change nothing it covers pass without evals; ones from forks can't use the keys, so the check fails
+when they change a skill or the harness.
 
 ## Checks
 

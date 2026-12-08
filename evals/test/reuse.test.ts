@@ -161,3 +161,33 @@ test.each(["asks-first", "a-branch-run-is-missing", "a-grader-does-not-finish"])
     ).toMatchFileSnapshot(`recordings/reuse/all-usable-${name}.txt`);
   },
 );
+
+test("an arm is compared with main only when the skills it installs differ", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "arm-skills-"));
+  try {
+    const copy = join(temp, "skills");
+    cpSync(skillsDir, copy, { recursive: true });
+    appendFileSync(join(copy, "ampersand", "SKILL.md"), "\nOne more line.\n");
+    const arms = ["claude-ampersand", "claude-no-skills", "codex-ampersand"];
+    const skillsOf = (root: string) =>
+      spawnSync("node", ["scripts/arm-skills.ts", ...arms], {
+        cwd: evalsDir,
+        encoding: "utf-8",
+        env: { ...process.env, EVAL_SKILLS_ROOT: root },
+      }).stdout;
+    const branch: unknown = JSON.parse(skillsOf(copy));
+    const main: unknown = JSON.parse(skillsOf(skillsDir));
+    const lines = arms.map((arm, index) => {
+      const same =
+        Array.isArray(branch) &&
+        Array.isArray(main) &&
+        JSON.stringify(branch[index]) === JSON.stringify(main[index]);
+      return `${arm}: ${same ? "identical, main does not run it" : "differs, compared with main"}`;
+    });
+    await expect(
+      `skills/ampersand/SKILL.md edited on the branch\n${lines.join("\n")}\n`,
+    ).toMatchFileSnapshot("recordings/reuse/arm-skills.txt");
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});

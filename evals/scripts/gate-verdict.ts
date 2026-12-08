@@ -144,17 +144,31 @@ function armComparisons(verdicts: ArmVerdict[]): string[] {
   ];
 }
 
-const skillsIdenticalFlag = "--skills-identical";
+const skillsIdenticalFlag = "--skills-identical=";
 const args = process.argv.slice(2);
-const skillsIdentical = args.includes(skillsIdenticalFlag);
+const identicalArms = args
+  .filter((arg) => arg.startsWith(skillsIdenticalFlag))
+  .flatMap((arg) => arg.slice(skillsIdenticalFlag.length).split(","))
+  .filter((arm) => arm !== "");
 const [planFile, branchResults, mainResults, confirmedBranch, confirmedMain] = args.filter(
-  (arg) => arg !== skillsIdenticalFlag,
+  (arg) => !arg.startsWith(skillsIdenticalFlag),
 );
 if (!planFile || !branchResults || !mainResults || !confirmedBranch || !confirmedMain) {
   process.stderr.write(
-    "Usage: gate-verdict.ts [--skills-identical] <plan.json> <branch results> <main results> <confirmed branch> <confirmed main>\n",
+    "Usage: gate-verdict.ts [--skills-identical=<arm>,...] <plan.json> <branch results> <main results> <confirmed branch> <confirmed main>\n",
   );
   process.exit(1);
+}
+
+function identicalSkills(arms: string[]): string[] {
+  if (arms.length === 0) return [];
+  const names = arms.length === 1 ? arms[0] : `${arms.slice(0, -1).join(", ")} and ${arms.at(-1)}`;
+  const these = arms.length === 1 ? "this arm" : "these arms";
+  const them = arms.length === 1 ? "it" : "them";
+  return [
+    `Skills are identical on both sides for ${names}, so there was no comparison: main did not run ${these}, and this branch's runs of ${them} were checked only for hard rules and run health.`,
+    "",
+  ];
 }
 
 const plan = readPlan(JSON.parse(readFileSync(planFile, "utf-8")));
@@ -181,9 +195,7 @@ const verdict = verdictOf(
 const report = [
   `### Verdict: ${verdict}`,
   "",
-  ...(skillsIdentical
-    ? ["Skills are identical on both sides; this run checks the eval code, not a skill change.", ""]
-    : []),
+  ...identicalSkills(identicalArms),
   ...violations(branch, "this branch", "which fail the gate"),
   "",
   ...violations(main, "main", "reported only"),

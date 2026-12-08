@@ -1,0 +1,14 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/only-this-branch-ran/plan.json test/fixtures/gate-results/only-this-branch-ran/branch test/fixtures/gate-results/only-this-branch-ran/main test/fixtures/gate-results/only-this-branch-ran/confirmed/branch test/fixtures/gate-results/only-this-branch-ran/confirmed/main
+exit code: 0
+stdout:
+### Verdict: pass
+
+Checked 3 usable of 3 planned runs on this branch: no hard-rule violations.
+
+No runs planned on main.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
+
+No arm ran on both sides, so none was compared with main.
+
+stderr:

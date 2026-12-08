@@ -52,7 +52,7 @@ jobs:
       branch_arms: ${{ steps.plan.outputs.branch_arms }}
       main_arms: ${{ steps.plan.outputs.main_arms }}
       base_sha: ${{ steps.plan.outputs.base_sha }}
-      skills_changed: ${{ steps.plan.outputs.skills_changed }}
+      identical_arms: ${{ steps.plan.outputs.identical_arms }}
       cells: ${{ steps.plan.outputs.cells }}
     steps:
       - uses: actions/checkout@v4
@@ -87,7 +87,6 @@ jobs:
           branch_cells=$(cd evals && node scripts/plan-cells.ts branch "${branch_arms[@]}")
           main_cells=[]
           base_sha=
-          skills_changed=true
           if [ "$COMPARE" = true ]; then
             if [ -n "$BASE_REF" ]; then
               base_sha=$(git rev-parse -q --verify "$BASE_REF^{commit}" || git rev-parse --verify "origin/$BASE_REF^{commit}")
@@ -97,13 +96,22 @@ jobs:
             fi
             mkdir -p main-skills
             git archive "$base_sha" skills | tar -x -C main-skills
-            if git diff --quiet "$base_sha" HEAD -- skills; then skills_changed=false; fi
             main_cells=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" node scripts/plan-cells.ts main "${branch_arms[@]}")
           fi
           main_arms=()
           for arm in "${branch_arms[@]}"; do
             if jq -e --arg arm "$arm" 'any(.[]; .arm == $arm)' <<< "$main_cells" > /dev/null; then main_arms+=("$arm"); fi
           done
+          identical_arms=
+          if [ ${#main_arms[@]} -gt 0 ]; then
+            branch_skills=$(cd evals && node scripts/arm-skills.ts "${main_arms[@]}")
+            main_skills=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" node scripts/arm-skills.ts "${main_arms[@]}")
+            identical_arms=$(jq -rn --argjson branch "$branch_skills" --argjson main "$main_skills" '[$branch[] | select(IN($main[])) | .arm] | join(",")')
+            compared=$(jq -cn --argjson branch "$branch_skills" --argjson main "$main_skills" '[$branch[] | select(IN($main[]) | not) | .arm]')
+            mapfile -t main_arms < <(jq -r '.[]' <<< "$compared")
+            main_cells=$(jq -c --argjson arms "$compared" '[.[] | select(.arm | IN($arms[]))]' <<< "$main_cells")
+            if [ -n "$identical_arms" ]; then echo "Skills identical on both sides, so main does not run: $identical_arms"; fi
+          fi
           cells=$(jq -cn --argjson branch "$branch_cells" --argjson main "$main_cells" '$branch + $main')
           keys=[]
           reused=[]
@@ -138,7 +146,7 @@ jobs:
             echo "branch_arms=${branch_arms[*]}"
             echo "main_arms=${main_arms[*]}"
             echo "base_sha=$base_sha"
-            echo "skills_changed=$skills_changed"
+            echo "identical_arms=$identical_arms"
           } >> "$GITHUB_OUTPUT"
 
   run:
@@ -489,7 +497,7 @@ jobs:
       EVAL_EFFORT: ${{ inputs.effort }}
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
-      SKILLS_CHANGED: ${{ needs.plan.outputs.skills_changed }}
+      IDENTICAL_ARMS: ${{ needs.plan.outputs.identical_arms }}
       NOTE: ${{ inputs.note }}
     steps:
       - uses: actions/checkout@v4
@@ -532,7 +540,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main"
           for archive in "$RUNNER_TEMP"/reruns/rerun-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/reran"; done
           identical=()
-          if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
+          if [ -n "$IDENTICAL_ARMS" ]; then identical=(--skills-identical="$IDENTICAL_ARMS"); fi
           if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE" > summary.md; fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
             "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main") >> summary.md || true

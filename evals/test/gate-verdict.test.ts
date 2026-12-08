@@ -56,10 +56,10 @@ test.each([
   await expect(recording).toMatchFileSnapshot(`recordings/plan-reruns/${name}.txt`);
 });
 
-test("a run whose skills are identical on both sides says so", async () => {
-  const results = "test/fixtures/gate-results/asks-first";
+test("an arm whose skills are identical on both sides is not compared, and the report says so", async () => {
+  const results = "test/fixtures/gate-results/only-this-branch-ran";
   const args = [
-    "--skills-identical",
+    "--skills-identical=claude-ampersand",
     `${results}/plan.json`,
     `${results}/branch`,
     `${results}/main`,

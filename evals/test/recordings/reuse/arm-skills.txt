@@ -1,0 +1,4 @@
+skills/ampersand/SKILL.md edited on the branch
+claude-ampersand: differs, compared with main
+claude-no-skills: identical, main does not run it
+codex-ampersand: differs, compared with main
