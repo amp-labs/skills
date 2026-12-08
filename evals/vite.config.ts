@@ -1,30 +1,17 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite-plus";
 
-const scenarioSources = "journeys/evals/*/src/**";
-const generatedScenarios = [
-  "matrix/evals/**",
-  "routing/evals/**",
-  "test/fixtures/matrix-runs/*/files/**",
-];
-const generatedScenarioWorkspaces = [
-  "matrix/evals/*/src/**",
-  "matrix/evals/*/README.md",
-  "matrix/evals/*/eslint.config.js",
-  "matrix/evals/*/tsconfig*.json",
-  "matrix/evals/*/vite.config.ts",
-  "routing/evals/**",
-  "test/fixtures/matrix-runs/*/files/**",
-];
-const copiedFromStarterProject = [
-  "journeys/evals/new-user-starter/README.md",
-  "journeys/evals/new-user-starter/eslint.config.js",
-  "journeys/evals/new-user-starter/tsconfig*.json",
-  "journeys/evals/new-user-starter/vite.config.ts",
-];
+const scenarioWorkspaces = readFileSync(
+  new URL("scenario-workspaces.txt", import.meta.url),
+  "utf-8",
+)
+  .split("\n")
+  .filter((glob) => glob !== "");
+const generatedScenarios = "matrix/evals/**";
 
 export default defineConfig({
   lint: {
-    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarioWorkspaces],
+    ignorePatterns: scenarioWorkspaces,
     jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
     rules: {
       "evals/no-comments": "error",
@@ -48,7 +35,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarios],
+    ignorePatterns: [...scenarioWorkspaces, generatedScenarios],
   },
   staged: {
     "*": "vp check --fix",

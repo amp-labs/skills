@@ -273,6 +273,7 @@ change a skill or the harness.
 
 `npm run check` formats, lints, and type-checks this folder. Lint rules forbid comments (`lint-plugin.ts`), `any`,
 type assertions, non-null assertions, unsafe use of `any` values, unhandled or misused promises, non-exhaustive
-`switch` statements, and `console`. The script also fails on `oxlint-disable` or `eslint-disable` comments, and when a
-skill in `skills/` has no arm in `journeys/experiments/`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
+`switch` statements, and `console`. The script also fails on suppression comments such as `eslint-disable` and
+`@ts-ignore` (`scripts/check-suppressions.sh`), and when a skill in `skills/` has no arm in `journeys/experiments/`. Lint,
+formatting and the suppression check skip the files agents start from, listed in `scenario-workspaces.txt`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
 every pull request.
