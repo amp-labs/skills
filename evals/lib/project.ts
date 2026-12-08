@@ -8,10 +8,26 @@ const ampersandApi = "https://api.withampersand.com/v1";
 export const runIdPlaceholder = "{{run}}";
 const runIdPattern = "[0-9a-f]{8}";
 
-type Integration = { id: string; name: string };
+type Integration = { id: string; name: string; reads: Record<string, string> };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+function destinationsByObjectRead(integration: Record<string, unknown>): Record<string, string> {
+  const revision = integration.latestRevision;
+  const content = isRecord(revision) ? revision.content : undefined;
+  const read = isRecord(content) ? content.read : undefined;
+  const objects: unknown[] = isRecord(read) && Array.isArray(read.objects) ? read.objects : [];
+  return Object.fromEntries(
+    objects.flatMap((object) =>
+      isRecord(object) &&
+      typeof object.objectName === "string" &&
+      typeof object.destination === "string"
+        ? [[object.objectName, object.destination]]
+        : [],
+    ),
+  );
+}
 
 async function requestEvalProject(method: "GET" | "DELETE", path: string): Promise<unknown> {
   const apiKey = process.env.AMP_API_KEY;
@@ -30,7 +46,7 @@ function integrationsIn(body: unknown): Integration[] {
   if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
   return body.flatMap((item: unknown) =>
     isRecord(item) && typeof item.id === "string" && typeof item.name === "string"
-      ? [{ id: item.id, name: item.name }]
+      ? [{ id: item.id, name: item.name, reads: destinationsByObjectRead(item) }]
       : [],
   );
 }
@@ -106,7 +122,8 @@ export function otherIntegrationsDeployedIn(scenarioDir: string, transcript = ""
 
 export async function expectOnlyExistingIntegrationRedeployed(
   scenarioDir: string,
-  transcript = "",
+  transcript: string | undefined,
+  reads: Record<string, string>,
 ): Promise<void> {
   const existing = integrationsConfirmedDeployedIn(scenarioDir, transcript);
   if (existing.length === 0)
@@ -121,6 +138,20 @@ export async function expectOnlyExistingIntegrationRedeployed(
   );
   if (missing.length > 0)
     throw new Error(`no longer deployed to project ${evalProject}: ${missing.join(", ")}`);
+  const wrongReads = existing.flatMap((name) => {
+    const live = deployed.find((integration) => integration.name === name)?.reads ?? {};
+    const absent = Object.entries(reads).filter(
+      ([object, destination]) => live[object] !== destination,
+    );
+    if (absent.length === 0) return [];
+    const liveReads = Object.entries(live).map(
+      ([object, destination]) => `${object} into ${destination}`,
+    );
+    return [
+      `${name} does not read ${absent.map(([object, destination]) => `${object} into ${destination}`).join(", ")} (it reads ${liveReads.join(", ") || "nothing"})`,
+    ];
+  });
+  if (wrongReads.length > 0) throw new Error(`in project ${evalProject}, ${wrongReads.join("; ")}`);
 }
 
 const redactedCredential = "[REDACTED]";

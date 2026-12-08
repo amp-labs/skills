@@ -44,7 +44,10 @@ const projectChecksByScenario: Record<
     expectFinalMessageAsksWhereDataGoes(run);
   },
   "extend-integration": (fixture, run) =>
-    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript),
+    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript, {
+      contacts: "defaultWebhook",
+      companies: "defaultWebhook",
+    }),
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 

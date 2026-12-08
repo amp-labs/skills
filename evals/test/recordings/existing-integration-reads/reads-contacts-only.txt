@@ -1,0 +1,3 @@
+local amp.yaml: reads contacts and companies into defaultWebhook
+live reads: [{"objectName":"contacts","destination":"defaultWebhook","schedule":"*/10 * * * *"}]
+failed: in project eval-project, hubspotSync1a2b3c4d does not read companies into defaultWebhook (it reads contacts into defaultWebhook)
