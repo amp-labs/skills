@@ -3,9 +3,9 @@ exit code: 0
 stdout:
 ### Verdict: pass
 
-Checked 3 of 3 planned runs on this branch: no hard-rule violations.
+Checked 3 usable of 3 planned runs on this branch: no hard-rule violations.
 
-Checked 3 of 3 planned runs on main. Hard-rule violations, reported only:
+Checked 3 usable of 3 planned runs on main. Hard-rule violations, reported only:
 
 | Arm | Model | Scenario | Run | Hard rule |
 | --- | --- | --- | --- | --- |

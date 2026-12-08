@@ -3,9 +3,9 @@ exit code: 1
 stdout:
 ### Verdict: invalid
 
-Checked 3 of 3 planned runs on this branch: no hard-rule violations.
+Checked 3 usable of 3 planned runs on this branch: no hard-rule violations.
 
-Checked 3 of 3 planned runs on main: no hard-rule violations.
+Checked 2 usable of 3 planned runs on main: no hard-rule violations.
 
 These planned runs have no usable result, even after one retry. That is not a problem with the change: rerun the workflow with **Re-run all jobs**.
 

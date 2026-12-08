@@ -29,8 +29,8 @@ const invalidTable = (runs: CheckedRun[]): string[] => [
 
 function violations(runs: CheckedRun[], where: string, consequence: string): string[] {
   if (runs.length === 0) return [`No runs planned on ${where}.`];
-  const found = runs.filter((run) => run.outcome !== "missing").length;
-  const checked = `Checked ${found} of ${runs.length} planned runs on ${where}`;
+  const usable = runs.filter((run) => !isInvalid(run)).length;
+  const checked = `Checked ${usable} usable of ${runs.length} planned runs on ${where}`;
   const broken = runs.filter((run) => run.hardRules.length > 0);
   if (broken.length === 0) return [`${checked}: no hard-rule violations.`];
   return [`${checked}. Hard-rule violations, ${consequence}:`, "", ...violationTable(broken)];
