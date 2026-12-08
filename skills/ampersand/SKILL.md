@@ -14,6 +14,8 @@ Follow these rules, and read the docs page for the details.
 
 ## The CLI
 
+- Never run `amp deploy` yourself, even when asked. Write the `amp.yaml`, tell the user the
+  deploy command to run, and stop.
 - Confirm the Ampersand project, and pass it to every command with `-p <project>`.
 - Run `amp <command> --help` before using a command, and use only commands that `amp --help` lists.
 - Run `amp list:projects` to check access. If it works, you're signed in: don't run `amp login`. It
