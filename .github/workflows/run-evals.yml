@@ -463,13 +463,6 @@ jobs:
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: eval-report
-          path: summary.md
-          retention-days: 7
-
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -505,3 +498,11 @@ jobs:
 
       - id: done
         run: echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: summary.md
+          retention-days: 7
+          overwrite: true
