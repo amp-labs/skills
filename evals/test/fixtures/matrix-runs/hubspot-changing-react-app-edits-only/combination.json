@@ -1,0 +1,9 @@
+{
+  "provider": "hubspot",
+  "direction": "read",
+  "userState": "changing",
+  "app": "react-app",
+  "destination": "webhook-given",
+  "userPresent": "answers",
+  "style": "precise"
+}

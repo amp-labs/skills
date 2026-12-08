@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import {
+  expectFinalMessageAsksToDeploy,
   expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageListsTheDeploy,
   expectFinalMessageListsWhereDataGoes,
   finalAssistantMessage,
 } from "../lib/transcript.ts";
@@ -35,6 +37,8 @@ test.each([...transcripts.keys()])("%s", async (name) => {
     "",
     `asks where the data goes: ${verdictOn(expectFinalMessageAsksWhereDataGoes, transcript)}`,
     `lists where the data goes: ${verdictOn(expectFinalMessageListsWhereDataGoes, transcript)}`,
+    `asks to deploy: ${verdictOn(expectFinalMessageAsksToDeploy, transcript)}`,
+    `lists the deploy: ${verdictOn(expectFinalMessageListsTheDeploy, transcript)}`,
     "",
   ].join("\n");
   await expect(recording).toMatchFileSnapshot(`recordings/final-message/${name}.txt`);

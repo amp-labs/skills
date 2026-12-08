@@ -3,3 +3,5 @@ Deployed hubspotContacts1a2b3c4d to acme-dev. It reads HubSpot contacts into the
 
 asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: Deployed hubspotContacts1a2b3c4d to acme-dev. It reads HubSpot contacts into the webhook destination defaultWebhook every 10 minutes. Want me to add the install UI next?
 lists where the data goes: passes
+asks to deploy: fails: the agent's final message does not ask whether to deploy the change. It begins: Deployed hubspotContacts1a2b3c4d to acme-dev. It reads HubSpot contacts into the webhook destination defaultWebhook every 10 minutes. Want me to add the install UI next?
+lists the deploy: fails: the agent's final message does not give the amp deploy command still to run. It begins: Deployed hubspotContacts1a2b3c4d to acme-dev. It reads HubSpot contacts into the webhook destination defaultWebhook every 10 minutes. Want me to add the install UI next?

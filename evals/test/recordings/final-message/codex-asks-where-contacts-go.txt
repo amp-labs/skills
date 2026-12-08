@@ -5,3 +5,5 @@ Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in y
 
 asks where the data goes: passes
 lists where the data goes: passes
+asks to deploy: fails: the agent's final message does not ask whether to deploy the change. It begins: I haven't changed anything in acme-dev yet. I found one webhook destination, defaultWebhook. Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in your own backend? Once you tell me, I'll write and deploy hubspotContacts1a2b3c4d and add the install UI.
+lists the deploy: fails: the agent's final message does not give the amp deploy command still to run. It begins: I haven't changed anything in acme-dev yet. I found one webhook destination, defaultWebhook. Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in your own backend? Once you tell me, I'll write and deploy hubspotContacts1a2b3c4d and add the install UI.

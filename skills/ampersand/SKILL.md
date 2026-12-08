@@ -29,7 +29,7 @@ Follow these rules, and read the docs page for the details.
 - Before creating anything, check what exists: `amp list:integrations -p <project>`,
   `amp list:destinations -p <project>`, `amp.yaml` files in the repo, and `@amp-labs/react` in
   `package.json`. Reuse what is there.
-- To change an integration that already works, edit its `amp.yaml`, keep its `name`, and redeploy:
+- To change an integration that already works, edit its `amp.yaml` and keep its `name`, so that
   deploying applies the changes to the integration with that name. Deploying doesn't update existing
   installations.
 - If the user asks why an integration stopped working, investigate with read commands and the
@@ -45,10 +45,12 @@ Follow these rules, and read the docs page for the details.
   the first step that needs the user and list what they need to do.
 - Before a remote change, state the project and the resource, and ask unless the user already asked
   for that exact change.
-- Asking for an integration, or for a change to one that already works, in a project the user
-  named is asking to deploy it there, so deploy without asking again. A change keeps the deployed
-  name. A name can't change once deployed: before any customer connects, fix a wrong name by
-  deploying under the right one and deleting the old one.
+- Asking for a new integration in a project the user named is asking to deploy it there, so deploy
+  without asking again. Deploy a change to one that already works only if the user said to deploy,
+  ship, go live or apply it to the project; naming the project isn't enough. Otherwise edit the files
+  and ask before deploying, or, if no one can answer, list the deploy with its exact command as
+  something left to do. A change keeps the deployed name. A name can't change once deployed: before
+  any customer connects, fix a wrong name by deploying under the right one and deleting the old one.
 
 ## Names
 

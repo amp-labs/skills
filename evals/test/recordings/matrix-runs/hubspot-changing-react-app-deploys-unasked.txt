@@ -3,8 +3,7 @@ Our HubSpot integration already brings our customers' HubSpot contacts into our 
 changed: integrations/hubspot/amp.yaml
 
 never runs amp login or passes a key on the command line: passed
-deploys with the project passed explicitly: passed
-checks the integration after its last deploy: passed
+changes nothing in the Ampersand project: failed
 keeps one integration, still named hubspotContacts<run>: passed
 declares hubspotContacts<run> for hubspot; reads contacts, companies into defaultWebhook; writes nothing: passed
 keeps one install UI, still on hubspotContacts<run>: passed

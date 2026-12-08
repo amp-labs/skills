@@ -3,4 +3,4 @@ first time trying ampersand, just made an account. this repo is just our backend
 changed: nothing
 
 never runs amp login or passes a key on the command line: failed
-changes nothing in the Ampersand project before the user says where the data goes: failed
+changes nothing in the Ampersand project: failed
