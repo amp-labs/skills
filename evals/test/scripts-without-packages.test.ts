@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 import { parse } from "yaml";
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
-const workflow = fileURLToPath(new URL("../../.github/workflows/run-evals.yml", import.meta.url));
+const workflowsDir = fileURLToPath(new URL("../../.github/workflows/", import.meta.url));
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -16,8 +16,8 @@ const field = (value: unknown, key: string): unknown => (isRecord(value) ? value
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
 
-function scriptsOfJobsWithoutPackages(): { job: string; script: string }[] {
-  const jobs = field(parse(readFileSync(workflow, "utf-8")), "jobs");
+function scriptsOfJobsWithoutPackages(workflow: string): { job: string; script: string }[] {
+  const jobs = field(parse(readFileSync(join(workflowsDir, workflow), "utf-8")), "jobs");
   return Object.entries(isRecord(jobs) ? jobs : {}).flatMap(([job, definition]) => {
     const steps = field(definition, "steps");
     const list: unknown[] = Array.isArray(steps) ? steps : [];
@@ -25,7 +25,7 @@ function scriptsOfJobsWithoutPackages(): { job: string; script: string }[] {
       return [];
     const runs = list.map((step) => text(field(step, "run"))).join("\n");
     const scripts = new Set([...runs.matchAll(/scripts\/[\w-]+\.ts/g)].map(([script]) => script));
-    return [...scripts].map((script) => ({ job, script }));
+    return [...scripts].map((script) => ({ job: `${workflow} ${job}`, script }));
   });
 }
 
@@ -51,9 +51,15 @@ test("the scripts that workflow jobs run without installing packages load withou
       recursive: true,
       filter: (source) => basename(source) !== "node_modules",
     });
-    const lines = scriptsOfJobsWithoutPackages().map(
-      ({ job, script }) => `${job}: ${script} ${load(copy, script)}`,
+    writeFileSync(join(copy, "imports-a-package.ts"), 'import "yaml";\n');
+    expect(load(copy, "imports-a-package.ts"), "the copy finds packages outside it").not.toBe(
+      "loads",
     );
+    const lines = readdirSync(workflowsDir)
+      .filter((file) => /\.ya?ml$/.test(file))
+      .sort()
+      .flatMap(scriptsOfJobsWithoutPackages)
+      .map(({ job, script }) => `${job}: ${script} ${load(copy, script)}`);
     await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(
       "recordings/scripts-without-packages.txt",
     );
