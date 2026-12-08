@@ -1,4 +1,4 @@
-$ node scripts/gate-verdict.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json test/fixtures/gate-results/two-retry-batches-for-one-model/branch test/fixtures/gate-results/two-retry-batches-for-one-model/main
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json test/fixtures/gate-results/two-retry-batches-for-one-model/branch test/fixtures/gate-results/two-retry-batches-for-one-model/main test/fixtures/gate-results/two-retry-batches-for-one-model/confirmed/branch test/fixtures/gate-results/two-retry-batches-for-one-model/confirmed/main
 exit code: 1
 stdout:
 ### Verdict: invalid
@@ -6,6 +6,8 @@ stdout:
 Checked 3 usable of 6 planned runs on this branch: no hard-rule violations.
 
 Checked 6 usable of 6 planned runs on main: no hard-rule violations.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
 
 These planned runs have no usable result, even after one retry. That is not a problem with the change: rerun the workflow with **Re-run all jobs**.
 
