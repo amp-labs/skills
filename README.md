@@ -37,6 +37,10 @@ Or copy the skill manually. For Codex:
 cp -r skills/ampersand ~/.agents/skills/
 ```
 
+`ampersand` replaces the `amp-cli` and `amp-new-integration` skills. If you installed either, delete
+its directory from the same skills folder (for example, `~/.agents/skills/amp-cli`) so agents stop
+loading it.
+
 Then ask:
 
 ```text
