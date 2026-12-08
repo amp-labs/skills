@@ -208,8 +208,9 @@ node scripts/routing-report.ts routing/results claude-current
 ```
 
 The report prints, for each arm and model, the routing accuracy, a table of expected job against the skills loaded
-(`none` when the agent loaded none), the misrouted prompts and the prompts that never ran. It exits non-zero when a
-prompt never ran, or when a model named in `EVAL_MODELS` has no results.
+(`none` when the agent loaded none), the misrouted prompts, the prompts that never ran, and the prompts that ran
+without leaving a transcript. It exits non-zero when a prompt never ran or has no non-empty transcript, or when a model
+named in `EVAL_MODELS` has no results.
 
 ## Tests
 

@@ -33,6 +33,12 @@ function latestRunsByModel(armDir: string): { model: string; dir: string }[] {
   });
 }
 
+function usableTranscript(path: string): string | undefined {
+  if (!existsSync(path)) return undefined;
+  const transcript = readFileSync(path, "utf-8");
+  return transcript.trim() === "" ? undefined : transcript;
+}
+
 function runsIn(dir: string, arm: string): Run[] {
   const { agent, design } = routingArmParts(arm);
   const jobOf = new Map(routingPrompts().map(({ id, job }) => [id, job]));
@@ -42,13 +48,14 @@ function runsIn(dir: string, arm: string): Run[] {
     return directories(join(dir, id))
       .filter((run) => /^run-\d+$/.test(run))
       .map((run) => {
-        const transcript = join(dir, id, run, "transcript-raw.jsonl");
+        const transcript = usableTranscript(join(dir, id, run, "transcript-raw.jsonl"));
         return {
           id,
           job,
-          outcome: existsSync(transcript)
-            ? routingOutcome(readFileSync(transcript, "utf-8"), agent, designs[design], job)
-            : null,
+          outcome:
+            transcript === undefined
+              ? null
+              : routingOutcome(transcript, agent, designs[design], job),
         };
       });
   });
@@ -61,6 +68,16 @@ const unrunPrompts = (runs: Run[]): string[] =>
   routingPrompts()
     .filter(({ id }) => !runs.some((run) => run.id === id))
     .map(({ id }) => id);
+
+const unmeasuredPrompts = (runs: Run[]): string[] =>
+  routingPrompts()
+    .filter(({ id }) => !runs.some((run) => run.id === id && run.outcome !== null))
+    .map(({ id }) => id);
+
+const promptsWithoutTranscript = (runs: Run[]): string[] => {
+  const unrun = unrunPrompts(runs);
+  return unmeasuredPrompts(runs).filter((id) => !unrun.includes(id));
+};
 
 function report(arm: string, model: string, runs: Run[]): string {
   const { design } = routingArmParts(arm);
@@ -77,6 +94,7 @@ function report(arm: string, model: string, runs: Run[]): string {
   const scored = runs.flatMap((run) => (run.outcome ? [run.outcome] : []));
   const correct = scored.filter((outcome) => outcome.correct).length;
   const unrun = unrunPrompts(runs);
+  const withoutTranscript = promptsWithoutTranscript(runs);
   const misrouted = runs.flatMap((run) =>
     run.outcome && !run.outcome.correct
       ? [
@@ -99,6 +117,7 @@ function report(arm: string, model: string, runs: Run[]): string {
     "",
     ...(misrouted.length > 0 ? ["Misrouted:", "", ...misrouted, ""] : []),
     ...(unrun.length > 0 ? [`Missing: ${unrun.join(", ")}`, ""] : []),
+    ...(withoutTranscript.length > 0 ? [`No transcript: ${withoutTranscript.join(", ")}`, ""] : []),
   ].join("\n");
 }
 
@@ -123,7 +142,7 @@ const sections = arms.flatMap((arm) => {
     ...unrunModels.map((model) => `${arm} (${model})`),
     ...(found.length === 0 && unrunModels.length === 0 ? [arm] : []),
   ];
-  if (missing.length > 0 || found.some(({ runs }) => unrunPrompts(runs).length > 0))
+  if (missing.length > 0 || found.some(({ runs }) => unmeasuredPrompts(runs).length > 0))
     incomplete = true;
   return [
     ...found.map(({ model, runs }) => report(arm, model, runs)),

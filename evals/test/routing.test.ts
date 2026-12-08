@@ -110,6 +110,10 @@ const reportCases: Record<string, string[]> = {
   "one-model-run": ["test/fixtures/routing/results", "codex-current"],
   "planned-model-without-results": ["test/fixtures/routing/results", "claude-current"],
   "prompt-that-never-ran": ["test/fixtures/routing/results", "codex-current"],
+  "prompts-without-a-transcript": [
+    "test/fixtures/routing/results-without-transcripts",
+    "codex-current",
+  ],
   "leaves-out-arms-without-scheduled-models": [
     "test/fixtures/routing/results",
     "claude-current",
