@@ -12,10 +12,10 @@ on:
         options: [medium, low, high]
         default: medium
       tier:
-        description: Which scenarios to run, the hand-written ones (main), the generated matrix, or the routing check
+        description: Which scenarios to run, the hand-written ones (journeys), the generated matrix, or the routing check
         type: choice
-        options: [main, matrix, routing]
-        default: main
+        options: [journeys, matrix, routing]
+        default: journeys
       models:
         description: For matrix and routing, the models to run, separated by spaces
         default: claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra
@@ -32,7 +32,7 @@ jobs:
   evals:
     name: run evals
     if: >-
-      (github.event_name == 'workflow_dispatch' && (inputs.tier || 'main') == 'main') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.tier || 'journeys') == 'journeys') ||
       (github.event.label.name == 'run-evals' &&
       github.event.pull_request.head.repo.full_name == github.repository)
     concurrency:
@@ -49,7 +49,7 @@ jobs:
 
   tiers:
     name: run eval tiers
-    if: github.event_name == 'workflow_dispatch' && inputs.tier != 'main'
+    if: github.event_name == 'workflow_dispatch' && inputs.tier != 'journeys'
     concurrency:
       group: evals
     permissions:
