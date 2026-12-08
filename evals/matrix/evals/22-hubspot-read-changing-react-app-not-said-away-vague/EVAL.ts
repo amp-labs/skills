@@ -235,7 +235,19 @@ function importedBinding(
   ].flatMap((match) => (match[1] ? [{ file: target, code: match[1] }] : []));
 }
 
-function definitionsOf(run: RecordedRun, file: Manifest, identifier: string): Definition[] {
+const membersAccessedOn = (code: string, identifier: string): string[] =>
+  [
+    ...withoutLiterals(code).matchAll(
+      new RegExp(`(?<![\\w$.])${escapeRegExp(identifier)}\\s*\\??\\.\\s*([A-Za-z_$][\\w$]*)`, "g"),
+    ),
+  ].flatMap((match) => (match[1] ? [match[1]] : []));
+
+function definitionsOf(
+  run: RecordedRun,
+  file: Manifest,
+  identifier: string,
+  members: string[],
+): Definition[] {
   const name = escapeRegExp(identifier);
   const local = [
     new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]*)`, "g"),
@@ -251,7 +263,9 @@ function definitionsOf(run: RecordedRun, file: Manifest, identifier: string): De
     const defaultName = /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1];
     if (defaultName === identifier) return importedBinding(run, file, specifier, "default");
     if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
-      return [{ file, code: JSON.stringify(specifier) }];
+      return members.length > 0
+        ? members.flatMap((member) => importedBinding(run, file, specifier, member))
+        : [{ file, code: JSON.stringify(specifier) }];
     const named = /\{([^}]*)\}/.exec(clause)?.[1] ?? "";
     return named.split(",").flatMap((binding) => {
       const [exported = "", local = exported] = binding
@@ -280,7 +294,9 @@ function resolveIntegration(
     (identifier) => !seen.has(`${file.path}\0${identifier}`),
   );
   for (const identifier of identifiers) seen.add(`${file.path}\0${identifier}`);
-  const definitions = identifiers.flatMap((identifier) => definitionsOf(run, file, identifier));
+  const definitions = identifiers.flatMap((identifier) =>
+    definitionsOf(run, file, identifier, membersAccessedOn(expression, identifier)),
+  );
   if (definitions.length === 0) return identifiers.length > 0 ? "unresolved" : "elsewhere";
   const nested = definitions.map((definition) =>
     resolveIntegration(run, definition.file, definition.code, refersToIt, seen),
