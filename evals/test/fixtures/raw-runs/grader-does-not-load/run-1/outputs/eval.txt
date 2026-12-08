@@ -1,0 +1,24 @@
+
+ RUN  v2.1.9 /private/tmp/col-YuVJ
+
+ ❯ EVAL.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  EVAL.ts [ EVAL.ts ]
+Error: ENOENT: no such file or directory, open '__agent_eval__/results.json'
+ ❯ EVAL.ts:58:37
+     56| }
+     57| 
+     58| const results: unknown = JSON.parse(readFileSync("__agent_eval__/resul…
+       |                                     ^
+     59| const ampArgumentsInOrder: string[][] = shellCommandsRun(results)
+     60|   .flatMap(simpleCommandsUnquotedAndUnwrapped)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  16:40:50
+   Duration  235ms (transform 23ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 52ms)
+

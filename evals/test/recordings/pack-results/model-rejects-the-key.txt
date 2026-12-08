@@ -1,0 +1,14 @@
+$ node scripts/pack-results.ts test/fixtures/raw-runs/model-rejects-the-key
+exit code: 0
+stderr: 
+run-1/result.json:
+{
+  "o11y": {
+    "totalToolCalls": 0
+  },
+  "outcome": "infrastructure error",
+  "hostCheckFailed": false
+}
+
+run-1/outputs/eval.txt:
+(none)

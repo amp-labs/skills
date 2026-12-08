@@ -13,6 +13,7 @@ import {
 import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.ts";
 import {
   deleteIntegrationsCreatedSince,
+  EvalProjectError,
   deleteIntegrationsNamed,
   evalProject,
   expectAppPointsAtEvalProject,
@@ -23,6 +24,7 @@ import {
   runIdPlaceholder,
   sharedIntegrationNames,
 } from "./project.ts";
+import { infrastructureFailure } from "./run-outcome.ts";
 import { skillFiles } from "./skills.ts";
 import {
   excerpt,
@@ -97,6 +99,9 @@ walk(".");'`;
 
 export const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
 
+const asInfrastructureFailure = (error: unknown): unknown =>
+  error instanceof EvalProjectError ? new Error(`${infrastructureFailure}${error.message}`) : error;
+
 export async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
   const result = await sandbox.runCommand("bash", ["-c", ["set -e", ...lines].join("\n")]);
   if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
@@ -163,10 +168,11 @@ export function arm(
         logFinalMessage();
       }
       try {
-        await projectChecks[fixture.name]?.(fixture, runData, runStart);
+        if (runData.result.error === undefined)
+          await projectChecks[fixture.name]?.(fixture, runData, runStart);
       } catch (error) {
         if (failed.length === 0) logFinalMessage();
-        throw error;
+        throw asInfrastructureFailure(error);
       } finally {
         try {
           const shared = [
@@ -176,9 +182,13 @@ export function arm(
           await deleteIntegrationsCreatedSince(
             runStart,
             integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
-          );
+          ).catch((error: unknown) => {
+            throw asInfrastructureFailure(error);
+          });
         } finally {
-          await predeployed.runFinished();
+          await predeployed.runFinished().catch((error: unknown) => {
+            throw asInfrastructureFailure(error);
+          });
         }
       }
     },

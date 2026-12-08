@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "error": "ENOENT: no such file or directory, open '/tmp/no-such-amp-build/linux_arm64/amp'",
+  "duration": 6.06,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "docker",
+    "sandboxUser": "node"
+  },
+  "model": "claude-haiku-5-5"
+}

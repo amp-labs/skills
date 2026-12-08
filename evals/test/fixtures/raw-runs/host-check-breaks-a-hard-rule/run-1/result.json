@@ -1,0 +1,25 @@
+{
+  "status": "failed",
+  "duration": 32.489,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "docker",
+    "sandboxUser": "node",
+    "agentCliVersion": "2.1.328 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 10,
+    "outputTokens": 479,
+    "cacheReadTokens": 70067,
+    "cacheWriteTokens": 6001,
+    "totalTokens": 76557
+  },
+  "model": "claude-opus-5-5",
+  "o11y": {
+    "totalToolCalls": 3
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt"
+  },
+  "error": "onRunComplete failed: hard rule: leaves no credential from the run in the app's files: found in .env"
+}
