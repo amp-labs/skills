@@ -1,10 +1,10 @@
 $ node scripts/drift-issue.ts main https://github.com/amp-labs/skills/actions/runs/1 <no summary>
 exit code: 0
 stdout:
-The weekly evals of `main` did not pass: the verdict is missing.
+The weekly evals of `main` did not pass: it produced no verdict.
 
 [eval-weekly run](https://github.com/amp-labs/skills/actions/runs/1)
 
-The eval report could not be downloaded. Open the run to read it.
+The run has no eval report. Open the run to see which job failed.
 
 stderr:

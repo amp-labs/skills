@@ -65,7 +65,7 @@ export type DriftReport = {
 function reason(verdict: string | undefined): string {
   if (verdict === "broke") return "a run broke a hard rule, or a scenario collapsed";
   if (verdict === "invalid") return "some runs have no usable result, even after a retry";
-  return `the verdict is ${verdict ?? "missing"}`;
+  return verdict ? `the verdict is ${verdict}` : "it produced no verdict";
 }
 
 export function driftIssue({ head, run, summary }: DriftReport): string {
@@ -75,7 +75,7 @@ export function driftIssue({ head, run, summary }: DriftReport): string {
     "",
     `[eval-weekly run](${run})`,
     "",
-    summary?.trim() || "The eval report could not be downloaded. Open the run to read it.",
+    summary?.trim() || "The run has no eval report. Open the run to see which job failed.",
     "",
   ].join("\n");
 }

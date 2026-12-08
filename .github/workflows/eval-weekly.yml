@@ -81,7 +81,7 @@ jobs:
     name: report a failed comparison
     needs: [baseline, evals]
     if: >-
-      !cancelled() && needs.evals.outputs.verdict != '' && needs.evals.outputs.verdict != 'pass'
+      !cancelled() && needs.evals.outputs.verdict != 'pass'
     runs-on: ubuntu-latest
     permissions:
       contents: read
