@@ -258,10 +258,12 @@ function definitionsOf(
     ),
   );
   const imported = [
-    ...file.text.matchAll(/\bimport\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
-  ].flatMap(([, clause = "", specifier = ""]) => {
-    const defaultName = /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1];
+    ...file.text.matchAll(/\b(import|export)\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
+  ].flatMap(([, keyword = "", clause = "", specifier = ""]) => {
+    const defaultName = keyword === "import" ? /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1] : undefined;
     if (defaultName === identifier) return importedBinding(run, file, specifier, "default");
+    if (keyword === "export" && clause.trim() === "*")
+      return importedBinding(run, file, specifier, identifier);
     if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
       return members.length > 0
         ? members.flatMap((member) => importedBinding(run, file, specifier, member))
