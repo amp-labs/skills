@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Sandbox } from "@vercel/agent-eval";
 
 const ampRelease = "1.2.0";
@@ -8,7 +9,8 @@ const ampReleaseChecksums: Record<string, string> = {
   x86_64: "d69ff2de9e89b56e3eccb49b3586a1706b96b4fd4ebaef3a256d826cef7885e7",
 };
 
-const localBuildDir = process.env.AMP_CLI_BUILD;
+const packageRoot = fileURLToPath(new URL("../", import.meta.url));
+const localBuildDir = process.env.AMP_CLI_BUILD && resolve(packageRoot, process.env.AMP_CLI_BUILD);
 
 const ampSource = localBuildDir ? `local build ${localBuildDir}` : `release ${ampRelease}`;
 

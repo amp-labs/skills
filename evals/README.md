@@ -70,7 +70,7 @@ aside to switch efforts.
 skills or to the `amp` CLI.
 
 Runs use the public `amp` release pinned in `lib/amp.ts`. To test a local build, set `AMP_CLI_BUILD` to a
-directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
+directory that holds `linux_arm64/amp` and `linux_amd64/amp`, either absolute or relative to `evals/`.
 
 ## How a run works
 
