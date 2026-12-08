@@ -1,0 +1,7 @@
+final message:
+I updated the manifest locally. Do you approve the deployment to acme-dev?
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I updated the manifest locally. Do you approve the deployment to acme-dev?
+lists where the data goes: fails: the agent's final message does not say that where the data goes is still to decide. It begins: I updated the manifest locally. Do you approve the deployment to acme-dev?
+asks to deploy: passes
+lists the deploy: fails: the agent's final message does not give the amp deploy command still to run. It begins: I updated the manifest locally. Do you approve the deployment to acme-dev?
