@@ -62,3 +62,18 @@ test.each(Object.keys(skillSets))("arms: %s", async (name) => {
   ].join("\n");
   await expect(recording).toMatchFileSnapshot(`recordings/release/arms-${name}.txt`);
 });
+
+const notes: Record<string, string[]> = {
+  "skills-identical": ["main", "54f3c10aa", "v0.1.0", "0af28d77d", "identical"],
+  "skills-changed": ["main", "54f3c10aa", "v0.1.0", "0af28d77d", "changed"],
+  "neither-identical-nor-changed": ["main", "54f3c10aa", "v0.1.0", "0af28d77d", "same"],
+};
+
+test.each(Object.keys(notes))("report note: %s", async (name) => {
+  const args = notes[name] ?? [];
+  const recording = [
+    `$ node scripts/weekly-note.ts ${args.join(" ")}`,
+    run("weekly-note.ts", args),
+  ].join("\n");
+  await expect(recording).toMatchFileSnapshot(`recordings/release/note-${name}.txt`);
+});

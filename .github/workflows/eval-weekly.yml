@@ -28,6 +28,8 @@ jobs:
     outputs:
       ref: ${{ steps.pick.outputs.ref }}
       arms: ${{ steps.pick.outputs.arms }}
+      skills: ${{ steps.pick.outputs.skills }}
+      note: ${{ steps.pick.outputs.note }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,10 +48,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/baseline"
           git archive "$sha" skills | tar -x -C "$RUNNER_TEMP/baseline"
           arms=$(node evals/scripts/release-arms.ts skills "$RUNNER_TEMP/baseline/skills")
-          echo "Comparing with $ref ($sha) on: $arms"
+          skills=changed
+          if [ "$(git rev-parse "$sha:skills")" = "$(git rev-parse HEAD:skills)" ]; then skills=identical; fi
+          note=$(node evals/scripts/weekly-note.ts "$GITHUB_REF_NAME" "$GITHUB_SHA" "$ref" "$sha" "$skills")
+          echo "$note"
+          echo "Arms: $arms"
           {
             echo "ref=$ref"
             echo "arms=$arms"
+            echo "skills=$skills"
+            echo "note=$note"
           } >> "$GITHUB_OUTPUT"
 
   evals:
@@ -65,8 +73,9 @@ jobs:
       report: eval-weekly
       models: ${{ inputs.models }}
       scenarios: ${{ inputs.scenarios }}
-      compare: true
+      compare: ${{ needs.baseline.outputs.skills == 'changed' }}
       base-ref: ${{ needs.baseline.outputs.ref }}
+      note: ${{ needs.baseline.outputs.note }}
 
   issue:
     name: report a failed comparison

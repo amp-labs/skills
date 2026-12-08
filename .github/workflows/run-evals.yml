@@ -24,6 +24,9 @@ on:
       base-ref:
         type: string
         default: ""
+      note:
+        type: string
+        default: ""
     outputs:
       verdict:
         value: ${{ jobs.report.outputs.verdict }}
@@ -404,8 +407,7 @@ jobs:
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
       SKILLS_CHANGED: ${{ needs.plan.outputs.skills_changed }}
-      BASE_REF: ${{ inputs.base-ref }}
-      BASE_SHA: ${{ needs.plan.outputs.base_sha }}
+      NOTE: ${{ inputs.note }}
     steps:
       - uses: actions/checkout@v4
 
@@ -442,10 +444,7 @@ jobs:
           for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
           identical=()
           if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
-          if [ -n "$BASE_REF" ]; then
-            printf "Compared \`%s\` (%s) with \`%s\` (%s). Below, \"this branch\" is \`%s\` and \"main\" is \`%s\`.\n\n" \
-              "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" "$BASE_REF" "${BASE_SHA::7}" "$GITHUB_REF_NAME" "$BASE_REF" > summary.md
-          fi
+          if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE" > summary.md; fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
             "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") >> summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)

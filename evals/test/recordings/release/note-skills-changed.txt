@@ -1,0 +1,6 @@
+$ node scripts/weekly-note.ts main 54f3c10aa v0.1.0 0af28d77d changed
+exit code: 0
+stdout:
+Compared the skills of `main` (54f3c10) with those of `v0.1.0` (0af28d7). Below, "this branch" is `main` and "main" is `v0.1.0`.
+
+stderr:

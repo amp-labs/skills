@@ -1,0 +1,6 @@
+$ node scripts/weekly-note.ts main 54f3c10aa v0.1.0 0af28d77d identical
+exit code: 0
+stdout:
+The skills of `main` (54f3c10) are identical to those of `v0.1.0` (0af28d7), so only `main` ran, with nothing to compare. This run checks hard rules and run health on today's models and agent CLIs, not a skill change. Below, "this branch" is `main`, and the "main" side did not run.
+
+stderr:

@@ -40,6 +40,22 @@ export function armsForSkillsInBoth(
   return { skills, arms };
 }
 
+export type WeeklyRefs = {
+  head: string;
+  headCommit: string;
+  baseline: string;
+  baselineCommit: string;
+  skillsIdentical: boolean;
+};
+
+export function weeklyNote(refs: WeeklyRefs): string {
+  const head = `\`${refs.head}\` (${refs.headCommit.slice(0, 7)})`;
+  const baseline = `\`${refs.baseline}\` (${refs.baselineCommit.slice(0, 7)})`;
+  if (refs.skillsIdentical)
+    return `The skills of ${head} are identical to those of ${baseline}, so only \`${refs.head}\` ran, with nothing to compare. This run checks hard rules and run health on today's models and agent CLIs, not a skill change. Below, "this branch" is \`${refs.head}\`, and the "main" side did not run.`;
+  return `Compared the skills of ${head} with those of ${baseline}. Below, "this branch" is \`${refs.head}\` and "main" is \`${refs.baseline}\`.`;
+}
+
 export type DriftReport = {
   head: string;
   run: string;

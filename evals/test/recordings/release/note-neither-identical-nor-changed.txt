@@ -1,0 +1,6 @@
+$ node scripts/weekly-note.ts main 54f3c10aa v0.1.0 0af28d77d same
+exit code: 1
+stdout:
+
+stderr:
+Usage: weekly-note.ts <head ref> <head commit> <baseline ref> <baseline commit> <identical|changed>
