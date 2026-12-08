@@ -2,7 +2,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { integrationsConfirmedDeployedIn, otherIntegrationsDeployedIn } from "../lib/project.ts";
 
-const scenarioDir = fileURLToPath(new URL("../evals/deploy-integration/", import.meta.url));
+const scenarioDir = fileURLToPath(
+  new URL("../journeys/evals/deploy-integration/", import.meta.url),
+);
 
 const transcripts: Record<string, string> = {
   "own-deploy": "Successfully deployed your integration hubspotContacts1a2b3c4d.",
@@ -36,7 +38,7 @@ test.each(Object.keys(transcripts))("%s", async (name) => {
 });
 
 const scenarioNamingTheIntegrationInItsPrompt = fileURLToPath(
-  new URL("../evals/write-only/", import.meta.url),
+  new URL("../journeys/evals/write-only/", import.meta.url),
 );
 
 test("name from the prompt", async () => {
@@ -58,7 +60,7 @@ test("name from the prompt", async () => {
 });
 
 const scenarioExtendingAnIntegration = fileURLToPath(
-  new URL("../evals/extend-integration/", import.meta.url),
+  new URL("../journeys/evals/extend-integration/", import.meta.url),
 );
 
 const extendingTranscripts: Record<string, string> = {

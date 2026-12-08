@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, vi } from "vite-plus/test";
 
-const scenarioDir = fileURLToPath(new URL("../evals/extend-integration", import.meta.url));
+const scenarioDir = fileURLToPath(new URL("../journeys/evals/extend-integration", import.meta.url));
 const name = "hubspotSync1a2b3c4d";
 const transcript = `Successfully deployed your integration ${name}.`;
 const contacts = {

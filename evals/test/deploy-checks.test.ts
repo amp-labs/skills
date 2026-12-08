@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { runEvalInWorkspace } from "./scenario-runner.ts";
 
-const evalFile = fileURLToPath(new URL("../evals/deploy-integration/EVAL.ts", import.meta.url));
+const evalFile = fileURLToPath(
+  new URL("../journeys/evals/deploy-integration/EVAL.ts", import.meta.url),
+);
 const fixturesDir = fileURLToPath(new URL("fixtures/deploy-checks/", import.meta.url));
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

@@ -7,7 +7,7 @@ import {
 
 const longestRunMinutes = 15;
 const maybeStillInUseIfCreatedAfter = new Date(Date.now() - (longestRunMinutes + 5) * 60 * 1000);
-const scenarioDirs = ["../evals/", "../matrix/evals/"].map((dir) =>
+const scenarioDirs = ["../journeys/evals/", "../matrix/evals/"].map((dir) =>
   fileURLToPath(new URL(dir, import.meta.url)),
 );
 const runOwned = scenarioDirs.flatMap(runOwnedNamePatterns);

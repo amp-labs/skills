@@ -29,12 +29,12 @@ jobs:
         run: |
           changed=$(git diff --no-renames --name-only origin/main...HEAD)
           arms=()
-          if grep -qE '^evals/(lib|experiments|evals)/|^evals/package(-lock)?\.json$' <<< "$changed"; then
+          if grep -qE '^evals/(lib|journeys/experiments|journeys/evals)/|^evals/package(-lock)?\.json$' <<< "$changed"; then
             arms=(all)
           else
             mapfile -t skills < <(grep -oE '^skills/[^/]+' <<< "$changed" | cut -d/ -f2 | sort -u)
             for skill in "${skills[@]}"; do
-              mapfile -t experiments < <(grep -lF "\"$skill\"" evals/experiments/*.ts)
+              mapfile -t experiments < <(grep -lF "\"$skill\"" evals/journeys/experiments/*.ts)
               for experiment in "${experiments[@]}"; do arms+=("$(basename "$experiment" .ts)"); done
             done
           fi

@@ -4,7 +4,7 @@
 
 - Test skill changes on a real task and describe the result in your pull request. The
   [evals](evals/README.md) run real tasks with and without a skill.
-- Give each new skill an arm in `evals/experiments`. CI fails without one.
+- Give each new skill an arm in `evals/journeys/experiments`. CI fails without one.
 - Add guidance only when a test shows that an agent needs it.
 - Keep `ampersand` short: the rules agents get wrong, plus links to the docs for the rest. Add a
   rule only when an eval shows agents need it.

@@ -1,3 +1,3 @@
-import { arm } from "../lib/arm.ts";
+import { arm } from "../../lib/arm.ts";
 
 export default arm("codex", ["ampersand"]);

@@ -25,6 +25,7 @@ jobs:
       branch_arms: ${{ steps.plan.outputs.branch_arms }}
       main_arms: ${{ steps.plan.outputs.main_arms }}
       main_sha: ${{ steps.plan.outputs.main_sha }}
+      main_suite: ${{ steps.plan.outputs.main_suite }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,18 +35,24 @@ jobs:
           ref: main
           path: main-branch
 
+      # main_suite is where main keeps the hand-written suite, under evals/: journeys, or . before the move
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
         run: |
-          if [ "$ARMS" = all ]; then ARMS=$(for f in evals/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
+          if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
           if [ ${#branch_arms[@]} -eq 0 ]; then echo "::error::Name at least one arm, or all"; exit 1; fi
           main_arms=()
           main_sha=
-          if [ -d main-branch ]; then main_sha=$(git -C main-branch rev-parse HEAD); fi
+          main_suite=
+          if [ -d main-branch ]; then
+            main_sha=$(git -C main-branch rev-parse HEAD)
+            main_suite=.
+            if [ -d main-branch/evals/journeys ]; then main_suite=journeys; fi
+          fi
           for arm in "${branch_arms[@]}"; do
-            if [ -f "main-branch/evals/experiments/$arm.ts" ]; then main_arms+=("$arm"); fi
+            if [ -n "$main_suite" ] && [ -f "main-branch/evals/$main_suite/experiments/$arm.ts" ]; then main_arms+=("$arm"); fi
           done
           runs=$(jq -cn --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")]' \
             "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
@@ -54,6 +61,7 @@ jobs:
             echo "branch_arms=${branch_arms[*]}"
             echo "main_arms=${main_arms[*]}"
             echo "main_sha=$main_sha"
+            echo "main_suite=$main_suite"
           } >> "$GITHUB_OUTPUT"
 
   run:
@@ -72,6 +80,7 @@ jobs:
       AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
       AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
       EVAL_EFFORT: ${{ inputs.effort }}
+      SUITE: ${{ matrix.side == 'main' && needs.plan.outputs.main_suite || 'journeys' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -98,8 +107,8 @@ jobs:
         env:
           ARM: ${{ matrix.arm }}
         # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process.
-        # A one-model run writes to results/<arm>/<timestamp> and deletes the arm's earlier runs, so
-        # each model's results wait outside results/ and return as results/<arm>/<model>.
+        # A one-model run writes to $SUITE/results/<arm>/<timestamp> and deletes the arm's earlier runs,
+        # so each model's results wait outside $SUITE/results/ and return as $SUITE/results/<arm>/<model>.
         run: |
           if [ ! -f scripts/models-of-arm.ts ]; then
             npm run eval -- "$ARM" || true
@@ -109,23 +118,23 @@ jobs:
           for model in $(node scripts/models-of-arm.ts "$ARM"); do
             EVAL_MODEL="$model" npm run eval -- "$ARM" || true
             mkdir -p "$kept/$model"
-            if [ -d "results/$ARM" ]; then
-              find "results/$ARM" -mindepth 1 -maxdepth 1 -exec mv {} "$kept/$model/" \;
+            if [ -d "$SUITE/results/$ARM" ]; then
+              find "$SUITE/results/$ARM" -mindepth 1 -maxdepth 1 -exec mv {} "$kept/$model/" \;
             fi
           done
-          mkdir -p "results/$ARM"
-          find "$kept" -mindepth 1 -maxdepth 1 -exec mv {} "results/$ARM/" \;
+          mkdir -p "$SUITE/results/$ARM"
+          find "$kept" -mindepth 1 -maxdepth 1 -exec mv {} "$SUITE/results/$ARM/" \;
 
       - name: Pack pass counts
         if: always()
         working-directory: evals
         # Keep each run's tool-call count, not the rest of result.json
         run: |
-          find results -path '*/run-*/result.json' -print0 |
+          find "$SUITE/results" -path '*/run-*/result.json' -print0 |
             while IFS= read -r -d '' file; do
               jq '{o11y: {totalToolCalls: .o11y.totalToolCalls}}' "$file" > "$file.count" && mv "$file.count" "$file"
             done
-          find results \( -name summary.json -o -path '*/run-*/result.json' \) -print0 |
+          find "$SUITE/results" \( -name summary.json -o -path '*/run-*/result.json' \) -print0 |
             tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
       - uses: actions/upload-artifact@v4
@@ -140,7 +149,7 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-        run: node scripts/summarize-results.ts results "$ARM" >> "$GITHUB_STEP_SUMMARY"
+        run: node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
 
   report:
     name: eval report
@@ -154,6 +163,7 @@ jobs:
       EVAL_EFFORT: ${{ inputs.effort }}
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
+      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
     steps:
       - uses: actions/checkout@v4
 
@@ -182,15 +192,15 @@ jobs:
           if [ -n "$MAIN_ARMS" ]; then
             for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
             echo "### Compared with main" >> summary.md
-            (cd evals && node scripts/compare-results.ts results ../main-branch/evals/results "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
+            (cd evals && node scripts/compare-results.ts journeys/results "../main-branch/evals/$MAIN_SUITE/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
           fi
           printf '\n### This branch\n' >> summary.md
-          (cd evals && node scripts/summarize-results.ts results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+          (cd evals && node scripts/summarize-results.ts journeys/results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           if [ -n "$MAIN_ARMS" ]; then
             (cd main-branch/evals && npm ci --silent)
             read -ra main_arms <<< "$MAIN_ARMS"
             printf '\n### main\n' >> summary.md
-            (cd main-branch/evals && node scripts/summarize-results.ts results "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+            (cd main-branch/evals && node scripts/summarize-results.ts "$MAIN_SUITE/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
