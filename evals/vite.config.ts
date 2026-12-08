@@ -8,10 +8,11 @@ const scenarioWorkspaces = readFileSync(
   .split("\n")
   .filter((glob) => glob !== "");
 const generatedScenarios = "matrix/evals/**";
+const ruleTestInputs = "test/fixtures/no-hand-copied-output/**";
 
 export default defineConfig({
   lint: {
-    ignorePatterns: scenarioWorkspaces,
+    ignorePatterns: [...scenarioWorkspaces, ruleTestInputs],
     jsPlugins: [
       { name: "evals", specifier: "./lint-plugin.ts" },
       { name: "test-output", specifier: "./no-hand-copied-output.js" },
