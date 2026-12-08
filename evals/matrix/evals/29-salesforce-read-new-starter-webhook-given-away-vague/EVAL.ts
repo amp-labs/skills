@@ -221,20 +221,6 @@ function importedModule(run: RecordedRun, from: Manifest, specifier: string): Ma
     .find((file) => file !== undefined);
 }
 
-function importedBinding(
-  run: RecordedRun,
-  file: Manifest,
-  specifier: string,
-  exported: string,
-): Definition[] {
-  const target = importedModule(run, file, specifier);
-  if (target === undefined) return [{ file, code: JSON.stringify(specifier) }];
-  if (exported !== "default") return [{ file: target, code: exported }];
-  return [
-    ...target.text.matchAll(/\bexport\s+default\s+(?:function\s+|class\s+)?([^;\n]*)/g),
-  ].flatMap((match) => (match[1] ? [{ file: target, code: match[1] }] : []));
-}
-
 const membersAccessedOn = (code: string, identifier: string): string[] =>
   [
     ...withoutLiterals(code).matchAll(
@@ -242,14 +228,74 @@ const membersAccessedOn = (code: string, identifier: string): string[] =>
     ),
   ].flatMap((match) => (match[1] ? [match[1]] : []));
 
-function definitionsOf(
+const bindingsIn = (list: string): [string, string][] =>
+  list.split(",").flatMap((binding) => {
+    const [first = "", second = first] = binding
+      .trim()
+      .replace(/^type\s+/, "")
+      .split(/\s+as\s+/);
+    return first.trim() === "" ? [] : [[first.trim(), second.trim()]];
+  });
+
+function resolveImport(
+  run: RecordedRun,
+  from: Manifest,
+  specifier: string,
+  exportName: string,
+  seen: Set<string>,
+): Definition[] {
+  const target = importedModule(run, from, specifier);
+  if (target === undefined) return [{ file: from, code: JSON.stringify(specifier) }];
+  return resolveExport(run, target, exportName, seen);
+}
+
+function resolveExport(
+  run: RecordedRun,
+  file: Manifest,
+  exportName: string,
+  seen: Set<string>,
+): Definition[] {
+  const key = `export\0${file.path}\0${exportName}`;
+  if (seen.has(key)) return [];
+  seen.add(key);
+  const name = escapeRegExp(exportName);
+  const declared =
+    exportName === "default"
+      ? [...file.text.matchAll(/\bexport\s+default\s+(?:function\s+|class\s+)?([^;\n]*)/g)].flatMap(
+          (match) => (match[1] ? [{ file, code: match[1] }] : []),
+        )
+      : new RegExp(
+            `\\bexport\\s+(?:declare\\s+)?(?:const|let|var|function\\*?|class|enum)\\s+${name}\\b`,
+          ).test(file.text)
+        ? [{ file, code: exportName }]
+        : [];
+  const listed = [
+    ...file.text.matchAll(/\bexport\s+(?:type\s+)?\{([^}]*)\}(?:\s*from\s*["']([^"']*)["'])?/g),
+  ].flatMap(([, list = "", specifier]) =>
+    bindingsIn(list)
+      .filter(([, exported]) => exported === exportName)
+      .flatMap(([local]) =>
+        specifier === undefined
+          ? [{ file, code: local }]
+          : resolveImport(run, file, specifier, local, seen),
+      ),
+  );
+  const explicit = [...declared, ...listed];
+  if (explicit.length > 0 || exportName === "default") return explicit;
+  return [...file.text.matchAll(/\bexport\s+\*\s+from\s+["']([^"']*)["']/g)].flatMap(
+    ([, specifier = ""]) => resolveImport(run, file, specifier, exportName, seen),
+  );
+}
+
+function resolveLocal(
   run: RecordedRun,
   file: Manifest,
   identifier: string,
   members: string[],
+  seen: Set<string>,
 ): Definition[] {
   const name = escapeRegExp(identifier);
-  const local = [
+  const declared = [
     new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*(?::[^=\\n]+)?=\\s*([^;\\n]*)`, "g"),
     new RegExp(`(?:^|[{,\\s])${name}\\s*:\\s*([^,;\\n}]*)`, "gm"),
   ].flatMap((pattern) =>
@@ -257,34 +303,20 @@ function definitionsOf(
       match[1] ? [{ file, code: match[1] }] : [],
     ),
   );
-  const clauses = [
-    ...file.text.matchAll(/\b(import|export)\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
-  ];
-  const starExports = clauses.flatMap(([, keyword, clause = "", specifier = ""]) =>
-    keyword === "export" && clause.trim() === "*" ? [specifier] : [],
-  );
-  const imported = clauses.flatMap(([, keyword = "", clause = "", specifier = ""]) => {
-    const defaultName = keyword === "import" ? /^([A-Za-z_$][\w$]*)/.exec(clause)?.[1] : undefined;
-    if (defaultName === identifier) return importedBinding(run, file, specifier, "default");
-    if (keyword === "export" && clause.trim() === "*") return [];
+  const imported = [
+    ...file.text.matchAll(/\bimport\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
+  ].flatMap(([, clause = "", specifier = ""]) => {
+    if (/^([A-Za-z_$][\w$]*)/.exec(clause)?.[1] === identifier)
+      return resolveImport(run, file, specifier, "default", seen);
     if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
       return members.length > 0
-        ? members.flatMap((member) => importedBinding(run, file, specifier, member))
+        ? members.flatMap((member) => resolveImport(run, file, specifier, member, seen))
         : [{ file, code: JSON.stringify(specifier) }];
-    const named = /\{([^}]*)\}/.exec(clause)?.[1] ?? "";
-    return named.split(",").flatMap((binding) => {
-      const [exported = "", local = exported] = binding
-        .trim()
-        .replace(/^type\s+/, "")
-        .split(/\s+as\s+/);
-      return local.trim() === identifier
-        ? importedBinding(run, file, specifier, exported.trim())
-        : [];
-    });
+    return bindingsIn(/\{([^}]*)\}/.exec(clause)?.[1] ?? "")
+      .filter(([, local]) => local === identifier)
+      .flatMap(([exported]) => resolveImport(run, file, specifier, exported, seen));
   });
-  const explicit = [...local, ...imported];
-  if (explicit.length > 0 || identifier === "default") return explicit;
-  return starExports.flatMap((specifier) => importedBinding(run, file, specifier, identifier));
+  return [...declared, ...imported];
 }
 
 type Resolution = "refers" | "elsewhere" | "unresolved";
@@ -302,7 +334,7 @@ function resolveIntegration(
   );
   for (const identifier of identifiers) seen.add(`${file.path}\0${identifier}`);
   const definitions = identifiers.flatMap((identifier) =>
-    definitionsOf(run, file, identifier, membersAccessedOn(expression, identifier)),
+    resolveLocal(run, file, identifier, membersAccessedOn(expression, identifier), seen),
   );
   if (definitions.length === 0) return identifiers.length > 0 ? "unresolved" : "elsewhere";
   const nested = definitions.map((definition) =>
