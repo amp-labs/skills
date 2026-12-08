@@ -1,8 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
 
 const [suite, ...agentEvalArgs] = process.argv.slice(2);
 if (!suite) {
@@ -13,7 +12,7 @@ if (!suite) {
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 for (const file of [".env.local", ".env"]) {
   const path = join(packageRoot, file);
-  if (existsSync(path)) Object.assign(process.env, parseEnv(readFileSync(path, "utf-8")));
+  if (existsSync(path)) process.loadEnvFile(path);
 }
 
 const runInSuite = (script: string, args: string[]): number =>
