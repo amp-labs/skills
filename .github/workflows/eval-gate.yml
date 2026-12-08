@@ -70,6 +70,11 @@ jobs:
       - env:
           CHANGES: ${{ needs.changes.result }}
           EVALS: ${{ needs.evals.result }}
+          VERDICT: ${{ needs.evals.outputs.verdict }}
         run: |
-          echo "arms to compare: $CHANGES, evals: $EVALS"
+          echo "arms to compare: $CHANGES, evals: $EVALS, verdict: ${VERDICT:-none}"
+          if [ "$EVALS" != skipped ] && [ "$VERDICT" != pass ]; then
+            echo "::error::Verdict ${VERDICT:-missing}. The eval report lists each hard-rule violation."
+            exit 1
+          fi
           [ "$CHANGES" = success ] && { [ "$EVALS" = success ] || [ "$EVALS" = skipped ]; }

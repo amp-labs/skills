@@ -93,11 +93,10 @@ function modelOfRun(runDir: string): string {
   return "";
 }
 
-const resultsIn = (runDir: string, arm: string, modelDir: string): ScenarioResult[] =>
-  directories(runDir).flatMap((scenario) => {
-    const result = scenarioResult(join(runDir, scenario));
-    return result ? [{ arm, modelDir, scenario, ...result }] : [];
-  });
+type ScenarioDir = { arm: string; modelDir: string; scenario: string; dir: string };
+
+const scenarioDirsIn = (runDir: string, arm: string, modelDir: string): ScenarioDir[] =>
+  directories(runDir).map((scenario) => ({ arm, modelDir, scenario, dir: join(runDir, scenario) }));
 
 function armLayout(armDir: string): { modelDirs: string[]; singleModelRun: string | undefined } {
   const children = directories(armDir);
@@ -107,17 +106,35 @@ function armLayout(armDir: string): { modelDirs: string[]; singleModelRun: strin
   };
 }
 
-export function latestResults(resultsDir: string, arm: string): ScenarioResult[] {
+const runDirectories = (scenarioDir: string): string[] =>
+  directories(scenarioDir)
+    .filter((name) => /^run-\d+$/.test(name))
+    .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
+
+function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir[] {
   const armDir = join(resultsDir, arm);
   const { modelDirs, singleModelRun } = armLayout(armDir);
   const byModel = modelDirs.flatMap((modelDir) => {
     const latest = directories(join(armDir, modelDir)).at(-1);
-    return latest ? resultsIn(join(armDir, modelDir, latest), arm, modelDir) : [];
+    return latest ? scenarioDirsIn(join(armDir, modelDir, latest), arm, modelDir) : [];
   });
   if (!singleModelRun) return byModel;
   const runDir = join(armDir, singleModelRun);
-  return [...byModel, ...resultsIn(runDir, arm, modelOfRun(runDir))];
+  return [...byModel, ...scenarioDirsIn(runDir, arm, modelOfRun(runDir))];
 }
+
+export const latestResults = (resultsDir: string, arm: string): ScenarioResult[] =>
+  latestScenarioDirs(resultsDir, arm).flatMap(({ dir, ...where }) => {
+    const result = scenarioResult(dir);
+    return result ? [{ ...where, ...result }] : [];
+  });
+
+type RunDir = Omit<ScenarioDir, "dir"> & { run: string; dir: string };
+
+export const latestRuns = (resultsDir: string, arm: string): RunDir[] =>
+  latestScenarioDirs(resultsDir, arm).flatMap(({ dir, ...where }) =>
+    runDirectories(dir).map((run) => ({ ...where, run, dir: join(dir, run) })),
+  );
 
 export function onlyModelRun(resultsDir: string, arm: string): string | undefined {
   const armDir = join(resultsDir, arm);
@@ -133,11 +150,6 @@ export const count = (value: Mean | null): string =>
   value ? Math.round(value.mean).toLocaleString("en-US") : "-";
 
 export const average = (value: Mean | null): string => (value ? value.mean.toFixed(1) : "-");
-
-const runDirectories = (scenarioDir: string): string[] =>
-  directories(scenarioDir)
-    .filter((name) => /^run-\d+$/.test(name))
-    .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 
 const numberOr = (value: unknown, fallback: number): number =>
   typeof value === "number" ? value : fallback;
