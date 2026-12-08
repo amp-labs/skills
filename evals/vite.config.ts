@@ -12,9 +12,13 @@ const generatedScenarios = "matrix/evals/**";
 export default defineConfig({
   lint: {
     ignorePatterns: scenarioWorkspaces,
-    jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
+    jsPlugins: [
+      { name: "evals", specifier: "./lint-plugin.ts" },
+      { name: "test-output", specifier: "./no-hand-copied-output.js" },
+    ],
     rules: {
       "evals/no-comments": "error",
+      "test-output/no-hand-copied-output": "error",
       "typescript/no-explicit-any": "error",
       "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "typescript/no-non-null-assertion": "error",
@@ -28,6 +32,26 @@ export default defineConfig({
       "typescript/switch-exhaustiveness-check": "error",
       "no-console": "error",
     },
+    overrides: [
+      {
+        files: [
+          "journeys/evals/add-install-ui/EVAL.ts",
+          "journeys/evals/not-for-broken-sync/EVAL.ts",
+          "journeys/evals/returning-add-provider/EVAL.ts",
+        ],
+        rules: { "test-output/no-hand-copied-output": "off" },
+      },
+      {
+        files: ["no-hand-copied-output.js"],
+        rules: {
+          "typescript/no-unsafe-argument": "off",
+          "typescript/no-unsafe-assignment": "off",
+          "typescript/no-unsafe-call": "off",
+          "typescript/no-unsafe-member-access": "off",
+          "typescript/no-unsafe-return": "off",
+        },
+      },
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
