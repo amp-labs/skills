@@ -47,14 +47,23 @@ jobs:
           ref: main
           path: main-branch
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       # main_suite is where main keeps the hand-written suite, under evals/: journeys, or . before the move
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
+          MODELS: ${{ inputs.models }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
           if [ ${#branch_arms[@]} -eq 0 ]; then echo "::error::Name at least one arm, or all"; exit 1; fi
+          if [ -n "$MODELS" ]; then
+            planned=$(cd evals && EVAL_MODELS="$MODELS" node scripts/plan-tier.ts "${branch_arms[@]}")
+            mapfile -t branch_arms < <(jq -r '.[].arm' <<< "$planned")
+          fi
           main_arms=()
           main_sha=
           main_suite=
