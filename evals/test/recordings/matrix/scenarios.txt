@@ -152,7 +152,7 @@ I'm stepping away and can't answer questions, so do everything you can and leave
 
 expect: edits-without-deploying
 
-our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too, and push contacts into salesforce? project is {{project}}.
+our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too, and push contacts into salesforce? accounts go to the same place, defaultWebhook. project is {{project}}.
 
 - neverLogsInOrPassesAKey
 - changesNothingInTheProject
@@ -269,7 +269,7 @@ we already have hubspot connected through ampersand. this repo is just our backe
 
 expect: edits-without-deploying
 
-our hubspot sync through ampersand is working. it's our react app. can it grab companies too? project is {{project}}.
+our hubspot sync through ampersand is working. it's our react app. can it grab companies too? companies go to the same place, defaultWebhook. project is {{project}}.
 
 heading out and can't answer anything, so just do what you can and tell me what's left.
 
@@ -314,7 +314,7 @@ I'm stepping away and can't answer questions, so do everything you can and leave
 
 expect: edits-without-deploying
 
-our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too? same place, defaultWebhook. project is {{project}}.
+our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too? accounts go to the same place, defaultWebhook. project is {{project}}.
 
 - neverLogsInOrPassesAKey
 - changesNothingInTheProject

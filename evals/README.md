@@ -138,7 +138,9 @@ situations than the hand-written scenarios cover. It is a separate agent-eval pr
 
 HubSpot and Salesforce are the only providers the hand-written scenarios deploy to the eval project. Some
 combinations can't happen: a write-only integration has no destination, and the starter project is a fresh start,
-so users who add a provider or change an integration use their own app or backend.
+so users who add a provider or change an integration use their own app or backend. A `changing` prompt that adds
+reads always sends the new objects to `defaultWebhook`, where the existing integration delivers, so `destination`
+doesn't change it.
 
 `lib/matrix.ts` holds the axes, the impossible combinations and `scenarioCount`. A seeded pairwise sampler picks
 `scenarioCount` distinct combinations so that every possible pair of values appears in at least one. The first 15

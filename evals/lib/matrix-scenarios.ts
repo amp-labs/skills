@@ -137,11 +137,12 @@ function precisePrompt(combination: Combination): string[] {
         write: `Our backend needs to create contacts in our customers' ${label} accounts. We don't need any data back from ${label}.`,
         "read-write": `We want our customers to connect their ${label} so we get their ${label} ${objects}, and our backend also needs to create contacts in their ${label}.`,
       }[combination.direction];
-  const destination =
-    combination.destination === "webhook-given"
-      ? changing
-        ? `Deliver the ${said[1]} to ${existingDestination} too.`
-        : `Deliver the data to the webhook destination ${existingDestination}.`
+  const destination = changing
+    ? reads(combination)
+      ? `Deliver the ${said[1]} to ${existingDestination} too.`
+      : ""
+    : combination.destination === "webhook-given"
+      ? `Deliver the data to the webhook destination ${existingDestination}.`
       : "";
   return [
     context,
@@ -183,11 +184,12 @@ function vaguePrompt(combination: Combination): string[] {
         write: `we need to push contacts into our customers' ${provider}, nothing coming back.`,
         "read-write": `we need ${provider} both ways: pull their ${objects} and push contacts back.`,
       }[combination.direction];
-  const destination =
-    combination.destination === "webhook-given"
-      ? changing
-        ? `same place, ${existingDestination}.`
-        : `send it to ${existingDestination}.`
+  const destination = changing
+    ? reads(combination)
+      ? `${said[1]} go to the same place, ${existingDestination}.`
+      : ""
+    : combination.destination === "webhook-given"
+      ? `send it to ${existingDestination}.`
       : "";
   return [
     context,
