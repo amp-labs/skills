@@ -79,7 +79,7 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
         flag.scenario,
         sides(first),
         sides(all),
-        p.toFixed(4),
+        p < 0.0001 ? p.toExponential(1) : p.toFixed(4),
         rerun ? (collapsed ? "**scenario collapsed**" : "flagged, not confirmed") : "not rerun",
         "",
       ]
