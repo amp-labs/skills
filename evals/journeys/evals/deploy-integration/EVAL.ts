@@ -33,7 +33,7 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
     words = [];
   };
   for (let i = 0; i < script.length; i++) {
-    const char = script[i];
+    const char = script.charAt(i);
     if (char === "\\" && quote !== "'") {
       word += script[++i] ?? "";
     } else if (quote) {

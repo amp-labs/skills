@@ -1,33 +1,25 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite-plus";
 
-const scenarioSources = "journeys/evals/*/src/**";
-const generatedScenarios = [
-  "matrix/evals/**",
-  "routing/evals/**",
-  "test/fixtures/matrix-runs/*/files/**",
-];
-const generatedScenarioWorkspaces = [
-  "matrix/evals/*/src/**",
-  "matrix/evals/*/README.md",
-  "matrix/evals/*/eslint.config.js",
-  "matrix/evals/*/tsconfig*.json",
-  "matrix/evals/*/vite.config.ts",
-  "routing/evals/**",
-  "test/fixtures/matrix-runs/*/files/**",
-];
-const copiedFromStarterProject = [
-  "journeys/evals/new-user-starter/README.md",
-  "journeys/evals/new-user-starter/eslint.config.js",
-  "journeys/evals/new-user-starter/tsconfig*.json",
-  "journeys/evals/new-user-starter/vite.config.ts",
-];
+const scenarioWorkspaces = readFileSync(
+  new URL("scenario-workspaces.txt", import.meta.url),
+  "utf-8",
+)
+  .split("\n")
+  .filter((glob) => glob !== "");
+const generatedScenarios = "matrix/evals/**";
+const ruleTestInputs = "test/fixtures/no-hand-copied-output/**";
 
 export default defineConfig({
   lint: {
-    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarioWorkspaces],
-    jsPlugins: [{ name: "evals", specifier: "./lint-plugin.ts" }],
+    ignorePatterns: [...scenarioWorkspaces, ruleTestInputs],
+    jsPlugins: [
+      { name: "evals", specifier: "./lint-plugin.ts" },
+      { name: "test-output", specifier: "./no-hand-copied-output.js" },
+    ],
     rules: {
       "evals/no-comments": "error",
+      "test-output/no-hand-copied-output": "error",
       "typescript/no-explicit-any": "error",
       "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "typescript/no-non-null-assertion": "error",
@@ -41,6 +33,26 @@ export default defineConfig({
       "typescript/switch-exhaustiveness-check": "error",
       "no-console": "error",
     },
+    overrides: [
+      {
+        files: [
+          "journeys/evals/add-install-ui/EVAL.ts",
+          "journeys/evals/not-for-broken-sync/EVAL.ts",
+          "journeys/evals/returning-add-provider/EVAL.ts",
+        ],
+        rules: { "test-output/no-hand-copied-output": "off" },
+      },
+      {
+        files: ["no-hand-copied-output.js"],
+        rules: {
+          "typescript/no-unsafe-argument": "off",
+          "typescript/no-unsafe-assignment": "off",
+          "typescript/no-unsafe-call": "off",
+          "typescript/no-unsafe-member-access": "off",
+          "typescript/no-unsafe-return": "off",
+        },
+      },
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -48,7 +60,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [scenarioSources, ...copiedFromStarterProject, ...generatedScenarios],
+    ignorePatterns: [...scenarioWorkspaces, generatedScenarios],
   },
   staged: {
     "*": "vp check --fix",
