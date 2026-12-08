@@ -1,0 +1,6 @@
+$ node scripts/release-arms.ts <skills: added-skill> <baseline skills: removed-skill>
+exit code: 1
+stdout:
+
+stderr:
+No skill is in both sides' skills, so there is nothing to compare

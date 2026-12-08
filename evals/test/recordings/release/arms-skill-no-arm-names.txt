@@ -1,0 +1,6 @@
+$ node scripts/release-arms.ts <skills: unarmed-skill> <baseline skills: unarmed-skill>
+exit code: 1
+stdout:
+
+stderr:
+No arm in journeys/experiments names unarmed-skill

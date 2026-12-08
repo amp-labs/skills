@@ -1,0 +1,7 @@
+$ node scripts/release-arms.ts <skills: ampersand added-skill> <baseline skills: ampersand removed-skill>
+exit code: 0
+stdout:
+claude-ampersand codex-ampersand
+
+stderr:
+Skills in both: ampersand

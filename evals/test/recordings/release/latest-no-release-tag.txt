@@ -1,0 +1,6 @@
+$ printf 'amp-cli-v0.0.1\n' | node scripts/latest-release.ts
+exit code: 1
+stdout:
+
+stderr:
+No release tag like v1.2.3 among the tags on standard input

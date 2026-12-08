@@ -1,11 +1,13 @@
 name: eval-weekly
 
 on:
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
     inputs:
       baseline:
-        description: Git ref whose skills to compare this branch's skills with
-        required: true
+        description: Git ref whose skills to compare this branch's skills with. Empty takes the latest release tag
+        default: ""
       models:
         description: Models to run, separated by spaces. Empty runs each arm on all its models
         default: ""
@@ -20,17 +22,48 @@ concurrency:
   group: eval-weekly
 
 jobs:
+  baseline:
+    name: pick the release and arms
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      arms: ${{ steps.pick.outputs.arms }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - id: pick
+        env:
+          BASELINE: ${{ inputs.baseline }}
+        run: |
+          ref=${BASELINE:-$(git tag --list 'v*' | node evals/scripts/latest-release.ts)}
+          sha=$(git rev-parse -q --verify "$ref^{commit}" || git rev-parse --verify "origin/$ref^{commit}")
+          mkdir -p "$RUNNER_TEMP/baseline"
+          git archive "$sha" skills | tar -x -C "$RUNNER_TEMP/baseline"
+          arms=$(node evals/scripts/release-arms.ts skills "$RUNNER_TEMP/baseline/skills")
+          echo "Comparing with $ref ($sha) on: $arms"
+          {
+            echo "ref=$ref"
+            echo "arms=$arms"
+          } >> "$GITHUB_OUTPUT"
+
   evals:
     name: compare with the release
+    needs: baseline
     permissions:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/run-evals.yml
     secrets: inherit
     with:
-      arms: claude-ampersand
+      arms: ${{ needs.baseline.outputs.arms }}
       report: eval-weekly
       models: ${{ inputs.models }}
       scenarios: ${{ inputs.scenarios }}
       compare: true
-      base-ref: ${{ inputs.baseline }}
+      base-ref: ${{ needs.baseline.outputs.ref }}

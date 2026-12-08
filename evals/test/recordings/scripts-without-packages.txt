@@ -1,3 +1,5 @@
+eval-weekly.yml baseline: scripts/latest-release.ts loads
+eval-weekly.yml baseline: scripts/release-arms.ts loads
 run-evals.yml retries: scripts/retry-cells.ts loads
 run-evals.yml flags: scripts/merge-retries.ts loads
 run-evals.yml flags: scripts/collapse-flags.ts loads

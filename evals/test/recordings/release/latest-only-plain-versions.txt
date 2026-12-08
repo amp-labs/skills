@@ -1,0 +1,6 @@
+$ printf 'v0.1.0\nv1.0.0-rc.1\namp-cli-v0.0.1\nv2' | node scripts/latest-release.ts
+exit code: 0
+stdout:
+v0.1.0
+
+stderr:

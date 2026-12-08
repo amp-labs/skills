@@ -1,0 +1,6 @@
+$ printf 'v0.1.0\nv0.10.0\nv0.9.3\nv0.2.0' | node scripts/latest-release.ts
+exit code: 0
+stdout:
+v0.10.0
+
+stderr:
