@@ -13,4 +13,10 @@ Checked 3 usable of 3 planned runs on main. Hard-rule violations, reported only:
 
 No scenario failed enough more runs on this branch than on main to rerun it.
 
+Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. An arm is worse, which fails the gate, when p is at most 0.02 divided by the number of arms compared. The drop is main's pass rate minus this branch's, in points, with an approximate 95% interval.
+
+| Arm | Models × scenarios | Runs passed, main → branch | Drop, points | 95% interval | p | Worse at | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-ampersand | 1 | 2/3 → 3/3 | -33.3 | -79.2 to 29.1 | 1.0000 | p ≤ 0.0200 | no significant drop |
+
 stderr:

@@ -1,0 +1,18 @@
+{
+  "totalRuns": 3,
+  "passedRuns": 3,
+  "passRate": "100%",
+  "meanDuration": 383.5026666666667,
+  "usage": {
+    "runsWithUsage": 3,
+    "totalTokens": 293913,
+    "inputTokens": 34,
+    "outputTokens": 3781,
+    "cacheReadTokens": 262715,
+    "cacheWriteTokens": 27383,
+    "meanTotalTokens": 97971
+  },
+  "fingerprint": "cb183403da6d7d91985cf3173aa852527fe0f85bbed0b42e77f869ec8d8fd369",
+  "contentFingerprint": "6d8ea58e612eb0f4d5de91acc8120d47ec929ab296312e03aa305696efeb57fe",
+  "reuseCompatibilityFingerprint": "d5630d23247a7d29ce3ff7832911b29a71a315ab0810134c590659ac6db405ce"
+}

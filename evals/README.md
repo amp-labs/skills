@@ -238,19 +238,19 @@ table; transcripts stay out of CI because the repository is public.
 - `eval-weekly` compares `main` with the skills of the latest `v*` release every Monday, or runs only `main` when they
   are identical. Unless `main`'s verdict is `pass`, it opens or comments on an `eval-drift` issue. `baseline` sets the ref.
 
-Each arm runs in its own job, so a full run takes about as long as its slowest arm. Both sides run this change's eval
-code; `main`'s side takes only its skills from the merge base. A planned run with no result, an infrastructure error, or
-checks that did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs**
-starts over. The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the
-arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm.
-The verdict is `broke` when a run on the branch fails a check named `hard rule: ...` or a scenario collapses, and
-`invalid` when a run stays unusable; the report lists each one. A scenario is flagged when the branch fails at least 2
-more of a model's runs than `main`, or 3 more across an arm's models; each flagged model then runs it 6 more times on
-both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs gives p < 0.005. The check
-also fails when an arm passes significantly less often than on `main` (p < 0.05), counting only the model and scenario
-pairs both sides ran, so adding one is not a regression; the table also shows each side's mean time, tokens, and tool
-calls. Pull requests that change nothing it covers pass without running evals. Pull requests from forks cannot use the
-keys, so the check fails when they change a skill or the harness.
+Each arm runs in its own job, so a run takes as long as its slowest arm. Both sides run this change's eval code;
+`main`'s side takes only its skills from the merge base. A run with no result, an infrastructure error, or checks that
+did not all run is retried once. The `eval-gate` check runs on every pull request that is ready for review. A change to
+a skill runs the arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files
+runs every arm. The verdict is `broke` when a branch run fails a `hard rule: ...` check or a scenario collapses, else
+`worse` when an arm fails more runs than `main`, else `invalid` when a run stays unusable. A scenario is flagged when
+the branch fails at least 2 more of a model's runs than `main`, or 3 more across an arm's models; each flagged model
+then runs it 6 more times on both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs
+gives p < 0.005. An arm is worse when a one-sided exact test within each model and scenario, conditional on its failed
+runs, gives p ≤ 0.02 divided by the arms compared (`test/recordings/worse-rule.txt`). The check also fails when an arm
+passes significantly less often than on `main` over all its runs (p < 0.05). Only pairs both sides ran count; the table
+shows each side's mean time, tokens, and tool calls. Pull requests that change nothing it covers pass without evals;
+ones from forks can't use the keys, so the check fails when they change a skill or the harness.
 
 ## Checks
 

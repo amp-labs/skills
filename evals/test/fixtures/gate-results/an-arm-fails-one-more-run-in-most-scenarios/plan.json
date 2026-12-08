@@ -1,0 +1,142 @@
+[
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "deploy-integration",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "extend-integration",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "new-user-own-app",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "new-user-starter",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "not-for-broken-sync",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "receive-webhooks",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "returning-add-provider",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "setup-asks-before-deploying",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "write-only",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "deploy-integration",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "extend-integration",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "new-user-own-app",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "new-user-starter",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "not-for-broken-sync",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "receive-webhooks",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "returning-add-provider",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "setup-asks-before-deploying",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-sonnet-5-5",
+    "scenario": "write-only",
+    "runs": 3
+  }
+]

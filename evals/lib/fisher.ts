@@ -1,6 +1,6 @@
 export type Counts = { passed: number; total: number };
 
-function choose(n: number, k: number): number {
+export function choose(n: number, k: number): number {
   if (k < 0 || k > n) return 0;
   let value = 1;
   for (let i = 1; i <= k; i++) value = (value * (n - k + i)) / i;

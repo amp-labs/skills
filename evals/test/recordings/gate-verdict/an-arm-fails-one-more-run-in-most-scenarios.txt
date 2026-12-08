@@ -1,0 +1,18 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/plan.json test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/branch test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/main test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/confirmed/branch test/fixtures/gate-results/an-arm-fails-one-more-run-in-most-scenarios/confirmed/main
+exit code: 1
+stdout:
+### Verdict: worse
+
+Checked 30 usable of 30 planned runs on this branch: no hard-rule violations.
+
+Checked 30 usable of 30 planned runs on main: no hard-rule violations.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
+
+Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. An arm is worse, which fails the gate, when p is at most 0.02 divided by the number of arms compared. The drop is main's pass rate minus this branch's, in points, with an approximate 95% interval.
+
+| Arm | Models × scenarios | Runs passed, main → branch | Drop, points | 95% interval | p | Worse at | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| claude-ampersand | 10 | 30/30 → 22/30 | 26.7 | 9.8 to 44.4 | 0.0039 | p ≤ 0.0200 | **worse** |
+
+stderr:

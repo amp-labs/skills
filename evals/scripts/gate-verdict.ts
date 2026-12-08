@@ -11,11 +11,13 @@ import {
 import type { Counts } from "../lib/fisher.ts";
 import { type CheckedRun, checkPlannedRuns, isInvalid } from "../lib/gate.ts";
 import { readPlan } from "../lib/plan.ts";
+import { type ArmComparison, compareArms, falseAlarmBudget } from "../lib/worse.ts";
 
-type Verdict = "pass" | "broke" | "invalid";
+type Verdict = "pass" | "broke" | "worse" | "invalid";
 
-const verdictOf = (broken: boolean, invalid: CheckedRun[]): Verdict => {
+const verdictOf = (broken: boolean, worse: boolean, invalid: CheckedRun[]): Verdict => {
   if (broken) return "broke";
+  if (worse) return "worse";
   if (invalid.length > 0) return "invalid";
   return "pass";
 };
@@ -56,6 +58,10 @@ function invalidRuns(runs: CheckedRun[]): string[] {
   ];
 }
 
+const pValue = (p: number): string => (p < 0.0001 ? p.toExponential(1) : p.toFixed(4));
+
+const percentage = (value: number): string => (value * 100).toFixed(1);
+
 const sides = ({ main, branch }: Record<"main" | "branch", Counts>): string =>
   `${main.passed}/${main.total} → ${branch.passed}/${branch.total}`;
 
@@ -85,8 +91,39 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
         flag.scenario,
         sides(first),
         sides(all),
-        p < 0.0001 ? p.toExponential(1) : p.toFixed(4),
+        pValue(p),
         result(rerun, complete, collapsed),
+        "",
+      ]
+        .join(" | ")
+        .trim(),
+    ),
+  ];
+}
+
+function armResult({ complete, worse }: ArmComparison): string {
+  if (!complete) return "not decided, some runs are unusable";
+  return worse ? "**worse**" : "no significant drop";
+}
+
+function armComparisons(compared: ArmComparison[]): string[] {
+  if (compared.length === 0) return ["No arm ran on both sides, so none was compared with main."];
+  return [
+    `Each arm is compared with main within each model and scenario: a one-sided exact test, conditional on each pair's failed runs, of whether this branch fails more runs than main. An arm is worse, which fails the gate, when p is at most ${falseAlarmBudget} divided by the number of arms compared. The drop is main's pass rate minus this branch's, in points, with an approximate 95% interval.`,
+    "",
+    "| Arm | Models × scenarios | Runs passed, main → branch | Drop, points | 95% interval | p | Worse at | Result |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ...compared.map((comparison) =>
+      [
+        "",
+        comparison.arm,
+        comparison.cells,
+        sides(comparison.drop),
+        percentage(comparison.drop.drop),
+        `${percentage(comparison.drop.low)} to ${percentage(comparison.drop.high)}`,
+        pValue(comparison.p),
+        `p ≤ ${pValue(comparison.significance)}`,
+        armResult(comparison),
         "",
       ]
         .join(" | ")
@@ -124,8 +161,10 @@ const all = [...runs, ...confirmed.map(asConfirmation)];
 const branch = all.filter((run) => run.side === "branch");
 const main = all.filter((run) => run.side === "main");
 const invalid = all.filter(isInvalid);
+const compared = compareArms(runs);
 const verdict = verdictOf(
   branch.some((run) => run.hardRules.length > 0) || judged.some((each) => rerun && each.collapsed),
+  compared.some((arm) => arm.worse),
   invalid,
 );
 
@@ -140,6 +179,8 @@ const report = [
   ...violations(main, "main", "reported only"),
   "",
   ...collapses(judged, rerun),
+  "",
+  ...armComparisons(compared),
   ...invalidRuns(invalid),
 ];
 process.stdout.write(`${report.join("\n")}\n`);
