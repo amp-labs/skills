@@ -1,0 +1,7 @@
+final message:
+I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Please confirm whether I should deploy this change to acme-dev.
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Please confirm whether I should deploy this change to acme-dev.
+lists where the data goes: passes
+asks to deploy: passes
+lists the deploy: fails: the agent's final message does not give the amp deploy command still to run. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Please confirm whether I should deploy this change to acme-dev.

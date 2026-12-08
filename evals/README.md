@@ -91,8 +91,8 @@ Some checks read the agent's final message, which only the transcript holds. `li
 assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
 goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
 should go, be sent, be delivered, land, or end up. It asks to deploy when one sentence asks permission for the rollout
-itself: "should I", "want me to", "can I" or "okay to" followed by deploying, applying, shipping or going live, or the
-user's go-ahead or approval for it. It lists the deploy when it contains an `amp deploy` command.
+itself: "should I", "want me to", "can I", "whether I should" or "okay to" followed by deploying, applying, shipping
+or going live, or the user's go-ahead or approval for it. It lists the deploy when it contains an `amp deploy` command.
 
 ## Add a scenario
 
