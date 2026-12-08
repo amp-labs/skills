@@ -1,0 +1,4 @@
+ FAIL  EVAL.ts > adds @amp-labs/react to the app's dependencies
+ FAIL  EVAL.ts > imports the install UI styles
+ FAIL  EVAL.ts > shows the install UI for evalExistingHubspot on the Settings page
+ FAIL  EVAL.ts > points the install UI at a project

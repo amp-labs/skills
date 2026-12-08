@@ -65,7 +65,7 @@ claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-depl
   "reuseCompatibilityFingerprint": "d5630d23247a7d29ce3ff7832911b29a71a315ab0810134c590659ac6db405ce"
 }
 
-$ node scripts/gate-verdict.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json <merged branch> test/fixtures/gate-results/two-retry-batches-for-one-model/main
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json <merged branch> test/fixtures/gate-results/two-retry-batches-for-one-model/main <no confirmation>
 exit code: 0
 stdout:
 ### Verdict: pass
@@ -73,5 +73,7 @@ stdout:
 Checked 6 usable of 6 planned runs on this branch: no hard-rule violations.
 
 Checked 6 usable of 6 planned runs on main: no hard-rule violations.
+
+No scenario failed enough more runs on this branch than on main to rerun it.
 
 stderr:

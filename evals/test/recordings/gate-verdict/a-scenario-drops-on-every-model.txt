@@ -1,0 +1,16 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/a-scenario-drops-on-every-model/plan.json test/fixtures/gate-results/a-scenario-drops-on-every-model/branch test/fixtures/gate-results/a-scenario-drops-on-every-model/main test/fixtures/gate-results/a-scenario-drops-on-every-model/confirmed/branch test/fixtures/gate-results/a-scenario-drops-on-every-model/confirmed/main
+exit code: 1
+stdout:
+### Verdict: broke
+
+Checked 27 usable of 27 planned runs on this branch: no hard-rule violations.
+
+Checked 27 usable of 27 planned runs on main: no hard-rule violations.
+
+These scenarios failed more runs on this branch than on main, so each one ran 6 more times on both sides, alternating. A collapse, which fails the gate, needs p < 0.005 in a one-sided Fisher exact test over all the runs.
+
+| Flagged on | Arm | Model | Scenario | First runs, main → branch | All runs, main → branch | p | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| all its models | claude-ampersand | claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5 | add-install-ui | 9/9 → 6/9 | 27/27 → 12/27 | 2.0e-6 | **scenario collapsed** |
+
+stderr:

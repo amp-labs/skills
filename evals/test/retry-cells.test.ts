@@ -63,6 +63,8 @@ test.each(["a-retry-passes-after-a-rule-broke", "two-retry-batches-for-one-model
       `${fixture}/plan.json`,
       results,
       `${fixture}/main`,
+      `${fixture}/confirmed/branch`,
+      `${fixture}/confirmed/main`,
     ]);
     const recording = [
       `$ node scripts/merge-retries.ts ${fixture}/plan.json branch <${fixture}/branch> <${fixture}/retried>`,
@@ -73,7 +75,7 @@ test.each(["a-retry-passes-after-a-rule-broke", "two-retry-batches-for-one-model
       "after:",
       ...filesUnder(results),
       ...summariesUnder(results),
-      `$ node scripts/gate-verdict.ts ${fixture}/plan.json <merged branch> ${fixture}/main`,
+      `$ node scripts/gate-verdict.ts ${fixture}/plan.json <merged branch> ${fixture}/main <no confirmation>`,
       `exit code: ${verdict.status}`,
       "stdout:",
       verdict.stdout,

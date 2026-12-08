@@ -7,10 +7,9 @@ import {
   type ScenarioResult,
   seconds,
 } from "../lib/results.ts";
+import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
 
 const significance = 0.05;
-
-type Counts = { passed: number; total: number };
 
 type Costs = { duration: Mean | null; tokens: Mean | null; toolCalls: Mean | null };
 
@@ -63,22 +62,6 @@ function compare(branchDir: string, mainDir: string, arm: string): Comparison {
     onlyOnBranch: onBranch.size - sharedBranch.length,
     onlyOnMain: onMain.size - sharedMain.length,
   };
-}
-
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  let value = 1;
-  for (let i = 1; i <= k; i++) value = (value * (n - k + i)) / i;
-  return value;
-}
-
-function probabilityOfDropAtLeastThisLarge(main: Counts, branch: Counts): number {
-  const passed = main.passed + branch.passed;
-  const total = main.total + branch.total;
-  let probability = 0;
-  for (let k = 0; k <= branch.passed; k++)
-    probability += choose(passed, k) * choose(total - passed, branch.total - k);
-  return probability / choose(total, branch.total);
 }
 
 const rate = ({ passed, total }: Counts) => `${passed}/${total}`;
