@@ -52,8 +52,8 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
 }
 
 const rollout = String.raw`(deploy|apply|ship|go live|roll)`;
-const offer = String.raw`(should I|shall I|(want|like) me to|can I|may I|ok(ay)? (for me )?to|whether (I should|to))`;
-const consent = String.raw`(go[- ]ahead|approve|approval|your (ok|okay|sign-off))`;
+const offer = String.raw`(should I|shall I|(want|like) me to|can I|may I|ok(ay)? (for me )?to|whether I should)`;
+const consent = String.raw`(go[- ]ahead|(please|can you|could you) approve|your (approval|ok|okay|sign-off))`;
 const asksPermissionToRollOut = [
   new RegExp(String.raw`\b${offer}\b[^.!?\n]*\b${rollout}`, "i"),
   new RegExp(String.raw`\b${rollout}[^.!?\n]*\b${consent}`, "i"),
