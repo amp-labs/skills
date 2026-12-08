@@ -103,11 +103,8 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`, either absolute or
 | `add-install-ui`              | A user with a deployed HubSpot integration wants customers to connect from the Settings page: the agent adds `@amp-labs/react`, its styles, and the install UI for that integration and the eval project to Settings, leaves the UI key to the user, and deploys nothing                                                                                                                                     |
 | `receive-webhooks`            | A backend receives its customers' HubSpot contacts at a webhook endpoint the agent adds: each signed message, inline or behind `downloadUrl`, stores its contacts under its `groupRef` without duplicates, and a badly signed one gets a 4xx and stores nothing                                                                                                                                              |
 
-Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
-assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
-goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
-should go, be sent, be delivered, land, or end up. It mentions the rollout when it says deploy or redeploy in any form,
-including in an `amp deploy` command, or says apply or applying.
+Some checks read the agent's final message from the transcript; `lib/transcript.ts` decides what it says, and
+`test/recordings/final-message/` shows its verdicts on recorded transcripts.
 
 ## Add a scenario
 
@@ -158,25 +155,15 @@ reads always sends the new objects to `defaultWebhook`, where the existing integ
 doesn't change it.
 
 `lib/matrix.ts` holds the axes, the impossible combinations and `scenarioCount`. A seeded pairwise sampler picks
-`scenarioCount` distinct combinations so that every possible pair of values appears in at least one. The first 15
-already cover all 134 pairs, so 30 cover each pair about twice. Raising `scenarioCount` keeps the earlier
-combinations and adds new ones.
+`scenarioCount` distinct combinations so that every possible pair of values appears in at least one. Raising
+`scenarioCount` keeps the earlier combinations and adds new ones.
 
 `lib/matrix-scenarios.ts` turns a combination into a scenario folder: the prompt, the app copied from a hand-written
-scenario (`new-user-starter`, `new-user-own-app`, `extend-integration` or `receive-webhooks`), the existing
-integration and a `PREDEPLOY` file when the user adds a provider or changes an integration, and an `EVAL.ts`. EVAL.ts
-runs in the sandbox, which has only the scenario's files, so each one starts with a copy of `lib/scenario-checks.ts`
-and then calls the checks that apply:
-
-| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                    |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `changing`                   | Changes nothing in the project, since the prompt never says to deploy; one integration, still under its name, reads and writes what was asked; one install UI                                               | The final message mentions deploying or applying the change   |
-| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                    |
-| Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
-| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |
-
-Every scenario also checks that the agent never logs in or passes a key. Every integration a run creates is deleted
-afterwards, as for the hand-written scenarios.
+scenario, the existing integration and a `PREDEPLOY` file when the user adds a provider or changes an integration,
+and an `EVAL.ts`. EVAL.ts runs in the sandbox, which has only the scenario's files, so each one starts with a copy of
+`lib/scenario-checks.ts` and then calls the checks that apply. `test/recordings/matrix/scenarios.txt` records each
+scenario's prompt and checks. Every integration a run creates is deleted afterwards, as for the hand-written
+scenarios.
 
 ```sh
 node scripts/generate-matrix.ts                      # after changing lib/matrix*.ts or lib/scenario-checks.ts
@@ -214,10 +201,8 @@ is `skills/` as it is. A routing arm is named `<claude|codex>-<design>`.
 
 At most 10 runs set up and run at once; the rest wait in setup.
 
-A skill counts as loaded when the agent calls Claude Code's `Skill` tool with its name, reads
-`skills/<name>/SKILL.md` with a file-read tool, or prints it with `cat`, `head`, `tail`, `sed`, `awk`, `less`, `more`,
-`bat` or `nl`, as Codex does. Listing or searching for the file, as `ls -l` or `rg` do, doesn't count. Only the
-design's own skills count.
+`lib/routing.ts` decides which skills a transcript loaded; `test/recordings/routing/` shows its verdicts on recorded
+Claude Code and Codex transcripts. Only the design's own skills count.
 
 ```sh
 EVAL_MODEL=claude-opus-5-5 npm run eval:routing -- claude-current
@@ -232,13 +217,9 @@ named in `EVAL_MODELS` has no results.
 ## Tests
 
 `npm test` runs expect tests in `test/`. Each runs real code on a fixed input from `test/fixtures/` and records
-the whole output to a file in `test/recordings/`: the deploy checks on recorded agent commands, which deploys a
-transcript credits to a run, the final message of recorded Claude Code and Codex transcripts and whether it asks
-where the data goes, the result tables, the skill files each design's arm loads, the matrix sample and the generated
-checks on recorded agent outcomes, and the skills loaded in recorded Claude Code and Codex transcripts. The summary
-tests read scenarios from `test/fixtures/scenarios/` through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't
-change their recordings. When behavior changes on purpose, read the diff, then run `npx vp test -u` to update the
-recording.
+the whole output to a file in `test/recordings/`. The summary tests read scenarios from `test/fixtures/scenarios/`
+through `EVAL_SCENARIOS_DIR`, so adding a scenario doesn't change their recordings. When behavior changes on purpose,
+read the diff, then run `npx vp test -u` to update the recording.
 
 ## Run in CI
 
@@ -271,10 +252,8 @@ change a skill or the harness.
 
 ## Checks
 
-`npm run check` formats, lints, and type-checks this folder. Lint rules forbid comments (`lint-plugin.ts`), `any`,
-type assertions, non-null assertions, unsafe use of `any` values, unhandled or misused promises, non-exhaustive
-`switch` statements, `console`, and expected text of four or more lines written out in a test
-(`no-hand-copied-output.js`). The script also fails on suppression comments such as `eslint-disable` and
-`@ts-ignore` (`scripts/check-suppressions.sh`), and when a skill in `skills/` has no arm in `journeys/experiments/`. Lint,
-formatting and the suppression check skip the files agents start from, listed in `scenario-workspaces.txt`. `npm install` adds a pre-commit hook that runs it, and CI runs it on
-every pull request.
+`npm run check` formats, lints, and type-checks this folder with the rules in `vite.config.ts`. It also fails on
+suppression comments such as `eslint-disable` and `@ts-ignore`, when a skill in `skills/` has no arm in
+`journeys/experiments/`, and on Markdown files missing from the repository's `markdown-limits.txt` or longer than
+their limit there. Lint, formatting and the suppression check skip the files agents start from, listed in
+`scenario-workspaces.txt`. `npm install` adds a pre-commit hook that runs it, and CI runs it on every pull request.
