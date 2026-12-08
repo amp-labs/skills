@@ -28,13 +28,21 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       arms: ${{ steps.plan.outputs.arms }}
+      include: ${{ steps.plan.outputs.include }}
     steps:
       - uses: actions/checkout@v4
 
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          working-directory: evals
+
+      # Each arm runs the requested models of its agent; arms with none are left out of the run and the report
       - id: plan
         env:
           TIER: ${{ inputs.tier }}
           ARMS: ${{ inputs.arms }}
+          EVAL_MODELS: ${{ inputs.models }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/"$TIER"/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra arms <<< "$ARMS"
@@ -42,7 +50,9 @@ jobs:
           for arm in "${arms[@]}"; do
             if [ ! -f "evals/$TIER/experiments/$arm.ts" ]; then echo "::error::No arm $arm in evals/$TIER/experiments"; exit 1; fi
           done
-          echo "arms=$(jq -cn '$ARGS.positional' --args "${arms[@]}")" >> "$GITHUB_OUTPUT"
+          include=$(cd evals && node scripts/plan-tier.ts "${arms[@]}")
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          echo "arms=$(jq -c 'map(.arm)' <<< "$include")" >> "$GITHUB_OUTPUT"
 
   run:
     name: ${{ inputs.tier }} (${{ matrix.arm }})
@@ -53,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: ${{ fromJSON(needs.plan.outputs.arms) }}
+        include: ${{ fromJSON(needs.plan.outputs.include) }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -62,7 +72,7 @@ jobs:
       EVAL_EFFORT: ${{ inputs.effort }}
       TIER: ${{ inputs.tier }}
       ARM: ${{ matrix.arm }}
-      MODELS: ${{ inputs.models }}
+      MODELS: ${{ matrix.models }}
       RUNS: ${{ inputs.runs }}
     steps:
       - uses: actions/checkout@v4
@@ -96,7 +106,6 @@ jobs:
           results="$TIER/results"
           kept="$RUNNER_TEMP/results-by-model"
           for model in $MODELS; do
-            case "$model" in "$prefix"*) ;; *) continue ;; esac
             folder="$model"
             if [ "$prefix" = gpt- ]; then folder="$model?reasoningEffort=$EVAL_EFFORT"; fi
             mkdir -p "$kept/$folder"

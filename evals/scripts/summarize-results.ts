@@ -10,6 +10,7 @@ import {
   onlyModelRun,
   seconds,
 } from "../lib/results.ts";
+import { scheduledModels } from "../lib/tier-plan.ts";
 
 type Row = {
   arm: string;
@@ -52,6 +53,7 @@ async function experimentOf(arm: string): Promise<{ models: string[]; runs: numb
 }
 
 async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
+  if (plannedModels !== undefined && scheduledModels(arm, plannedModels).length === 0) return [];
   const experiment = await experimentOf(arm);
   const plannedRuns = repetitions === undefined ? 0 : experiment.runs * repetitions;
   const rows = latestResults(resultsDir, arm).map(({ passedRuns, totalRuns, ...result }) => ({

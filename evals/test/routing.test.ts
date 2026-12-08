@@ -110,10 +110,16 @@ const reportCases: Record<string, string[]> = {
   "one-model-run": ["test/fixtures/routing/results", "codex-current"],
   "planned-model-without-results": ["test/fixtures/routing/results", "claude-current"],
   "prompt-that-never-ran": ["test/fixtures/routing/results", "codex-current"],
+  "leaves-out-arms-without-scheduled-models": [
+    "test/fixtures/routing/results",
+    "claude-current",
+    "codex-current",
+  ],
 };
 
 const reportEnvs: Record<string, Record<string, string>> = {
   "planned-model-without-results": { EVAL_MODELS: "claude-opus-5-5 claude-sonnet-5-5 gpt-6-luna" },
+  "leaves-out-arms-without-scheduled-models": { EVAL_MODELS: "claude-opus-5-5" },
   "prompt-that-never-ran": { ROUTING_PROMPTS: "test/fixtures/routing/prompts-with-one-unrun.yaml" },
 };
 

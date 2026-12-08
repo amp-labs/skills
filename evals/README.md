@@ -227,7 +227,9 @@ table; transcripts stay out of CI because the repository is public.
 
 - Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort.
 - To run the scenario matrix or the routing check, set `tier` to `matrix` or `routing`, with, the arms from that tier's
-  `experiments/` and the models to run. For `matrix`, `runs` repeats each scenario. Each routing arm's report is built on its runner, so transcripts never
+  `experiments/` and the models to run. `scripts/plan-tier.ts` rejects a model `lib/models.ts` doesn't list and runs
+  each arm only on the requested models of its agent, so with only Claude models the Codex arms are left out of both
+  the run and the report. For `matrix`, `runs` repeats each scenario. Each routing arm's report is built on its runner, so transcripts never
   leave it.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.

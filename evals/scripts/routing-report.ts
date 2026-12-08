@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { modelsByAgent } from "../lib/models.ts";
 import { directories } from "../lib/results.ts";
 import {
   designs,
@@ -12,6 +11,7 @@ import {
   routingPrompts,
   skillsLabel,
 } from "../lib/routing.ts";
+import { scheduledModels } from "../lib/tier-plan.ts";
 
 type Run = { id: string; job: Job; outcome: RoutingOutcome | null };
 
@@ -111,13 +111,14 @@ if (arms.length === 0) {
   process.exit(1);
 }
 const sections = arms.flatMap((arm) => {
+  if (plannedModels !== undefined && scheduledModels(arm, plannedModels).length === 0) return [];
   const found = latestRunsByModel(join(resultsDir, arm)).map(({ model, dir }) => ({
     model,
     runs: runsIn(dir, arm),
   }));
-  const unrunModels = (plannedModels ?? [])
-    .filter((model) => modelsByAgent[routingArmParts(arm).agent].includes(model))
-    .filter((model) => !found.some((byModel) => byModel.model.split("?")[0] === model));
+  const unrunModels = scheduledModels(arm, plannedModels ?? []).filter(
+    (model) => !found.some((byModel) => byModel.model.split("?")[0] === model),
+  );
   const missing = [
     ...unrunModels.map((model) => `${arm} (${model})`),
     ...(found.length === 0 && unrunModels.length === 0 ? [arm] : []),

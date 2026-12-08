@@ -12,6 +12,10 @@ const plannedTier = {
 
 const envs: Record<string, Record<string, string>> = {
   "planned-run-complete-with-a-failing-scenario": plannedTier,
+  "planned-run-leaves-out-arms-without-scheduled-models": {
+    ...plannedTier,
+    EVAL_MODELS: "claude-opus-5-5",
+  },
   "planned-run-short-of-a-model-and-a-repetition": {
     ...plannedTier,
     EVAL_MODELS: "claude-opus-5-5 claude-sonnet-5-5",
@@ -29,6 +33,11 @@ const cases: Record<string, string[]> = {
   "planned-run-complete-with-a-failing-scenario": [
     "test/fixtures/tier-results",
     "claude-all-skills",
+  ],
+  "planned-run-leaves-out-arms-without-scheduled-models": [
+    "test/fixtures/tier-results",
+    "claude-all-skills",
+    "codex-all-skills",
   ],
   "planned-run-short-of-a-model-and-a-repetition": [
     "test/fixtures/tier-results",
