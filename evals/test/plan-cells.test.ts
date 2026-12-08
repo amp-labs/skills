@@ -31,7 +31,7 @@ function plan(side: string, skills: string | undefined): string {
   return [`exit code: ${run.status}`, `stderr: ${run.stderr}`, run.stdout].join("\n");
 }
 
-test("both sides plan the same arms, each from its own skills", async () => {
+test("both sides plan the same arms, each from its own skills, and a branch must have its arms' skills", async () => {
   const recording = [
     "$ EVAL_MODELS='claude-opus-5-5 gpt-6-luna' EVAL_SCENARIOS=add-install-ui node scripts/plan-cells.ts branch <every arm>",
     plan("branch", undefined),
@@ -39,6 +39,8 @@ test("both sides plan the same arms, each from its own skills", async () => {
     plan("main", skillsRoot(["ampersand"])),
     "$ EVAL_SKILLS_ROOT=<main's skills: none> node scripts/plan-cells.ts main <every arm>",
     plan("main", skillsRoot([])),
+    "$ EVAL_SKILLS_ROOT=<this branch's skills: none> node scripts/plan-cells.ts branch <every arm>",
+    plan("branch", skillsRoot([])),
   ].join("\n");
   await expect(recording).toMatchFileSnapshot("recordings/plan-cells.txt");
 });

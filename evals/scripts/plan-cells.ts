@@ -7,8 +7,13 @@ if (!isSide(side) || arms.length === 0) {
   );
   process.exit(1);
 }
-const cells = await planCells(side, arms, {
-  models: process.env.EVAL_MODELS,
-  scenarios: process.env.EVAL_SCENARIOS,
-});
-process.stdout.write(`${JSON.stringify(cells)}\n`);
+try {
+  const cells = await planCells(side, arms, {
+    models: process.env.EVAL_MODELS,
+    scenarios: process.env.EVAL_SCENARIOS,
+  });
+  process.stdout.write(`${JSON.stringify(cells)}\n`);
+} catch (error) {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exit(1);
+}

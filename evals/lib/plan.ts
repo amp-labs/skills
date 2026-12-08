@@ -26,12 +26,17 @@ export const isSide = (value: unknown): value is Side => value === "branch" || v
 
 const suiteDir = fileURLToPath(new URL("../journeys/", import.meta.url));
 
-async function experimentOf(arm: string): Promise<{ models: string[]; runs: number }> {
+async function experimentOf(side: Side, arm: string): Promise<{ models: string[]; runs: number }> {
   const path = join(suiteDir, "experiments", `${arm}.ts`);
   if (!existsSync(path)) return { models: [], runs: 0 };
   const experiment: unknown = await import(pathToFileURL(path).href);
   const config = isRecord(experiment) && isRecord(experiment.default) ? experiment.default : {};
-  if (!(skillsOfArm(config) ?? []).every(hasSkill)) return { models: [], runs: 0 };
+  const missing = (skillsOfArm(config) ?? []).filter((skill) => !hasSkill(skill));
+  if (missing.length > 0 && side === "branch")
+    throw new Error(
+      `${arm} needs the skill ${missing.join(", ")}, which this branch does not have`,
+    );
+  if (missing.length > 0) return { models: [], runs: 0 };
   const models = Array.isArray(config.model) ? config.model : [config.model];
   return {
     models: models.filter((model): model is string => typeof model === "string"),
@@ -52,7 +57,7 @@ export async function planCells(
   const planned = available.filter((scenario) => !scenarios || scenarios.includes(scenario));
   const cells = await Promise.all(
     arms.map(async (arm) => {
-      const experiment = await experimentOf(arm);
+      const experiment = await experimentOf(side, arm);
       return experiment.models
         .filter((model) => !models || models.includes(model.split("?")[0] ?? ""))
         .flatMap((model) =>
