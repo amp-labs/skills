@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { skillsOfArm } from "./arm.ts";
 import { directories } from "./results.ts";
+import { hasSkill } from "./skills.ts";
 
 export type Side = "branch" | "main";
 
@@ -23,14 +25,14 @@ const words = (value: string | undefined): string[] | undefined => {
 
 export const isSide = (value: unknown): value is Side => value === "branch" || value === "main";
 
-async function experimentOf(
-  suiteDir: string,
-  arm: string,
-): Promise<{ models: string[]; runs: number }> {
+const suiteDir = fileURLToPath(new URL("../journeys/", import.meta.url));
+
+async function experimentOf(arm: string): Promise<{ models: string[]; runs: number }> {
   const path = join(suiteDir, "experiments", `${arm}.ts`);
   if (!existsSync(path)) return { models: [], runs: 0 };
   const experiment: unknown = await import(pathToFileURL(path).href);
   const config = isRecord(experiment) && isRecord(experiment.default) ? experiment.default : {};
+  if (!(skillsOfArm(config) ?? []).every(hasSkill)) return { models: [], runs: 0 };
   const models = Array.isArray(config.model) ? config.model : [config.model];
   return {
     models: models.filter((model): model is string => typeof model === "string"),
@@ -40,7 +42,6 @@ async function experimentOf(
 
 export async function planCells(
   side: Side,
-  suiteDir: string,
   arms: string[],
   only: { models?: string; scenarios?: string } = {},
 ): Promise<PlannedCell[]> {
@@ -48,11 +49,11 @@ export async function planCells(
   const scenarios = words(only.scenarios);
   const available = directories(join(suiteDir, "evals"));
   const unknown = scenarios?.filter((scenario) => !available.includes(scenario)) ?? [];
-  if (unknown.length > 0) throw new Error(`No scenario ${unknown.join(", ")} in ${suiteDir}/evals`);
+  if (unknown.length > 0) throw new Error(`No scenario ${unknown.join(", ")} in journeys/evals`);
   const planned = available.filter((scenario) => !scenarios || scenarios.includes(scenario));
   const cells = await Promise.all(
     arms.map(async (arm) => {
-      const experiment = await experimentOf(suiteDir, arm);
+      const experiment = await experimentOf(arm);
       return experiment.models
         .filter((model) => !models || models.includes(model.split("?")[0] ?? ""))
         .flatMap((model) =>

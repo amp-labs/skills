@@ -10,11 +10,9 @@ import { directories, mergeRepetitionsIntoTheEarliestRun } from "../lib/results.
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
-const [planFile, mainEvalsDir, mainSuite, outDir] = process.argv.slice(2);
-if (!planFile || !mainEvalsDir || !mainSuite || !outDir) {
-  process.stderr.write(
-    "Usage: confirm-collapses.ts <plan.json> <main evals dir> <main suite> <results out>\n",
-  );
+const [planFile, mainSkills, outDir] = process.argv.slice(2);
+if (!planFile || !mainSkills || !outDir) {
+  process.stderr.write("Usage: confirm-collapses.ts <plan.json> <main skills dir> <results out>\n");
   process.exit(1);
 }
 
@@ -27,15 +25,15 @@ if (plan.some((cell) => cell.arm !== arm || cell.model !== model)) {
   process.exit(1);
 }
 
-const suites: Record<Side, { root: string; suite: string }> = {
-  branch: { root: evalsDir, suite: "journeys" },
-  main: { root: resolve(mainEvalsDir), suite: mainSuite },
+const skillsRoots: Record<Side, string> = {
+  branch: fileURLToPath(new URL("../../skills/", import.meta.url)),
+  main: resolve(mainSkills),
 };
+const suiteDir = join(evalsDir, "journeys");
 const parked = mkdtempSync(join(tmpdir(), "parked-scenarios-"));
 
 function invoke(side: Side, scenarios: string[], runs: number, into: string): void {
-  const { root, suite } = suites[side];
-  const scenariosDir = join(root, suite, "evals");
+  const scenariosDir = join(suiteDir, "evals");
   const others = directories(scenariosDir).filter((name) => !scenarios.includes(name));
   mkdirSync(join(parked, side), { recursive: true });
   for (const name of others) renameSync(join(scenariosDir, name), join(parked, side, name));
@@ -44,14 +42,19 @@ function invoke(side: Side, scenarios: string[], runs: number, into: string): vo
   );
   try {
     spawnSync("npm", ["run", "eval", "--", arm], {
-      cwd: root,
+      cwd: evalsDir,
       stdio: "inherit",
-      env: { ...process.env, EVAL_MODEL: model, EVAL_RUNS: String(runs) },
+      env: {
+        ...process.env,
+        EVAL_MODEL: model,
+        EVAL_RUNS: String(runs),
+        EVAL_SKILLS_ROOT: skillsRoots[side],
+      },
     });
   } finally {
     for (const name of others) renameSync(join(parked, side, name), join(scenariosDir, name));
   }
-  const armResults = join(root, suite, "results", arm);
+  const armResults = join(suiteDir, "results", arm);
   for (const run of directories(armResults)) renameSync(join(armResults, run), join(into, run));
   mergeRepetitionsIntoTheEarliestRun(into);
 }

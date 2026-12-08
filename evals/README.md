@@ -236,14 +236,14 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Each arm runs in its own job, so a full run takes about as long as its slowest arm. Every baseline arm and the report
-use the one `main` commit the run started from. A planned run with no result, an infrastructure error, or checks that
-did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs** starts over. The
-`eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the arms that use it; a
-change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm, on the branch and on
-`main`. The verdict is `broke` when a run on the branch fails a check named `hard rule: ...` or a scenario collapses,
-and `invalid` when a run stays unusable; the report lists each one. A scenario is flagged when the branch fails at least
-2 more of a model's runs than `main`, or 3 more across an arm's models; each flagged model then runs it 6 more times on
+Each arm runs in its own job, so a full run takes about as long as its slowest arm. Both sides run this change's eval
+code; `main`'s side takes only its skills from the merge base. A planned run with no result, an infrastructure error, or
+checks that did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs**
+starts over. The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the
+arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm.
+The verdict is `broke` when a run on the branch fails a check named `hard rule: ...` or a scenario collapses, and
+`invalid` when a run stays unusable; the report lists each one. A scenario is flagged when the branch fails at least 2
+more of a model's runs than `main`, or 3 more across an arm's models; each flagged model then runs it 6 more times on
 both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs gives p < 0.005. The check
 also fails when an arm passes significantly less often than on `main` (p < 0.05), counting only the model and scenario
 pairs both sides ran, so adding one is not a regression; the table also shows each side's mean time, tokens, and tool

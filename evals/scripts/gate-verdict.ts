@@ -95,11 +95,15 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
   ];
 }
 
-const [planFile, branchResults, mainResults, confirmedBranch, confirmedMain] =
-  process.argv.slice(2);
+const skillsIdenticalFlag = "--skills-identical";
+const args = process.argv.slice(2);
+const skillsIdentical = args.includes(skillsIdenticalFlag);
+const [planFile, branchResults, mainResults, confirmedBranch, confirmedMain] = args.filter(
+  (arg) => arg !== skillsIdenticalFlag,
+);
 if (!planFile || !branchResults || !mainResults || !confirmedBranch || !confirmedMain) {
   process.stderr.write(
-    "Usage: gate-verdict.ts <plan.json> <branch results> <main results> <confirmed branch> <confirmed main>\n",
+    "Usage: gate-verdict.ts [--skills-identical] <plan.json> <branch results> <main results> <confirmed branch> <confirmed main>\n",
   );
   process.exit(1);
 }
@@ -128,6 +132,9 @@ const verdict = verdictOf(
 const report = [
   `### Verdict: ${verdict}`,
   "",
+  ...(skillsIdentical
+    ? ["Skills are identical on both sides; this run checks the eval code, not a skill change.", ""]
+    : []),
   ...violations(branch, "this branch", "which fail the gate"),
   "",
   ...violations(main, "main", "reported only"),

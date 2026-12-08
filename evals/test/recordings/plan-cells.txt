@@ -1,0 +1,14 @@
+$ EVAL_MODELS='claude-opus-5-5 gpt-6-luna' EVAL_SCENARIOS=add-install-ui node scripts/plan-cells.ts branch <every arm>
+exit code: 0
+stderr: 
+[{"side":"branch","arm":"claude-all-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"branch","arm":"claude-ampersand","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"branch","arm":"claude-no-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"branch","arm":"codex-all-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3},{"side":"branch","arm":"codex-ampersand","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3},{"side":"branch","arm":"codex-no-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3}]
+
+$ EVAL_SKILLS_ROOT=<main's skills: ampersand> node scripts/plan-cells.ts main <every arm>
+exit code: 0
+stderr: 
+[{"side":"main","arm":"claude-all-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"main","arm":"claude-ampersand","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"main","arm":"claude-no-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"main","arm":"codex-all-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3},{"side":"main","arm":"codex-ampersand","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3},{"side":"main","arm":"codex-no-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3}]
+
+$ EVAL_SKILLS_ROOT=<main's skills: none> node scripts/plan-cells.ts main <every arm>
+exit code: 0
+stderr: 
+[{"side":"main","arm":"claude-all-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"main","arm":"claude-no-skills","model":"claude-opus-5-5","scenario":"add-install-ui","runs":3},{"side":"main","arm":"codex-all-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3},{"side":"main","arm":"codex-no-skills","model":"gpt-6-luna?reasoningEffort=medium","scenario":"add-install-ui","runs":3}]

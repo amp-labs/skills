@@ -1,0 +1,5 @@
+Pass rates from the summaries of the full journeys run 47512288962, the arms a change to skills/ampersand runs.
+Each cell's rate is taken as the true rate on both sides.
+
+- observed rate, k/n: claude-ampersand, codex-ampersand, 20 scenarios on 3 models each: 0.83% of changes that alter nothing fail the gate on a collapse
+- smoothed rate, (k+1)/(n+2): claude-ampersand, codex-ampersand, 20 scenarios on 3 models each: 4.4% of changes that alter nothing fail the gate on a collapse

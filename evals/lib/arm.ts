@@ -118,6 +118,10 @@ export function agentAtEffort(agent: Agent): Pick<ExperimentConfig, "model" | "a
   };
 }
 
+const skillsByArm = new WeakMap<object, string[]>();
+
+export const skillsOfArm = (config: object): string[] | undefined => skillsByArm.get(config);
+
 export function arm(
   agent: Agent,
   skills: string[],
@@ -127,7 +131,7 @@ export function arm(
   }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
 ): ExperimentConfig {
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
-  return {
+  const config: ExperimentConfig = {
     agent,
     ...agentAtEffort(agent),
     sandbox: "docker",
@@ -193,4 +197,6 @@ export function arm(
       }
     },
   };
+  skillsByArm.set(config, skills);
+  return config;
 }
