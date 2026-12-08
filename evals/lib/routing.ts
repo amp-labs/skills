@@ -112,6 +112,19 @@ const commandWrapper = /(^|\/)(env|timeout|sudo|nohup)$|^-\w+$|^\w+=|^\d+[smh]?$
 const shellProgram = /(^|\/)(ba|z)?sh$/;
 const printsFileContent = /(^|\/)(cat|head|tail|sed|awk|less|more|bat|nl)$/;
 
+function substitutionEnd(script: string, start: number): number {
+  if (script[start] === "`") {
+    const end = script.indexOf("`", start + 1);
+    return end === -1 ? script.length : end;
+  }
+  let depth = 0;
+  for (let i = start + 1; i < script.length; i++) {
+    if (script[i] === "(") depth++;
+    else if (script[i] === ")" && --depth === 0) return i;
+  }
+  return script.length;
+}
+
 function simpleCommands(script: string): string[][] {
   const commands: string[][] = [];
   let words: string[] = [];
@@ -131,7 +144,12 @@ function simpleCommands(script: string): string[][] {
     if (quote) {
       if (char === quote) quote = "";
       else if (char === "\\" && quote === '"') word = (word ?? "") + (script[++i] ?? "");
-      else word = (word ?? "") + char;
+      else if (quote === '"' && (char === "`" || script.startsWith("$(", i))) {
+        const end = substitutionEnd(script, i);
+        commands.push(...simpleCommands(script.slice(i + (char === "`" ? 1 : 2), end)));
+        word = (word ?? "") + script.slice(i, end + 1);
+        i = end;
+      } else word = (word ?? "") + char;
     } else if (char === "\\") {
       word = (word ?? "") + (script[++i] ?? "");
     } else if (char === "'" || char === '"') {
