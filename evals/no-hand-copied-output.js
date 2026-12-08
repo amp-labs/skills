@@ -43,6 +43,22 @@ function writtenText(node) {
   return "";
 }
 
+function constInitializer(context, identifier) {
+  for (let scope = context.sourceCode.getScope(identifier); scope; scope = scope.upper) {
+    const variable = scope.set.get(identifier.name);
+    if (!variable) continue;
+    const [definition] = variable.defs;
+    const declarator = definition?.node;
+    return variable.defs.length === 1 &&
+      definition.type === "Variable" &&
+      definition.parent?.kind === "const" &&
+      declarator.id.type === "Identifier"
+      ? declarator.init
+      : null;
+  }
+  return null;
+}
+
 const outputLines = (node) =>
   writtenText(node)
     .split("\n")
@@ -78,7 +94,10 @@ const noHandCopiedOutput = {
         if (!EXACT_MATCHERS.has(propertyName(node.callee) ?? "")) return;
         if (!onExpect(node.callee.object)) return;
         const [expected] = node.arguments;
-        if (expected && outputLines(expected) >= COPIED_LINES)
+        if (!expected) return;
+        const written =
+          expected.type === "Identifier" ? constInitializer(context, expected) : expected;
+        if (written && outputLines(written) >= COPIED_LINES)
           context.report({ messageId: "copied", node: expected });
       },
     };
