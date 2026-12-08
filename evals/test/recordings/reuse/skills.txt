@@ -1,0 +1,10 @@
+claude-ampersand: the same skills in another folder, same key; skills/ampersand/SKILL.md edited, another key
+claude-no-skills: the same skills in another folder, same key; skills/ampersand/SKILL.md edited, same key
+
+$ node scripts/stage-one-keys.ts <temp>/plan.json main claude-ampersand
+exit code: 1
+stdout:
+
+stderr:
+No CLI version for claude-code of claude-ampersand
+

@@ -250,8 +250,11 @@ gives p < 0.005. An arm is worse when a one-sided exact test within each model a
 runs, gives p ≤ 0.004/n for n arms compared. Above 0.4 it passes; in between, every pair of the arm runs 6 more times
 on both sides, alternating, and it is worse when p over both stages, exact for this rule, is ≤ 0.02/n: at most 2% of
 unchanged pull requests (`test/recordings/worse-rule.txt`). The report also shows each side's mean time, tokens, and
-tool calls. Pull requests that change nothing it covers pass without evals; ones from forks can't use the keys, so the
-check fails when they change a skill or the harness.
+tool calls. The gate reuses a side's first runs, if all were usable, from a run in the last 24 hours with the same
+skills, harness files (`harnessPaths` in `lib/reuse.ts`), models, scenarios, effort and agent CLI; reruns are always
+fresh. It trusts any run of this repository's workflows, so a branch could plant results under a key. Pull requests that
+change nothing it covers pass without evals; ones from forks can't use the keys, so the check fails when they change a
+skill or the harness.
 
 ## Checks
 

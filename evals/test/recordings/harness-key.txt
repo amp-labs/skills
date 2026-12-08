@@ -1,0 +1,13 @@
+Key: evals/lib, evals/journeys, evals/scripts, evals/package.json, evals/package-lock.json, .github/workflows/run-evals.yml, plus the skills each arm installs.
+Loaded from the workflow's scripts, the eval script, the experiments and each EVAL.ts: 53 files, 53 inside the key.
+
+Files imported or run from outside the key:
+none
+
+Folders and files read by path from outside the key:
+evals/lib/amp.ts -> evals
+evals/lib/skills.ts -> skills
+evals/scripts/rerun-both-sides.ts -> evals
+evals/scripts/rerun-both-sides.ts -> skills
+evals/scripts/run-suite.ts -> evals
+evals/scripts/summarize-results.ts -> evals

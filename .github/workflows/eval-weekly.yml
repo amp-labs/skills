@@ -65,6 +65,7 @@ jobs:
     needs: baseline
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     uses: ./.github/workflows/run-evals.yml
     secrets: inherit

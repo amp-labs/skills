@@ -1,0 +1,11 @@
+$ node scripts/reused-sides.ts test/fixtures/reuse/reused.json https://github.com/amp-labs/skills/actions/runs
+exit code: 0
+stdout:
+These sides' first runs come from an earlier run with the same skills, eval code, models, scenarios, effort and agent CLI, from the last 24 hours. Second stages and collapse confirmations always run fresh.
+
+| Side | Arm | From run | Ran at |
+| --- | --- | --- | --- |
+| main | claude-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
+| main | codex-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
+
+stderr:

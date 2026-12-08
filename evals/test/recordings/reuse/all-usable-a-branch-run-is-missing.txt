@@ -1,0 +1,6 @@
+$ node scripts/all-usable.ts test/fixtures/gate-results/a-branch-run-is-missing/plan.json branch claude-ampersand test/fixtures/gate-results/a-branch-run-is-missing/branch
+exit code: 1
+stdout:
+2 of 3 planned runs of branch claude-ampersand are usable
+
+stderr:

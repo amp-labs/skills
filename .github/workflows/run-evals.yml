@@ -27,6 +27,9 @@ on:
       note:
         type: string
         default: ""
+      reuse:
+        type: boolean
+        default: false
     outputs:
       verdict:
         value: ${{ jobs.report.outputs.verdict }}
@@ -40,8 +43,12 @@ jobs:
   plan:
     name: plan evals
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       runs: ${{ steps.plan.outputs.runs }}
+      reused: ${{ steps.plan.outputs.reused }}
       branch_arms: ${{ steps.plan.outputs.branch_arms }}
       main_arms: ${{ steps.plan.outputs.main_arms }}
       base_sha: ${{ steps.plan.outputs.base_sha }}
@@ -67,6 +74,8 @@ jobs:
           EVAL_SCENARIOS: ${{ inputs.scenarios }}
           EVAL_EFFORT: ${{ inputs.effort }}
           BASE_REF: ${{ inputs.base-ref }}
+          REUSE: ${{ inputs.reuse }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
@@ -95,11 +104,37 @@ jobs:
           for arm in "${branch_arms[@]}"; do
             if jq -e --arg arm "$arm" 'any(.[]; .arm == $arm)' <<< "$main_cells" > /dev/null; then main_arms+=("$arm"); fi
           done
-          runs=$(jq -cn --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")
-            | . + {artifact: "summaries-\(.side)-\(.arm)"}]' "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
+          cells=$(jq -cn --argjson branch "$branch_cells" --argjson main "$main_cells" '$branch + $main')
+          keys=[]
+          reused=[]
+          if [ "$REUSE" = true ]; then
+            printf '%s' "$cells" > "$RUNNER_TEMP/plan.json"
+            mapfile -t harness_paths < <(node evals/scripts/harness-paths.ts)
+            HARNESS=$(git rev-parse "${harness_paths[@]/#/HEAD:}")
+            AGENT_CLIS=$(jq -cn --arg claude "$(npm view @anthropic-ai/claude-code version || true)" \
+              --arg codex "$(npm view @openai/codex version || true)" '{"claude-code": $claude, codex: $codex}')
+            export HARNESS AGENT_CLIS
+            branch_keys=$(cd evals && node scripts/stage-one-keys.ts "$RUNNER_TEMP/plan.json" branch "${branch_arms[@]}") || branch_keys=[]
+            main_keys=[]
+            if [ ${#main_arms[@]} -gt 0 ]; then
+              main_keys=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" \
+                node scripts/stage-one-keys.ts "$RUNNER_TEMP/plan.json" main "${main_arms[@]}") || main_keys=[]
+            fi
+            keys=$(jq -cn --argjson branch "$branch_keys" --argjson main "$main_keys" '$branch + $main')
+            printf '%s' "$keys" > "$RUNNER_TEMP/keys.json"
+            reused=$(cd evals && node scripts/find-reusable.ts "$RUNNER_TEMP/keys.json")
+          fi
+          planned=$(jq -cn --argjson keys "$keys" --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")
+            | . as $run | . + {artifact: "summaries-\(.side)-\(.arm)",
+              key: ([$keys[] | select(.side == $run.side and .arm == $run.arm) | .key] | first // "")}]' \
+            "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
+          runs=$(jq -c --argjson reused "$reused" '[.[] | select(.key as $key | all($reused[]; .key != $key))]' <<< "$planned")
+          reused=$(jq -c --argjson planned "$planned" '[.[] | . as $reuse | ($planned[] | select(.key == $reuse.key)) + $reuse]' <<< "$reused")
+          jq -r '.[] | "Reusing \(.side) \(.arm) from run \(.run), \(.created)"' <<< "$reused"
           {
             echo "runs=$runs"
-            echo "cells=$(jq -cn --argjson branch "$branch_cells" --argjson main "$main_cells" '$branch + $main')"
+            echo "reused=$reused"
+            echo "cells=$cells"
             echo "branch_arms=${branch_arms[*]}"
             echo "main_arms=${main_arms[*]}"
             echo "base_sha=$base_sha"
@@ -109,6 +144,7 @@ jobs:
   run:
     name: run-evals (${{ matrix.side }}, ${{ matrix.arm }})
     needs: plan
+    if: needs.plan.outputs.runs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: evals
@@ -212,6 +248,27 @@ jobs:
           retention-days: 7
           overwrite: true
 
+      - name: Check every planned run is usable
+        id: usable
+        if: always() && matrix.key != ''
+        working-directory: evals
+        env:
+          CELLS: ${{ needs.plan.outputs.cells }}
+          SIDE: ${{ matrix.side }}
+          ARM: ${{ matrix.arm }}
+        run: |
+          printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
+          if node scripts/all-usable.ts "$RUNNER_TEMP/plan.json" "$SIDE" "$ARM" "$SUITE/results"; then echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Keep these first runs for runs with the same inputs in the next 24 hours
+        if: always() && steps.usable.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage1-${{ matrix.key }}
+          path: ${{ runner.temp }}/summaries.tgz
+          retention-days: 1
+          overwrite: true
+
       - name: Summarize this arm
         working-directory: evals
         env:
@@ -221,9 +278,35 @@ jobs:
           if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
           node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY" || true
 
+  reuse:
+    name: reuse (${{ matrix.side }}, ${{ matrix.arm }})
+    needs: plan
+    if: needs.plan.outputs.reused != '' && needs.plan.outputs.reused != '[]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.reused) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stage1-${{ matrix.key }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/reused
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ runner.temp }}/reused/summaries.tgz
+          retention-days: 7
+          overwrite: true
+
   retries:
     name: find runs to retry
-    needs: [plan, run]
+    needs: [plan, run, reuse]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     outputs:
@@ -271,7 +354,7 @@ jobs:
 
   flags:
     name: plan reruns
-    needs: [plan, run, retries, retry]
+    needs: [plan, run, reuse, retries, retry]
     if: always() && needs.plan.result == 'success' && needs.plan.outputs.main_arms != ''
     runs-on: ubuntu-latest
     outputs:
@@ -393,7 +476,7 @@ jobs:
 
   report:
     name: eval report
-    needs: [plan, run, retries, retry, flags, rerun]
+    needs: [plan, run, reuse, retries, retry, flags, rerun]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -432,6 +515,8 @@ jobs:
         env:
           MODELS: ${{ inputs.models }}
           SCENARIOS: ${{ inputs.scenarios }}
+          REUSE: ${{ inputs.reuse }}
+          REUSED: ${{ needs.plan.outputs.reused }}
         run: |
           shopt -s nullglob
           if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
@@ -440,6 +525,10 @@ jobs:
             for scenario in $SCENARIOS; do mkdir -p "$EVAL_SCENARIOS_DIR/$scenario"; done
           fi
           read -ra branch_arms <<< "$BRANCH_ARMS"
+          if [ "$REUSE" = true ]; then
+            printf '%s' "$REUSED" > "$RUNNER_TEMP/reused.json"
+            reused_sides=$(cd evals && node scripts/reused-sides.ts "$RUNNER_TEMP/reused.json" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs")
+          fi
           mkdir -p "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main"
           for archive in "$RUNNER_TEMP"/reruns/rerun-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/reran"; done
           identical=()
@@ -447,6 +536,7 @@ jobs:
           if [ -n "$NOTE" ]; then printf '%s\n\n' "$NOTE" > summary.md; fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
             "$RUNNER_TEMP/reran/branch" "$RUNNER_TEMP/reran/main") >> summary.md || true
+          if [ -n "${reused_sides:-}" ]; then printf '\n### Reused first runs\n%s\n' "$reused_sides" >> summary.md; fi
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi

@@ -1,0 +1,47 @@
+{
+  "total_count": 6,
+  "artifacts": [
+    {
+      "id": 5001,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": false,
+      "created_at": "2026-12-09T09:40:00Z",
+      "workflow_run": { "id": 48200000001, "repository_id": 101, "head_repository_id": 101 }
+    },
+    {
+      "id": 5002,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": false,
+      "created_at": "2026-12-09T11:05:00Z",
+      "workflow_run": { "id": 48200000002, "repository_id": 101, "head_repository_id": 101 }
+    },
+    {
+      "id": 5003,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": false,
+      "created_at": "2026-12-09T11:30:00Z",
+      "workflow_run": { "id": 48200000003, "repository_id": 101, "head_repository_id": 202 }
+    },
+    {
+      "id": 5004,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": true,
+      "created_at": "2026-12-09T11:45:00Z",
+      "workflow_run": { "id": 48200000004, "repository_id": 101, "head_repository_id": 101 }
+    },
+    {
+      "id": 5005,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": false,
+      "created_at": "2026-12-08T08:00:00Z",
+      "workflow_run": { "id": 48100000005, "repository_id": 101, "head_repository_id": 101 }
+    },
+    {
+      "id": 5006,
+      "name": "stage1-eab9acdfd19172c71a860160c442e6c2393ef718",
+      "expired": false,
+      "created_at": "2026-12-09T13:00:00Z",
+      "workflow_run": { "id": 48200000006, "repository_id": 101, "head_repository_id": 101 }
+    }
+  ]
+}

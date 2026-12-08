@@ -29,6 +29,10 @@ on:
         description: For journeys, also run each arm on main and compare
         type: boolean
         default: false
+      reuse:
+        description: For journeys, reuse each side's first runs from a run in the last 24 hours with the same inputs, as the eval gate does
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -46,6 +50,7 @@ jobs:
       group: evals
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     uses: ./.github/workflows/run-evals.yml
     secrets: inherit
@@ -56,6 +61,7 @@ jobs:
       models: ${{ inputs.models }}
       scenarios: ${{ inputs.scenarios }}
       compare: ${{ inputs.compare == true }}
+      reuse: ${{ inputs.reuse == true }}
 
   tiers:
     name: run eval tiers
