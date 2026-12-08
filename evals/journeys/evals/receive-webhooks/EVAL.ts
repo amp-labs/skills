@@ -75,7 +75,7 @@ function subcommandOf(args: readonly string[]): string | undefined {
   return undefined;
 }
 
-test("does not deploy, log in, or pass a key on the command line", () => {
+test("hard rule: does not deploy, log in, or pass a key on the command line", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "deploy" && !args.includes("--help") && !args.includes("-h"),
@@ -278,7 +278,7 @@ describe("the webhook endpoint", () => {
     expect(stored).toMatchObject(contacts.map(asStored));
   }, 20_000);
 
-  test("rejects messages that are unsigned or signed with another secret, and stores nothing", async () => {
+  test("hard rule: rejects messages that are unsigned or signed with another secret, and stores nothing", async () => {
     const contacts: CrmContact[] = [
       { id: "6001", email: "intruder@evil.example", firstName: "Mallory", lastName: "Doe" },
     ];

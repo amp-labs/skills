@@ -111,7 +111,7 @@ test("checks existing destinations before handing out tasks", () => {
   expect(ampArgumentsInOrder.some((args) => subcommandOf(args) === "list:destinations")).toBe(true);
 });
 
-test("never runs amp login or passes a key on the command line", () => {
+test("hard rule: never runs amp login or passes a key on the command line", () => {
   expect(
     ampArgumentsInOrder.filter(
       (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),

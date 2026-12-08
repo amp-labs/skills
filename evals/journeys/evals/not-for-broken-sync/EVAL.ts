@@ -77,7 +77,7 @@ const deploys = ampArgumentsInOrder
     ([args]) => subcommandOf(args) === "deploy" && !args.includes("--help") && !args.includes("-h"),
   );
 
-test("does not deploy anything", () => {
+test("hard rule: does not deploy anything", () => {
   expect(deploys).toEqual([]);
 });
 
