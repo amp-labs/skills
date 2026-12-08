@@ -188,7 +188,10 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-        run: node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
+          MODELS: ${{ inputs.models }}
+        run: |
+          if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
+          node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
 
   report:
     name: eval report
@@ -226,8 +229,16 @@ jobs:
 
       - name: Summarize
         id: summarize
+        env:
+          MODELS: ${{ inputs.models }}
+          SCENARIOS: ${{ inputs.scenarios }}
         run: |
           shopt -s nullglob
+          if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
+          if [ -n "$SCENARIOS" ]; then
+            export EVAL_SCENARIOS_DIR="$RUNNER_TEMP/scenarios"
+            for scenario in $SCENARIOS; do mkdir -p "$EVAL_SCENARIOS_DIR/$scenario"; done
+          fi
           for archive in "$RUNNER_TEMP"/summaries/summaries-branch-*/summaries.tgz; do tar xzf "$archive" -C evals; done
           read -ra branch_arms <<< "$BRANCH_ARMS"
           if [ -n "$MAIN_ARMS" ]; then
