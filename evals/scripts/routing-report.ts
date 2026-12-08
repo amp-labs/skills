@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { modelsByAgent } from "../lib/models.ts";
 import { directories } from "../lib/results.ts";
 import {
   designs,
@@ -56,6 +57,11 @@ function runsIn(dir: string, arm: string): Run[] {
 const percent = (part: number, whole: number) =>
   whole === 0 ? "-" : `${((100 * part) / whole).toFixed(1)}%`;
 
+const unrunPrompts = (runs: Run[]): string[] =>
+  routingPrompts()
+    .filter(({ id }) => !runs.some((run) => run.id === id))
+    .map(({ id }) => id);
+
 function report(arm: string, model: string, runs: Run[]): string {
   const { design } = routingArmParts(arm);
   const labelOf = (run: Run) => (run.outcome ? skillsLabel(run.outcome.loaded) : noTranscript);
@@ -70,6 +76,7 @@ function report(arm: string, model: string, runs: Run[]): string {
   ];
   const scored = runs.flatMap((run) => (run.outcome ? [run.outcome] : []));
   const correct = scored.filter((outcome) => outcome.correct).length;
+  const unrun = unrunPrompts(runs);
   const misrouted = runs.flatMap((run) =>
     run.outcome && !run.outcome.correct
       ? [
@@ -91,8 +98,12 @@ function report(arm: string, model: string, runs: Run[]): string {
     }),
     "",
     ...(misrouted.length > 0 ? ["Misrouted:", "", ...misrouted, ""] : []),
+    ...(unrun.length > 0 ? [`Missing: ${unrun.join(", ")}`, ""] : []),
   ].join("\n");
 }
+
+const plannedModels = process.env.EVAL_MODELS?.split(/\s+/).filter((model) => model !== "");
+let incomplete = false;
 
 const [resultsDir = "routing/results", ...arms] = process.argv.slice(2);
 if (arms.length === 0) {
@@ -100,8 +111,23 @@ if (arms.length === 0) {
   process.exit(1);
 }
 const sections = arms.flatMap((arm) => {
-  const found = latestRunsByModel(join(resultsDir, arm));
-  if (found.length === 0) return [`### ${arm}\n\nNo results.\n`];
-  return found.map(({ model, dir }) => report(arm, model, runsIn(dir, arm)));
+  const found = latestRunsByModel(join(resultsDir, arm)).map(({ model, dir }) => ({
+    model,
+    runs: runsIn(dir, arm),
+  }));
+  const unrunModels = (plannedModels ?? [])
+    .filter((model) => modelsByAgent[routingArmParts(arm).agent].includes(model))
+    .filter((model) => !found.some((byModel) => byModel.model.split("?")[0] === model));
+  const missing = [
+    ...unrunModels.map((model) => `${arm} (${model})`),
+    ...(found.length === 0 && unrunModels.length === 0 ? [arm] : []),
+  ];
+  if (missing.length > 0 || found.some(({ runs }) => unrunPrompts(runs).length > 0))
+    incomplete = true;
+  return [
+    ...found.map(({ model, runs }) => report(arm, model, runs)),
+    ...missing.map((heading) => `### ${heading}\n\nNo results.\n`),
+  ];
 });
 process.stdout.write(sections.join("\n"));
+if (incomplete) process.exitCode = 1;

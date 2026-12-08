@@ -108,6 +108,13 @@ test("the watchdog's budget ends at the tool-call limit or the time limit", () =
 const reportCases: Record<string, string[]> = {
   "latest-run-per-model": ["test/fixtures/routing/results", "claude-current"],
   "one-model-run": ["test/fixtures/routing/results", "codex-current"],
+  "planned-model-without-results": ["test/fixtures/routing/results", "claude-current"],
+  "prompt-that-never-ran": ["test/fixtures/routing/results", "codex-current"],
+};
+
+const reportEnvs: Record<string, Record<string, string>> = {
+  "planned-model-without-results": { EVAL_MODELS: "claude-opus-5-5 claude-sonnet-5-5 gpt-6-luna" },
+  "prompt-that-never-ran": { ROUTING_PROMPTS: "test/fixtures/routing/prompts-with-one-unrun.yaml" },
 };
 
 test.each(Object.keys(reportCases))("report: %s", async (name) => {
@@ -115,7 +122,11 @@ test.each(Object.keys(reportCases))("report: %s", async (name) => {
   const run = spawnSync("node", ["scripts/routing-report.ts", ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
-    env: { ...process.env, ROUTING_PROMPTS: "test/fixtures/routing/prompts.yaml" },
+    env: {
+      ...process.env,
+      ROUTING_PROMPTS: "test/fixtures/routing/prompts.yaml",
+      ...reportEnvs[name],
+    },
   });
   const recording = [
     `$ node scripts/routing-report.ts ${args.join(" ")}`,

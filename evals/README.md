@@ -168,6 +168,11 @@ EVAL_SCENARIOS_DIR=matrix/evals node scripts/summarize-results.ts matrix/results
 Each arm runs the 30 scenarios once per model, so run one model at a time. In CI, the workflow's `runs` input
 repeats them. `npm test` fails when `matrix/evals/` differs from what the generator writes.
 
+In CI the summary also gets `EVAL_EXPERIMENTS_DIR=matrix/experiments`, the planned models in `EVAL_MODELS` and the
+repetitions in `EVAL_REPETITIONS`. It then reports a planned model or scenario without results as `missing`, and a
+scenario with fewer runs than planned as, for example, `2/2, missing 1`. Either one fails the job; failed checks
+don't.
+
 ## Routing
 
 `routing/` answers one question cheaply: which skills does the agent load for a request? It doesn't check whether the
@@ -201,7 +206,8 @@ node scripts/routing-report.ts routing/results claude-current
 ```
 
 The report prints, for each arm and model, the routing accuracy, a table of expected job against the skills loaded
-(`none` when the agent loaded none), and the misrouted prompts.
+(`none` when the agent loaded none), the misrouted prompts and the prompts that never ran. It exits non-zero when a
+prompt never ran, or when a model named in `EVAL_MODELS` has no results.
 
 ## Tests
 

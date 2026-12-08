@@ -115,7 +115,7 @@ jobs:
       - name: Report routing
         if: always() && inputs.tier == 'routing'
         working-directory: evals
-        run: node scripts/routing-report.ts routing/results "$ARM" > "$RUNNER_TEMP/routing-$ARM.md" || true
+        run: EVAL_MODELS="$MODELS" node scripts/routing-report.ts routing/results "$ARM" > "$RUNNER_TEMP/routing-$ARM.md"
 
       - name: Pack pass counts
         if: always()
@@ -152,6 +152,8 @@ jobs:
       EVAL_EFFORT: ${{ inputs.effort }}
       TIER: ${{ inputs.tier }}
       ARMS: ${{ join(fromJSON(needs.plan.outputs.arms), ' ') }}
+      EVAL_MODELS: ${{ inputs.models }}
+      EVAL_REPETITIONS: ${{ inputs.runs }}
     steps:
       - uses: actions/checkout@v4
 
@@ -174,7 +176,7 @@ jobs:
           if [ "$TIER" = routing ]; then
             for report in "$RUNNER_TEMP"/tiers/*/report.md; do cat "$report" >> summary.md; printf '\n' >> summary.md; done
           else
-            (cd evals && EVAL_SCENARIOS_DIR="$TIER/evals" node scripts/summarize-results.ts "$TIER/results" "${arms[@]}") >> summary.md || true
+            (cd evals && EVAL_SCENARIOS_DIR="$TIER/evals" EVAL_EXPERIMENTS_DIR="$TIER/experiments" node scripts/summarize-results.ts "$TIER/results" "${arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -182,3 +184,6 @@ jobs:
         if: always() && inputs.tier == 'matrix'
         working-directory: evals
         run: node scripts/delete-leftover-integrations.ts
+
+      - name: Fail if a planned model, scenario or repetition produced no results
+        run: test -z "$MISSING_RESULTS"
