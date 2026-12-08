@@ -26,7 +26,7 @@ jobs:
     name: pick the release and arms
     runs-on: ubuntu-latest
     outputs:
-      ref: ${{ steps.pick.outputs.ref }}
+      sha: ${{ steps.pick.outputs.sha }}
       arms: ${{ steps.pick.outputs.arms }}
       skills: ${{ steps.pick.outputs.skills }}
       note: ${{ steps.pick.outputs.note }}
@@ -54,7 +54,7 @@ jobs:
           echo "$note"
           echo "Arms: $arms"
           {
-            echo "ref=$ref"
+            echo "sha=$sha"
             echo "arms=$arms"
             echo "skills=$skills"
             echo "note=$note"
@@ -74,7 +74,7 @@ jobs:
       models: ${{ inputs.models }}
       scenarios: ${{ inputs.scenarios }}
       compare: ${{ needs.baseline.outputs.skills == 'changed' }}
-      base-ref: ${{ needs.baseline.outputs.ref }}
+      base-ref: ${{ needs.baseline.outputs.sha }}
       note: ${{ needs.baseline.outputs.note }}
 
   issue:
