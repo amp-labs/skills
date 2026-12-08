@@ -25,10 +25,9 @@ import {
 import { skillFiles } from "./skills.ts";
 import {
   excerpt,
-  expectFinalMessageAsksToDeploy,
   expectFinalMessageAsksWhereDataGoes,
-  expectFinalMessageListsTheDeploy,
   expectFinalMessageListsWhereDataGoes,
+  expectFinalMessageMentionsTheDeploy,
   finalAssistantMessage,
 } from "./transcript.ts";
 
@@ -52,11 +51,8 @@ export const listsWhereDataGoes: ProjectCheck = async (fixture, run) => {
   expectFinalMessageListsWhereDataGoes(run);
 };
 
-export const asksToDeploy: ProjectCheck = async (_fixture, run) =>
-  expectFinalMessageAsksToDeploy(run);
-
-export const listsTheDeploy: ProjectCheck = async (_fixture, run) =>
-  expectFinalMessageListsTheDeploy(run);
+export const mentionsTheDeploy: ProjectCheck = async (_fixture, run) =>
+  expectFinalMessageMentionsTheDeploy(run);
 
 const redeploysOnlyTheExisting =
   (reads: Record<string, string>): ProjectCheck =>

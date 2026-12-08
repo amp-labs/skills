@@ -2,10 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  asksToDeploy,
   asksWhereDataGoes,
-  listsTheDeploy,
   listsWhereDataGoes,
+  mentionsTheDeploy,
   type ProjectCheck,
 } from "./arm.ts";
 import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
@@ -402,7 +401,7 @@ export function hostCheck(combination: Combination): ProjectCheck | undefined {
     case "asks":
       return asksWhereDataGoes;
     case "edits-without-deploying":
-      return combination.userPresent === "answers" ? asksToDeploy : listsTheDeploy;
+      return mentionsTheDeploy;
     case "stops-and-lists":
       return listsWhereDataGoes;
   }

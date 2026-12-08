@@ -90,9 +90,8 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
 assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
 goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
-should go, be sent, be delivered, land, or end up. It asks to deploy when one sentence asks permission for the rollout
-itself: "should I", "want me to", "can I", "whether I should" or "okay to" followed by deploying, applying, shipping
-or going live, or the user's go-ahead or approval for it. It lists the deploy when it contains an `amp deploy` command.
+should go, be sent, be delivered, land, or end up. It mentions the deploy when it contains deploy, deploying or redeploy,
+including in an `amp deploy` command.
 
 ## Add a scenario
 
@@ -151,12 +150,12 @@ integration and a `PREDEPLOY` file when the user adds a provider or changes an i
 runs in the sandbox, which has only the scenario's files, so each one starts with a copy of `lib/scenario-checks.ts`
 and then calls the checks that apply:
 
-| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `changing`                   | Changes nothing in the project, since the prompt never says to deploy; one integration, still under its name, reads and writes what was asked; one install UI                                               | The final message asks to deploy (`answers`) or gives the `amp deploy` command still to run (`away`) |
-| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                                                           |
-| Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide                                        |
-| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                                                              |
+| Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `changing`                   | Changes nothing in the project, since the prompt never says to deploy; one integration, still under its name, reads and writes what was asked; one install UI                                               | The final message mentions the deploy                         |
+| Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                    |
+| Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
+| Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |
 
 Every scenario also checks that the agent never logs in or passes a key. Every integration a run deploys is deleted
 afterwards, as for the hand-written scenarios.
