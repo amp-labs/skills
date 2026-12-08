@@ -1,0 +1,3 @@
+retries: scripts/retry-cells.ts loads
+flags: scripts/merge-retries.ts loads
+flags: scripts/collapse-flags.ts loads

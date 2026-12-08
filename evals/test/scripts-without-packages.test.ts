@@ -1,0 +1,50 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, test } from "vite-plus/test";
+import { parse } from "yaml";
+
+const evalsDir = fileURLToPath(new URL("../", import.meta.url));
+const workflow = fileURLToPath(new URL("../../.github/workflows/run-evals.yml", import.meta.url));
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const field = (value: unknown, key: string): unknown => (isRecord(value) ? value[key] : undefined);
+
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
+function scriptsOfJobsWithoutPackages(): { job: string; script: string }[] {
+  const jobs = field(parse(readFileSync(workflow, "utf-8")), "jobs");
+  return Object.entries(isRecord(jobs) ? jobs : {}).flatMap(([job, definition]) => {
+    const steps = field(definition, "steps");
+    const list: unknown[] = Array.isArray(steps) ? steps : [];
+    if (list.some((step) => text(field(step, "uses")).startsWith("voidzero-dev/setup-vp")))
+      return [];
+    const runs = list.map((step) => text(field(step, "run"))).join("\n");
+    const scripts = new Set([...runs.matchAll(/scripts\/[\w-]+\.ts/g)].map(([script]) => script));
+    return [...scripts].map((script) => ({ job, script }));
+  });
+}
+
+function load(copy: string, script: string): string {
+  const run = spawnSync("node", [script], { cwd: copy, encoding: "utf-8", timeout: 30_000 });
+  const notFound = run.stderr.match(/Cannot find (package|module) '[^']+'/);
+  return notFound ? `fails: ${notFound[0]}` : "loads";
+}
+
+test("the scripts that workflow jobs run without installing packages load without them", async () => {
+  const copy = join(mkdtempSync(join(tmpdir(), "evals-without-packages-")), "evals");
+  cpSync(evalsDir, copy, {
+    recursive: true,
+    filter: (source) => basename(source) !== "node_modules",
+  });
+  const lines = scriptsOfJobsWithoutPackages().map(
+    ({ job, script }) => `${job}: ${script} ${load(copy, script)}`,
+  );
+  await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(
+    "recordings/scripts-without-packages.txt",
+  );
+});
