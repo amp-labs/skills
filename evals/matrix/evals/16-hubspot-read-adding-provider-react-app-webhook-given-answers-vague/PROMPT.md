@@ -1,0 +1,1 @@
+we already have salesforce connected through ampersand. it's our react app. hook up hubspot so we can pull our customers' contacts and companies. send it to defaultWebhook. project is {{project}}. name it hubspotRead{{run}}. got a hubspot test account.

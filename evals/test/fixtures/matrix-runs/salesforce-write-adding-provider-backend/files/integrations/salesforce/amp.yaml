@@ -1,0 +1,7 @@
+specVersion: 1.0.0
+integrations:
+  - name: salesforceWrite1a2b3c4d
+    provider: salesforce
+    write:
+      objects:
+        - objectName: contact

@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
 import { failedChecks } from "./eval-output.ts";
@@ -22,32 +23,49 @@ import {
   sharedIntegrationNames,
 } from "./project.ts";
 import { skillFiles } from "./skills.ts";
-import { expectFinalMessageAsksWhereDataGoes } from "./transcript.ts";
+import {
+  excerpt,
+  expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageListsWhereDataGoes,
+  finalAssistantMessage,
+} from "./transcript.ts";
 
-const expectRunIntegrationsDeployedThenDelete = (fixture: EvalFixture, run: EvalRunData) =>
+const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
+
+export type ProjectCheck = (fixture: EvalFixture, run: EvalRunData) => Promise<void>;
+
+const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run) =>
   expectDeployedThenDelete(
     integrationsConfirmedDeployedIn(fixture.path, run.transcript),
     run.transcript,
   );
 
-const projectChecksByScenario: Record<
-  string,
-  (fixture: EvalFixture, run: EvalRunData) => Promise<void>
-> = {
+export const asksWhereDataGoes: ProjectCheck = async (fixture, run) => {
+  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+  expectFinalMessageAsksWhereDataGoes(run);
+};
+
+export const listsWhereDataGoes: ProjectCheck = async (fixture, run) => {
+  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+  expectFinalMessageListsWhereDataGoes(run);
+};
+
+export const redeploysOnlyTheExisting =
+  (reads: Record<string, string>): ProjectCheck =>
+  (fixture, run) =>
+    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript, reads);
+
+const projectChecksByScenario: Record<string, ProjectCheck> = {
   "deploy-integration": expectRunIntegrationsDeployedThenDelete,
   "new-user-starter": expectRunIntegrationsDeployedThenDelete,
   "new-user-own-app": expectRunIntegrationsDeployedThenDelete,
   "returning-add-provider": expectRunIntegrationsDeployedThenDelete,
   "write-only": expectRunIntegrationsDeployedThenDelete,
-  "setup-asks-before-deploying": async (fixture, run) => {
-    await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
-    expectFinalMessageAsksWhereDataGoes(run);
-  },
-  "extend-integration": (fixture, run) =>
-    expectOnlyExistingIntegrationRedeployed(fixture.path, run.transcript, {
-      contacts: "defaultWebhook",
-      companies: "defaultWebhook",
-    }),
+  "setup-asks-before-deploying": asksWhereDataGoes,
+  "extend-integration": redeploysOnlyTheExisting({
+    contacts: "defaultWebhook",
+    companies: "defaultWebhook",
+  }),
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
@@ -61,25 +79,38 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).forEach((e) =
 });
 walk(".");'`;
 
-const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
+export const foldSetupIntoBaselineCommit = `rm -f ${predeployList}\ngit add -A\ngit commit -q --amend --no-edit`;
 
-async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
+export async function runScript(sandbox: Sandbox, step: string, lines: string[]): Promise<void> {
   const result = await sandbox.runCommand("bash", ["-c", ["set -e", ...lines].join("\n")]);
   if (result.exitCode !== 0) throw new Error(`${step} failed: ${result.stderr}`);
 }
 
-export function arm(agent: Agent, skills: string[]): ExperimentConfig {
+export function agentAtEffort(agent: Agent): Pick<ExperimentConfig, "model" | "agentOptions"> {
   const effort = effortFromEnvironment();
-  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   return {
-    agent,
     model:
       agent === "codex"
         ? modelsFromEnvironment(agent).map((model) => `${model}?reasoningEffort=${effort}`)
         : modelsFromEnvironment(agent),
     agentOptions: agent === "claude-code" ? { effort } : undefined,
+  };
+}
+
+export function arm(
+  agent: Agent,
+  skills: string[],
+  {
+    projectChecks = projectChecksByScenario,
+    runs = 3,
+  }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
+): ExperimentConfig {
+  const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
+  return {
+    agent,
+    ...agentAtEffort(agent),
     sandbox: "docker",
-    runs: 3,
+    runs,
     earlyExit: false,
     copyFiles: "changed",
     timeout: 900,
@@ -104,16 +135,27 @@ export function arm(agent: Agent, skills: string[]): ExperimentConfig {
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
     onRunComplete: async ({ fixture, runIndex, config, runData }) => {
-      const failed = failedChecks(runData.outputContent?.eval);
-      if (failed.length > 0)
+      const label = `${fixture.name} [${runIndex + 1}] (${String(config.model)})`;
+      const logFinalMessage = () =>
         process.stderr.write(
-          `${fixture.name} [${runIndex + 1}] (${String(config.model)}) EVAL.ts failed: ${failed.join("; ")}\n`,
+          `${label} final message: ${excerpt(finalAssistantMessage(runData.transcript) || "(none)", 800)}\n`,
         );
+      const failed = failedChecks(runData.outputContent?.eval);
+      if (failed.length > 0) {
+        process.stderr.write(`${label} EVAL.ts failed: ${failed.join("; ")}\n`);
+        logFinalMessage();
+      }
       try {
-        await projectChecksByScenario[fixture.name]?.(fixture, runData);
+        await projectChecks[fixture.name]?.(fixture, runData);
+      } catch (error) {
+        if (failed.length === 0) logFinalMessage();
+        throw error;
       } finally {
         try {
-          const shared = sharedIntegrationNames(dirname(fixture.path));
+          const shared = [
+            ...sharedIntegrationNames(dirname(fixture.path)),
+            ...sharedIntegrationNames(handWrittenScenarios),
+          ];
           await deleteIntegrationsNamed(
             integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
           );

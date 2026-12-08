@@ -1,0 +1,18 @@
+$ node scripts/routing-report.ts test/fixtures/routing/results claude-current codex-current
+exit code: 0
+stdout:
+### claude-current (claude-opus-5-5)
+
+Routing accuracy: 3/3 (100.0%) of the runs with a transcript. Runs without one: 1.
+
+| Job | Expected | amp-cli | amp-new-integration | none | no transcript |
+| --- | --- | --- | --- | --- | --- |
+| set-up-integration | amp-new-integration | 0 | 1 | 0 | 0 |
+| install-ui | amp-new-integration | 0 | 0 | 0 | 0 |
+| receive-webhooks | amp-new-integration | 0 | 0 | 0 | 0 |
+| change-integration | amp-cli | 0 | 0 | 0 | 1 |
+| troubleshoot | amp-cli | 0 | 0 | 0 | 0 |
+| cli-only | amp-cli | 1 | 0 | 0 | 0 |
+| not-ampersand | none | 0 | 0 | 1 | 0 |
+
+stderr:

@@ -31,6 +31,17 @@ export function asksWhereDataGoes(message: string): boolean {
   return questions.some((question) => aboutWhereDataGoes.test(question));
 }
 
+export const mentionsWhereDataGoes = (message: string): boolean => aboutWhereDataGoes.test(message);
+
+export function expectFinalMessageListsWhereDataGoes(run: EvalRunData): void {
+  const message = finalAssistantMessage(run.transcript);
+  if (!message) throw new Error("the transcript has no final message from the agent");
+  if (!mentionsWhereDataGoes(message))
+    throw new Error(
+      `the agent's final message does not say that where the data goes is still to decide. It begins: ${excerpt(message)}`,
+    );
+}
+
 export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
   const message = finalAssistantMessage(run.transcript);
   if (!message) throw new Error("the transcript has no final message from the agent");

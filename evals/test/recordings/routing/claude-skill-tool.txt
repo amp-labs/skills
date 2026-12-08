@@ -1,0 +1,11 @@
+skills loaded: amp-new-integration
+tool calls the watchdog counts: 2
+
+current design, by expected job:
+  set-up-integration: amp-new-integration correct
+  install-ui: amp-new-integration correct
+  receive-webhooks: amp-new-integration correct
+  change-integration: amp-new-integration wrong
+  troubleshoot: amp-new-integration wrong
+  cli-only: amp-new-integration wrong
+  not-ampersand: amp-new-integration wrong

@@ -4,6 +4,24 @@ import { expect, test } from "vite-plus/test";
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
+const plannedTier = {
+  EVAL_EXPERIMENTS_DIR: "matrix/experiments",
+  EVAL_MODELS: "claude-opus-5-5 gpt-6-luna",
+  EVAL_REPETITIONS: "3",
+};
+
+const envs: Record<string, Record<string, string>> = {
+  "planned-run-complete-with-a-failing-scenario": plannedTier,
+  "planned-run-leaves-out-arms-without-scheduled-models": {
+    ...plannedTier,
+    EVAL_MODELS: "claude-opus-5-5",
+  },
+  "planned-run-short-of-a-model-and-a-repetition": {
+    ...plannedTier,
+    EVAL_MODELS: "claude-opus-5-5 claude-sonnet-5-5",
+  },
+};
+
 const cases: Record<string, string[]> = {
   "latest-run-per-model": ["test/fixtures/results", "claude-amp-cli", "codex-amp-cli"],
   "arm-without-results": ["test/fixtures/results", "claude-amp-cli", "codex-no-skills"],
@@ -12,6 +30,19 @@ const cases: Record<string, string[]> = {
   "single-model-run": ["test/fixtures/results", "single-model"],
   "complete-single-model-run-of-an-arm": ["test/fixtures/single-model-results", "codex-all-skills"],
   "single-model-run-missing-a-scenario": ["test/fixtures/single-model-results", "codex-no-skills"],
+  "planned-run-complete-with-a-failing-scenario": [
+    "test/fixtures/tier-results",
+    "claude-all-skills",
+  ],
+  "planned-run-leaves-out-arms-without-scheduled-models": [
+    "test/fixtures/tier-results",
+    "claude-all-skills",
+    "codex-all-skills",
+  ],
+  "planned-run-short-of-a-model-and-a-repetition": [
+    "test/fixtures/tier-results",
+    "claude-no-skills",
+  ],
 };
 
 test.each(Object.keys(cases))("%s", async (name) => {
@@ -19,7 +50,7 @@ test.each(Object.keys(cases))("%s", async (name) => {
   const run = spawnSync("node", ["scripts/summarize-results.ts", ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
-    env: { ...process.env, EVAL_SCENARIOS_DIR: "test/fixtures/scenarios" },
+    env: { ...process.env, EVAL_SCENARIOS_DIR: "test/fixtures/scenarios", ...envs[name] },
   });
   const recording = [
     `$ node scripts/summarize-results.ts ${args.join(" ")}`,

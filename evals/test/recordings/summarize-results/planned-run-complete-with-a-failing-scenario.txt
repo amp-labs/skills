@@ -1,0 +1,9 @@
+$ node scripts/summarize-results.ts test/fixtures/tier-results claude-all-skills
+exit code: 0
+stdout:
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | claude-all-skills | claude-opus-5-5 | 1/3 | 31.2s | - | - |
+| new-user-starter | claude-all-skills | claude-opus-5-5 | 3/3 | 31.2s | - | - |
+
+stderr:

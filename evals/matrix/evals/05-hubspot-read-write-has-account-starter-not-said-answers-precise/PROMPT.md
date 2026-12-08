@@ -1,0 +1,1 @@
+We already have an Ampersand account and project, but this app doesn't use Ampersand yet. I cloned the Ampersand starter project (this folder) to try it. We want our customers to connect their HubSpot so we get their HubSpot contacts and companies, and our backend also needs to create contacts in their HubSpot. Our Ampersand project is {{project}}. I have a HubSpot test account.
