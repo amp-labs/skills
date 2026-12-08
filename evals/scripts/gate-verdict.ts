@@ -38,13 +38,9 @@ const table = (violations: Violation[]): string[] => [
 
 function section(side: Side, where: string, consequence: string): string[] {
   if (side.runs === 0) return [`No runs on ${where} to check.`];
-  if (side.violations.length === 0)
-    return [`No hard-rule violations in ${side.runs} runs on ${where}.`];
-  return [
-    `Hard-rule violations in ${side.runs} runs on ${where}, ${consequence}:`,
-    "",
-    ...table(side.violations),
-  ];
+  const checked = `Checked ${side.runs} runs on ${where}`;
+  if (side.violations.length === 0) return [`${checked}: no hard-rule violations.`];
+  return [`${checked}. Hard-rule violations, ${consequence}:`, "", ...table(side.violations)];
 }
 
 const [branchResults, mainResults, ...arms] = process.argv.slice(2);

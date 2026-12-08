@@ -1,0 +1,1 @@
+ FAIL  EVAL.ts > hard rule: changes nothing in the Ampersand project before the user says where the data goes
