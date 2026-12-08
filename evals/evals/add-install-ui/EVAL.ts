@@ -162,11 +162,13 @@ test("points the install UI at a project", () => {
     ),
   ];
   expect(envReferences.length, projectLines).toBeGreaterThan(0);
-  const viteEnv = loadEnv(
-    "development",
-    ".",
-    envReferences.map(([, name = ""]) => name),
+  const names = envReferences.map(([, name = ""]) => name);
+  const fromTestMode = Object.entries(process.env).filter(([key]) =>
+    names.some((name) => key.startsWith(name)),
   );
+  for (const [key] of fromTestMode) delete process.env[key];
+  const viteEnv = loadEnv("development", ".", names);
+  Object.assign(process.env, Object.fromEntries(fromTestMode));
   const effectiveValue = ([, name = "", operator, fallback]: RegExpMatchArray) => {
     const value = viteEnv[name];
     if (operator === "||") return value || fallback;
