@@ -1,4 +1,4 @@
-skills loaded: ampersand
+skills loaded: ampersand + amp-cli
 tool calls the watchdog counts: 2
 
 current design, by expected job:
