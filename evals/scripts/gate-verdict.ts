@@ -59,6 +59,12 @@ function invalidRuns(runs: CheckedRun[]): string[] {
 const sides = ({ main, branch }: Record<"main" | "branch", Counts>): string =>
   `${main.passed}/${main.total} → ${branch.passed}/${branch.total}`;
 
+function result(rerun: boolean, complete: boolean, collapsed: boolean): string {
+  if (!rerun) return "not rerun";
+  if (!complete) return "not decided, some runs are unusable";
+  return collapsed ? "**scenario collapsed**" : "flagged, not confirmed";
+}
+
 function collapses(judged: Judged[], rerun: boolean): string[] {
   if (judged.length === 0)
     return ["No scenario failed enough more runs on this branch than on main to rerun it."];
@@ -70,7 +76,7 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
     "",
     "| Flagged on | Arm | Model | Scenario | First runs, main → branch | All runs, main → branch | p | Result |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
-    ...judged.map(({ flag, first, all, p, collapsed }) =>
+    ...judged.map(({ flag, first, all, p, complete, collapsed }) =>
       [
         "",
         flag.kind === "cell" ? "one model" : "all its models",
@@ -80,7 +86,7 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
         sides(first),
         sides(all),
         p < 0.0001 ? p.toExponential(1) : p.toFixed(4),
-        rerun ? (collapsed ? "**scenario collapsed**" : "flagged, not confirmed") : "not rerun",
+        result(rerun, complete, collapsed),
         "",
       ]
         .join(" | ")

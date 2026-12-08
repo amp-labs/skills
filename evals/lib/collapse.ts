@@ -14,6 +14,7 @@ export type Judged = {
   first: Record<Side, Counts>;
   all: Record<Side, Counts>;
   p: number;
+  complete: boolean;
   collapsed: boolean;
 };
 
@@ -92,12 +93,15 @@ export function confirmationPlan(flags: Flag[]): PlannedCell[] {
 }
 
 export function judge(flag: Flag, first: CheckedRun[], confirmed: CheckedRun[]): Judged {
-  const before = sideCounts(first.filter(inFlag(flag)));
-  const after = sideCounts(confirmed.filter(inFlag(flag)));
+  const firstRuns = first.filter(inFlag(flag));
+  const confirmationRuns = confirmed.filter(inFlag(flag));
+  const complete = [...firstRuns, ...confirmationRuns].every((run) => !isInvalid(run));
+  const before = sideCounts(firstRuns);
+  const after = sideCounts(confirmationRuns);
   const all = { branch: add(before.branch, after.branch), main: add(before.main, after.main) };
   const p =
     all.branch.total > 0 && all.main.total > 0
       ? probabilityOfDropAtLeastThisLarge(all.main, all.branch)
       : 1;
-  return { flag, first: before, all, p, collapsed: p < collapseSignificance };
+  return { flag, first: before, all, p, complete, collapsed: complete && p < collapseSignificance };
 }

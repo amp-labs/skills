@@ -1,0 +1,22 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/a-confirmation-run-is-missing/plan.json test/fixtures/gate-results/a-confirmation-run-is-missing/branch test/fixtures/gate-results/a-confirmation-run-is-missing/main test/fixtures/gate-results/a-confirmation-run-is-missing/confirmed/branch test/fixtures/gate-results/a-confirmation-run-is-missing/confirmed/main
+exit code: 1
+stdout:
+### Verdict: invalid
+
+Checked 9 usable of 9 planned runs on this branch: no hard-rule violations.
+
+Checked 8 usable of 9 planned runs on main: no hard-rule violations.
+
+These scenarios failed more runs on this branch than on main, so each one ran 6 more times on both sides, alternating. A collapse, which fails the gate, needs p < 0.005 in a one-sided Fisher exact test over all the runs.
+
+| Flagged on | Arm | Model | Scenario | First runs, main → branch | All runs, main → branch | p | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| one model | claude-ampersand | claude-opus-5-5 | add-install-ui | 3/3 → 1/3 | 8/8 → 1/9 | 0.0004 | not decided, some runs are unusable |
+
+These planned runs have no usable result, even after one retry. That is not a problem with the change: rerun the workflow with **Re-run all jobs**.
+
+| Side | Arm | Model | Scenario | Run | Problem |
+| --- | --- | --- | --- | --- | --- |
+| main | claude-ampersand | claude-opus-5-5 | add-install-ui | confirmation run-6 | no result |
+
+stderr:

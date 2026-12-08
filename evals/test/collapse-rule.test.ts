@@ -65,6 +65,52 @@ function probabilityOfConfirmedCollapse(
   return { flagged, confirmed };
 }
 
+type Sums = { m1: number; b1: number; m2: number; b2: number; chance: number };
+
+function convolve(left: Sums[], right: Sums[]): Sums[] {
+  const sums = new Map<string, Sums>();
+  for (const a of left)
+    for (const b of right) {
+      const m1 = a.m1 + b.m1;
+      const b1 = a.b1 + b.b1;
+      const m2 = a.m2 + b.m2;
+      const b2 = a.b2 + b.b2;
+      const key = [m1, b1, m2, b2].join(",");
+      const known = sums.get(key);
+      if (known) known.chance += a.chance * b.chance;
+      else sums.set(key, { m1, b1, m2, b2, chance: a.chance * b.chance });
+    }
+  return [...sums.values()];
+}
+
+function chanceAScenarioFailsTheGate(rate: number): number {
+  const oneModel = models.slice(0, 1);
+  const cellHolds: Sums[] = [];
+  for (let m1 = 0; m1 <= firstRuns; m1++)
+    for (let b1 = 0; b1 <= firstRuns; b1++) {
+      const firstBatch = batch(oneModel, m1, b1, firstRuns);
+      const [flag] = collapseFlags(firstBatch);
+      for (let m2 = 0; m2 <= reruns; m2++)
+        for (let b2 = 0; b2 <= reruns; b2++) {
+          if (flag && judge(flag, firstBatch, batch(oneModel, m2, b2, reruns)).collapsed) continue;
+          const chance =
+            binomial(firstRuns, m1, rate) *
+            binomial(firstRuns, b1, rate) *
+            binomial(reruns, m2, rate) *
+            binomial(reruns, b2, rate);
+          cellHolds.push({ m1, b1, m2, b2, chance });
+        }
+    }
+  const everyCellHolds = convolve(convolve(cellHolds, cellHolds), cellHolds);
+  const holds = everyCellHolds.reduce((sum, { m1, b1, m2, b2, chance }) => {
+    const firstBatch = batch(models, m1, b1, firstRuns);
+    const flag = collapseFlags(firstBatch).find((each) => each.kind === "scenario");
+    const collapsed = flag && judge(flag, firstBatch, batch(models, m2, b2, reruns)).collapsed;
+    return collapsed ? sum : sum + chance;
+  }, 0);
+  return 1 - holds;
+}
+
 const percent = (value: number): string =>
   `${value < 0.01 ? (value * 100).toPrecision(2) : (value * 100).toFixed(1)}%`;
 
@@ -75,7 +121,6 @@ test("the collapse rule's false-alarm rate and power", async () => {
     "| Flag | main pass rate | branch pass rate | Flagged | Confirmed collapse |",
     "| --- | --- | --- | --- | --- |",
   ];
-  const rates: Record<string, number> = {};
   for (const [kind, cellModels] of [
     ["cell", models.slice(0, 1)],
     ["scenario", models],
@@ -92,23 +137,21 @@ test("the collapse rule's false-alarm rate and power", async () => {
         main,
         branch,
       );
-      if (main === branch) rates[`${kind} ${main}`] = confirmed;
       lines.push(
         `| ${kind === "cell" ? "one model" : "all 3 models"} | ${main} | ${branch} | ${percent(flagged)} | ${percent(confirmed)} |`,
       );
     }
-  lines.push("", "Chance that a change which alters nothing fails the gate on a collapse:", "");
-  for (const arms of [4, 6]) {
-    const cells = arms * 30;
-    const scenarios = arms * 10;
-    for (const baseline of [0.88, 0.7]) {
-      const pass =
-        (1 - (rates[`cell ${baseline}`] ?? 0)) ** cells *
-        (1 - (rates[`scenario ${baseline}`] ?? 0)) ** scenarios;
+  lines.push(
+    "",
+    "Chance that a change which alters nothing fails the gate on a collapse, with every cell at the same pass rate:",
+    "",
+  );
+  for (const baseline of [0.88, 0.7]) {
+    const perScenario = chanceAScenarioFailsTheGate(baseline);
+    for (const arms of [4, 6])
       lines.push(
-        `- ${arms} arms (${cells} cells, ${scenarios} scenarios), ${baseline} everywhere: ${percent(1 - pass)}`,
+        `- ${arms} arms (${arms * 30} cells, ${arms * 10} scenarios), ${baseline}: ${percent(1 - (1 - perScenario) ** (arms * 10))}`,
       );
-    }
   }
   await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/collapse-rule.txt");
-});
+}, 60_000);

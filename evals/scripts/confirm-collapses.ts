@@ -33,7 +33,7 @@ const suites: Record<Side, { root: string; suite: string }> = {
 };
 const parked = mkdtempSync(join(tmpdir(), "parked-scenarios-"));
 
-function runSide(side: Side, scenarios: string[], runs: number, into: string): void {
+function invoke(side: Side, scenarios: string[], runs: number, into: string): void {
   const { root, suite } = suites[side];
   const scenariosDir = join(root, suite, "evals");
   const others = directories(scenariosDir).filter((name) => !scenarios.includes(name));
@@ -52,9 +52,32 @@ function runSide(side: Side, scenarios: string[], runs: number, into: string): v
     for (const name of others) renameSync(join(parked, side, name), join(scenariosDir, name));
   }
   const armResults = join(root, suite, "results", arm);
+  for (const run of directories(armResults)) renameSync(join(armResults, run), join(into, run));
+  mergeRepetitionsIntoTheEarliestRun(into);
+}
+
+const fewestRuns = (modelDir: string, scenarios: string[]): number => {
+  const [merged] = directories(modelDir);
+  return Math.min(
+    ...scenarios.map((scenario) =>
+      merged
+        ? directories(join(modelDir, merged, scenario)).filter((name) => /^run-\d+$/.test(name))
+            .length
+        : 0,
+    ),
+  );
+};
+
+function runSide(side: Side, scenarios: string[], runs: number, into: string): void {
+  const batch = mkdtempSync(join(tmpdir(), `${side}-runs-`));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const missing = runs - fewestRuns(batch, scenarios);
+    if (missing <= 0) break;
+    invoke(side, scenarios, missing, batch);
+  }
   const modelDir = join(into, side, arm, model);
   mkdirSync(modelDir, { recursive: true });
-  for (const run of directories(armResults)) renameSync(join(armResults, run), join(modelDir, run));
+  for (const run of directories(batch)) renameSync(join(batch, run), join(modelDir, run));
   mergeRepetitionsIntoTheEarliestRun(modelDir);
 }
 
@@ -80,11 +103,16 @@ const retried = mkdtempSync(join(tmpdir(), "confirmation-retries-"));
 for (const side of ["branch", "main"] satisfies Side[]) {
   const sideRuns = invalid.filter((run) => run.side === side);
   if (sideRuns.length === 0) continue;
-  const retryScenarios = [...new Set(sideRuns.map((run) => run.scenario))];
-  const runs = Math.max(
-    ...retryScenarios.map((scenario) => sideRuns.filter((run) => run.scenario === scenario).length),
-  );
-  runSide(side, retryScenarios, runs, retried);
+  const unusableByScenario = new Map<string, number>();
+  for (const run of sideRuns)
+    unusableByScenario.set(run.scenario, (unusableByScenario.get(run.scenario) ?? 0) + 1);
+  for (const runs of new Set(unusableByScenario.values()))
+    runSide(
+      side,
+      [...unusableByScenario].flatMap(([scenario, count]) => (count === runs ? [scenario] : [])),
+      runs,
+      retried,
+    );
   pack(retried);
   spawnSync(
     process.execPath,
