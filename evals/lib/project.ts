@@ -8,7 +8,12 @@ const ampersandApi = "https://api.withampersand.com/v1";
 export const runIdPlaceholder = "{{run}}";
 const runIdPattern = "[0-9a-f]{8}";
 
-type Integration = { id: string; name: string; reads: Record<string, string> };
+type Integration = {
+  id: string;
+  name: string;
+  created: number | undefined;
+  reads: Record<string, string>;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -49,11 +54,23 @@ async function requestEvalProject(
   return body;
 }
 
+function creationTime(item: Record<string, unknown>): number | undefined {
+  const created = typeof item.createTime === "string" ? Date.parse(item.createTime) : Number.NaN;
+  return Number.isNaN(created) ? undefined : created;
+}
+
 function integrationsIn(body: unknown): Integration[] {
   if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
   return body.flatMap((item: unknown) =>
     isRecord(item) && typeof item.id === "string" && typeof item.name === "string"
-      ? [{ id: item.id, name: item.name, reads: destinationsByObjectRead(item) }]
+      ? [
+          {
+            id: item.id,
+            name: item.name,
+            created: creationTime(item),
+            reads: destinationsByObjectRead(item),
+          },
+        ]
       : [],
   );
 }
@@ -108,8 +125,8 @@ export async function integrationsByAge(
   const undated: string[] = [];
   for (const item of body) {
     if (!isRecord(item) || typeof item.name !== "string") continue;
-    const created = typeof item.createTime === "string" ? Date.parse(item.createTime) : Number.NaN;
-    if (Number.isNaN(created)) undated.push(item.name);
+    const created = creationTime(item);
+    if (created === undefined) undated.push(item.name);
     else if (created < before.getTime()) older.push(item.name);
   }
   return { older, undated };
@@ -149,6 +166,28 @@ export async function deleteIntegrationsNamed(names: string[]): Promise<string[]
   return found.map((integration) => integration.name);
 }
 
+export async function deleteIntegrationsCreatedSince(
+  runStart: Date,
+  names: string[],
+  warn: (message: string) => void = (message) => process.stderr.write(`${message}\n`),
+): Promise<{ inProject: string[]; deleted: string[] }> {
+  if (names.length === 0) return { inProject: [], deleted: [] };
+  const deployed = integrationsIn(await requestEvalProject("GET", "/integrations"));
+  const found = deployed.filter((integration) => names.includes(integration.name));
+  const deleted: string[] = [];
+  for (const integration of found) {
+    if (integration.created === undefined) {
+      warn(`Kept ${integration.name}: the API gave no creation time, so it may predate this run.`);
+    } else if (integration.created < runStart.getTime()) {
+      warn(`Kept ${integration.name}: it was created before this run started.`);
+    } else {
+      await requestEvalProject("DELETE", `/integrations/${integration.id}`);
+      deleted.push(integration.name);
+    }
+  }
+  return { inProject: found.map((integration) => integration.name), deleted };
+}
+
 export const integrationsDeployedIn = (transcript = ""): string[] => [
   ...new Set(
     [...transcript.matchAll(/Successfully deployed your integration ([\w-]+)/g)].flatMap(
@@ -171,11 +210,15 @@ export function deployEvidence(transcript = ""): string {
   return `The transcript mentions amp deploy ${commands} time(s) and confirms deploying ${deployed.length > 0 ? deployed.join(", ") : "nothing"}.`;
 }
 
-export async function expectDeployedThenDelete(names: string[], transcript = ""): Promise<void> {
+export async function expectDeployedThenDelete(
+  runStart: Date,
+  names: string[],
+  transcript = "",
+): Promise<void> {
   if (names.length === 0)
     throw new Error(`the run never deployed the integration. ${deployEvidence(transcript)}`);
-  const deleted = await deleteIntegrationsNamed(names);
-  const missing = names.filter((name) => !deleted.includes(name));
+  const { inProject } = await deleteIntegrationsCreatedSince(runStart, names);
+  const missing = names.filter((name) => !inProject.includes(name));
   if (missing.length > 0)
     throw new Error(`not deployed to project ${evalProject}: ${missing.join(", ")}`);
 }

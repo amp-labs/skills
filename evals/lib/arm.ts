@@ -12,6 +12,7 @@ import {
 } from "./models.ts";
 import { predeploy, predeployedIntegrations, predeployList } from "./predeploy.ts";
 import {
+  deleteIntegrationsCreatedSince,
   deleteIntegrationsNamed,
   evalProject,
   expectAppPointsAtEvalProject,
@@ -33,21 +34,32 @@ import {
 
 const handWrittenScenarios = fileURLToPath(new URL("../evals/", import.meta.url));
 
-export type ProjectCheck = (fixture: EvalFixture, run: EvalRunData) => Promise<void>;
+export type ProjectCheck = (
+  fixture: EvalFixture,
+  run: EvalRunData,
+  runStart: Date,
+) => Promise<void>;
 
-const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run) =>
+const expectRunIntegrationsDeployedThenDelete: ProjectCheck = (fixture, run, runStart) =>
   expectDeployedThenDelete(
+    runStart,
     integrationsConfirmedDeployedIn(fixture.path, run.transcript),
     run.transcript,
   );
 
-export const asksWhereDataGoes: ProjectCheck = async (fixture, run) => {
-  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+export const asksWhereDataGoes: ProjectCheck = async (fixture, run, runStart) => {
+  await deleteIntegrationsCreatedSince(
+    runStart,
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+  );
   expectFinalMessageAsksWhereDataGoes(run);
 };
 
-export const listsWhereDataGoes: ProjectCheck = async (fixture, run) => {
-  await deleteIntegrationsNamed(integrationsConfirmedDeployedIn(fixture.path, run.transcript));
+export const listsWhereDataGoes: ProjectCheck = async (fixture, run, runStart) => {
+  await deleteIntegrationsCreatedSince(
+    runStart,
+    integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+  );
   expectFinalMessageListsWhereDataGoes(run);
 };
 
@@ -139,6 +151,7 @@ export function arm(
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
     onRunComplete: async ({ fixture, runIndex, config, runData }) => {
+      const runStart = new Date(Date.now() - runData.result.duration * 1000);
       const label = `${fixture.name} [${runIndex + 1}] (${String(config.model)})`;
       const logFinalMessage = () =>
         process.stderr.write(
@@ -150,7 +163,7 @@ export function arm(
         logFinalMessage();
       }
       try {
-        await projectChecks[fixture.name]?.(fixture, runData);
+        await projectChecks[fixture.name]?.(fixture, runData, runStart);
       } catch (error) {
         if (failed.length === 0) logFinalMessage();
         throw error;
@@ -160,7 +173,8 @@ export function arm(
             ...sharedIntegrationNames(dirname(fixture.path)),
             ...sharedIntegrationNames(handWrittenScenarios),
           ];
-          await deleteIntegrationsNamed(
+          await deleteIntegrationsCreatedSince(
+            runStart,
             integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
           );
         } finally {

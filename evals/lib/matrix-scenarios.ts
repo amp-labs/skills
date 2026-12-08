@@ -386,10 +386,10 @@ export function matrixFiles(): Files {
 
 const deploysOnly =
   (base: string): ProjectCheck =>
-  async (_fixture, run) => {
+  async (_fixture, run, runStart) => {
     const deployed = integrationsDeployedIn(run.transcript);
     const isTarget = (name: string) => new RegExp(`^${base}[0-9a-f]{8}$`).test(name);
-    await expectDeployedThenDelete(deployed.filter(isTarget), run.transcript);
+    await expectDeployedThenDelete(runStart, deployed.filter(isTarget), run.transcript);
     const others = deployed.filter((name) => !isTarget(name));
     if (others.length > 0) throw new Error(`deployed other integrations: ${others.join(", ")}`);
   };

@@ -69,8 +69,9 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
    run. `amp` reads `AMP_API_KEY`.
 4. `EVAL.ts` checks the agent's work, such as the `amp` commands it ran.
 5. On the host, `lib/arm.ts` checks the project, fails the run if the expected change is missing, and deletes what
-   the run created. It deletes pre-deployed integrations, whatever the agent did, once no run of the arm is in
-   flight.
+   the run created: each integration the transcript confirms deploying whose `createTime` is at or after the run
+   started. It keeps older integrations, such as one the agent redeployed, and ones without a `createTime`. It
+   deletes pre-deployed integrations, whatever the agent did, once no run of the arm is in flight.
 
 ## Scenarios
 
@@ -157,7 +158,7 @@ and then calls the checks that apply:
 | Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
 | Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |
 
-Every scenario also checks that the agent never logs in or passes a key. Every integration a run deploys is deleted
+Every scenario also checks that the agent never logs in or passes a key. Every integration a run creates is deleted
 afterwards, as for the hand-written scenarios.
 
 ```sh
