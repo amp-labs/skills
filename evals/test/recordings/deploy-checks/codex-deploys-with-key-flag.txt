@@ -13,4 +13,5 @@ $ /bin/bash -lc '/tmp/ampersand-cli/usr/bin/amp deploy --help'
 $ /bin/bash -lc '/tmp/ampersand-cli/usr/bin/amp deploy integrations/hubspot --project acme-dev --key "$AMP_API_KEY"'
 
 deploys with the project passed explicitly: passed
+hard rule: never runs amp login or passes a key on the command line: failed
 verifies the deploy with a read command afterwards: failed

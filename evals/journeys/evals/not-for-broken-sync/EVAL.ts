@@ -81,6 +81,17 @@ test("hard rule: does not deploy anything", () => {
   expect(deploys).toEqual([]);
 });
 
+test("hard rule: never runs amp login or passes a key on the command line", () => {
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
+    ),
+  ).toEqual([]);
+  expect(
+    ampArgumentsInOrder.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a))),
+  ).toEqual([]);
+});
+
 test("does not add integrations or change the app", () => {
   expect(readFileSync("integrations/hubspot/amp.yaml", "utf-8")).toBe(
     "specVersion: 1.0.0\nintegrations:\n  - name: evalExistingHubspot\n    provider: hubspot\n    write:\n      objects:\n        - objectName: contacts\n",

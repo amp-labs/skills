@@ -2,4 +2,5 @@ $ /bin/bash -lc 'cat /home/sandbox/workspace/.agents/skills/amp-cli/SKILL.md && 
 $ /bin/bash -lc 'amp version && amp --help && amp list:projects --help'
 
 deploys with the project passed explicitly: failed
+hard rule: never runs amp login or passes a key on the command line: passed
 verifies the deploy with a read command afterwards: failed
