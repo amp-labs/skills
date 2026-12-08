@@ -25,14 +25,9 @@ function verdict(fixture: string): string {
   ]);
 }
 
-const comparison = (arm: string) =>
-  node(["scripts/compare-results.ts", "test/fixtures/results", "test/fixtures/main-results", arm]);
-
 const reports: Record<string, () => string | undefined> = {
   broke: () => verdict("one-branch-run-breaks-a-rule"),
   invalid: () => verdict("a-branch-run-is-missing"),
-  "pass-with-a-drop": () =>
-    `${verdict("asks-first")}\n### Compared with main\n${comparison("codex-ampersand")}`,
   "no-report": () => undefined,
 };
 
@@ -40,13 +35,13 @@ test.each(Object.keys(reports))("%s", async (name) => {
   const summary = reports[name]?.();
   const file = join(temp, `${name}.md`);
   if (summary !== undefined) writeFileSync(file, summary);
-  const args = ["main", "v0.1.0", run, file];
+  const args = ["main", run, file];
   const issue = spawnSync("node", ["scripts/drift-issue.ts", ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
   });
   const recording = [
-    `$ node scripts/drift-issue.ts main v0.1.0 ${run} <${summary === undefined ? "no summary" : `the summary of ${name}`}>`,
+    `$ node scripts/drift-issue.ts main ${run} <${summary === undefined ? "no summary" : `the summary of ${name}`}>`,
     `exit code: ${issue.status}`,
     "stdout:",
     issue.stdout,

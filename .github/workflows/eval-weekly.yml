@@ -72,8 +72,7 @@ jobs:
     name: report a failed comparison
     needs: [baseline, evals]
     if: >-
-      !cancelled() &&
-      (needs.evals.outputs.verdict != 'pass' || needs.evals.outputs.report-ok != 'true')
+      !cancelled() && needs.evals.outputs.verdict != '' && needs.evals.outputs.verdict != 'pass'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,10 +93,9 @@ jobs:
       - name: Open an issue, or comment on the open one
         env:
           GH_TOKEN: ${{ github.token }}
-          BASELINE: ${{ needs.baseline.outputs.ref }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          node evals/scripts/drift-issue.ts "$GITHUB_REF_NAME" "$BASELINE" "$RUN" "$RUNNER_TEMP/report/summary.md" > issue.md
+          node evals/scripts/drift-issue.ts "$GITHUB_REF_NAME" "$RUN" "$RUNNER_TEMP/report/summary.md" > issue.md
           gh label create eval-drift --force --color D93F0B --description "The weekly eval comparison with the last release did not pass"
           number=$(gh issue list --label eval-drift --state open --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then

@@ -1,7 +1,7 @@
-$ node scripts/drift-issue.ts main v0.1.0 https://github.com/amp-labs/skills/actions/runs/1 <the summary of broke>
+$ node scripts/drift-issue.ts main https://github.com/amp-labs/skills/actions/runs/1 <the summary of broke>
 exit code: 0
 stdout:
-The weekly comparison of `main` with `v0.1.0` did not pass: a run broke a hard rule, or a scenario collapsed.
+The weekly evals of `main` did not pass: a run broke a hard rule, or a scenario collapsed.
 
 [eval-weekly run](https://github.com/amp-labs/skills/actions/runs/1)
 

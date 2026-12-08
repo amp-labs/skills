@@ -1,7 +1,7 @@
-$ node scripts/drift-issue.ts main v0.1.0 https://github.com/amp-labs/skills/actions/runs/1 <the summary of invalid>
+$ node scripts/drift-issue.ts main https://github.com/amp-labs/skills/actions/runs/1 <the summary of invalid>
 exit code: 0
 stdout:
-The weekly comparison of `main` with `v0.1.0` did not pass: some runs have no usable result, even after a retry.
+The weekly evals of `main` did not pass: some runs have no usable result, even after a retry.
 
 [eval-weekly run](https://github.com/amp-labs/skills/actions/runs/1)
 
