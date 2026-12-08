@@ -61,7 +61,9 @@ Follow these rules, and read the docs page for the details.
 ## The install UI
 
 - Every integration needs the install UI, including write-only ones: end users must connect their
-  account before the backend can read from it or write to it.
+  account before the backend can read from it or write to it. The one exception is an app that
+  already creates installations through Ampersand's API. Its end users still connect first: the API
+  installs only for a customer who already has a connection.
 - Use `InstallIntegration` inside `AmpersandProvider` from `@amp-labs/react`, and import
   `@amp-labs/react/styles`. Set `project` and `integration`, and pass the customer's ID as
   `groupRef`.
@@ -97,5 +99,6 @@ All pages are under `https://docs.withampersand.com`.
 | A provider's auth, scopes and provider app | `/provider-guides/<provider>` |
 | Destinations | `/destinations/overview`, `/destinations/webhooks` |
 | The install UI and its options | `/embeddable-ui-components` |
+| Creating installations through the API | `/reference/installation/create-a-new-installation` |
 | Dev and prod projects | `/dev-and-prod-environments` |
 | Samples to start `amp.yaml` from | [amp-labs/samples](https://github.com/amp-labs/samples) |
