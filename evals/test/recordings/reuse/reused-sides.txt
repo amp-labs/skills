@@ -1,11 +1,31 @@
 $ node scripts/reused-sides.ts test/fixtures/reuse/reused.json https://github.com/amp-labs/skills/actions/runs
 exit code: 0
 stdout:
-These sides' first runs come from an earlier run with the same skills, eval code, models, scenarios, effort and agent CLI, from the last 24 hours. Second stages and collapse confirmations always run fresh.
+These sides' first runs come from an earlier run in the last 24 hours with the same skills, harness files, models, scenarios, effort and agent CLI.
 
 | Side | Arm | From run | Ran at |
 | --- | --- | --- | --- |
 | main | claude-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
 | main | codex-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
+
+Every rerun ran fresh.
+
+stderr:
+
+$ node scripts/reused-sides.ts test/fixtures/reuse/reused.json https://github.com/amp-labs/skills/actions/runs test/fixtures/reuse/reused-reruns.json
+exit code: 0
+stdout:
+These sides' first runs come from an earlier run in the last 24 hours with the same skills, harness files, models, scenarios, effort and agent CLI.
+
+| Side | Arm | From run | Ran at |
+| --- | --- | --- | --- |
+| main | claude-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
+| main | codex-ampersand | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:05:00Z |
+
+These reruns, for second stages and collapse confirmations, come from an earlier run in the last 24 hours whose first runs had the same inputs on both sides and that planned the same reruns.
+
+| Arm | Model | Scenarios | From run | Ran at |
+| --- | --- | --- | --- | --- |
+| codex-ampersand | gpt-6.1-terra?reasoningEffort=medium | add-install-ui deploy-integration | [48200000002](https://github.com/amp-labs/skills/actions/runs/48200000002) | 2026-12-09T11:40:00Z |
 
 stderr:

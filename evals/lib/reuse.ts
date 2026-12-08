@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { confirmation } from "./collapse.ts";
 import type { PlannedCell, Side } from "./plan.ts";
 import { skillFiles, skillsOfArm } from "./skills.ts";
 
 export const reuseHours = 24;
 export const reusePrefix = "stage1-";
+export const rerunPrefix = "reruns-";
 export const harnessPaths = [
   "evals/lib",
   "evals/journeys",
@@ -37,6 +39,18 @@ export function contentHash(files: Record<string, string>): string {
 }
 
 const experimentsDir = fileURLToPath(new URL("../journeys/experiments/", import.meta.url));
+
+const byCell = (a: PlannedCell, b: PlannedCell): number =>
+  [a.side, a.arm, a.model, a.scenario]
+    .join("\n")
+    .localeCompare([b.side, b.arm, b.model, b.scenario].join("\n"));
+
+export function rerunKey(stageOne: Record<Side, string>, plan: PlannedCell[]): string {
+  const cells = plan
+    .map(({ side, arm, model, scenario, runs }) => ({ side, arm, model, scenario, runs }))
+    .sort(byCell);
+  return sha256(JSON.stringify({ stageOne, cells, schedule: confirmation })).slice(0, 40);
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;

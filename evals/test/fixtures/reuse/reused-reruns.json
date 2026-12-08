@@ -1,0 +1,11 @@
+[
+  {
+    "arm": "codex-ampersand",
+    "model": "gpt-6.1-terra?reasoningEffort=medium",
+    "scenarios": "add-install-ui deploy-integration",
+    "artifact": "rerun-1",
+    "key": "c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+    "run": 48200000002,
+    "created": "2026-12-09T11:40:00Z"
+  }
+]

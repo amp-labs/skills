@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,6 +86,11 @@ const resultsOf = (dir: string): Record<Side, string> => ({
   main: join(dir, "main"),
 });
 const invalid = checkPlannedRuns(plan, resultsOf(outDir)).filter(isInvalid);
+if (invalid.length > 0)
+  writeFileSync(
+    join(outDir, "retried.json"),
+    `${JSON.stringify(invalid.map(({ side, scenario, run }) => ({ side, scenario, run })))}\n`,
+  );
 const retried = mkdtempSync(join(tmpdir(), "confirmation-retries-"));
 for (const side of ["branch", "main"] satisfies Side[]) {
   const sideRuns = invalid.filter((run) => run.side === side);

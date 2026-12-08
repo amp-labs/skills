@@ -1,0 +1,7 @@
+the same inputs: same key
+cells in another order: same key
+another branch first-run key: another key
+another main first-run key: another key
+the sides' keys swapped: another key
+one scenario fewer: another key
+more runs: another key

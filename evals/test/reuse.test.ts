@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
-import { newestReusable, type StageOneInputs, stageOneKey } from "../lib/reuse.ts";
+import type { PlannedCell, Side } from "../lib/plan.ts";
+import { newestReusable, rerunKey, type StageOneInputs, stageOneKey } from "../lib/reuse.ts";
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 const skillsDir = fileURLToPath(new URL("../../skills/", import.meta.url));
@@ -138,13 +139,104 @@ test("only a first stage from this repository in the last 24 hours that has not 
   await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/reuse/newest.txt");
 });
 
-test("the report names each reused side and the run it came from", async () => {
-  await expect(
+test("the report names each reused side and rerun and the run it came from", async () => {
+  const runs = "https://github.com/amp-labs/skills/actions/runs";
+  const recording = [
+    recorded("scripts/reused-sides.ts", ["test/fixtures/reuse/reused.json", runs]),
     recorded("scripts/reused-sides.ts", [
       "test/fixtures/reuse/reused.json",
-      "https://github.com/amp-labs/skills/actions/runs",
+      runs,
+      "test/fixtures/reuse/reused-reruns.json",
     ]),
-  ).toMatchFileSnapshot("recordings/reuse/reused-sides.txt");
+  ].join("\n");
+  await expect(recording).toMatchFileSnapshot("recordings/reuse/reused-sides.txt");
+});
+
+const sides: Side[] = ["branch", "main"];
+const rerunCells: PlannedCell[] = sides.flatMap((side) =>
+  ["add-install-ui", "deploy-integration"].map((scenario) => ({
+    side,
+    arm: "codex-ampersand",
+    model: "gpt-6.1-terra",
+    scenario,
+    runs: 6,
+  })),
+);
+
+test("a rerun's key follows both sides' first-run keys and the reruns planned", async () => {
+  const stageOne = { branch: "branch-key", main: "main-key" };
+  const variants: [string, Record<Side, string>, PlannedCell[]][] = [
+    ["the same inputs", stageOne, rerunCells],
+    ["cells in another order", stageOne, [...rerunCells].reverse()],
+    ["another branch first-run key", { ...stageOne, branch: "other" }, rerunCells],
+    ["another main first-run key", { ...stageOne, main: "other" }, rerunCells],
+    ["the sides' keys swapped", { branch: "main-key", main: "branch-key" }, rerunCells],
+    [
+      "one scenario fewer",
+      stageOne,
+      rerunCells.filter((cell) => cell.scenario !== "add-install-ui"),
+    ],
+    ["more runs", stageOne, rerunCells.map((cell) => ({ ...cell, runs: 12 }))],
+  ];
+  const key = rerunKey(stageOne, rerunCells);
+  const lines = variants.map(
+    ([name, keys, cells]) =>
+      `${name}: ${rerunKey(keys, cells) === key ? "same key" : "another key"}`,
+  );
+  await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/reuse/rerun-key.txt");
+});
+
+test("a rerun job has a key only when both sides' first runs have one", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "rerun-keys-"));
+  try {
+    const keys: unknown = JSON.parse(
+      readFileSync(new URL("fixtures/reuse/keys.json", import.meta.url), "utf-8"),
+    );
+    const branchOnly = join(temp, "branch-only.json");
+    writeFileSync(
+      branchOnly,
+      JSON.stringify(
+        (Array.isArray(keys) ? keys : []).filter(
+          (entry: unknown) =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "side" in entry &&
+            entry.side === "branch",
+        ),
+      ),
+    );
+    const results = "test/fixtures/gate-results/an-arm-drops-a-little-then-again";
+    const jobs = (keysFile: string): string => {
+      const run = spawnSync(
+        "node",
+        [
+          "scripts/plan-reruns.ts",
+          `${results}/plan.json`,
+          `${results}/branch`,
+          `${results}/main`,
+          keysFile,
+        ],
+        { cwd: evalsDir, encoding: "utf-8" },
+      );
+      const matrix: unknown = JSON.parse(run.stdout);
+      return (Array.isArray(matrix) ? matrix : [])
+        .map((job: unknown) =>
+          typeof job === "object" && job !== null && "artifact" in job && "key" in job
+            ? `${String(job.artifact)}: ${job.key === "" ? "no key" : `key ${String(job.key)}`}`
+            : "",
+        )
+        .join("\n");
+    };
+    const lines = [
+      "both sides have first-run keys:",
+      jobs("test/fixtures/reuse/keys.json"),
+      "only the branch has one:",
+      jobs(branchOnly),
+    ];
+    await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/reuse/rerun-jobs.txt");
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
 
 test.each(["asks-first", "a-branch-run-is-missing", "a-grader-does-not-finish"])(

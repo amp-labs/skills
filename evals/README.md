@@ -252,10 +252,11 @@ both sides, alternating, and it is worse when p over both stages, exact for this
 unchanged pull requests (`test/recordings/worse-rule.txt`). The report also shows each side's mean time, tokens, and
 tool calls. An arm whose skills are identical on both sides runs only on the branch, for hard rules and run health, and
 the report says it was not compared. The gate reuses a side's first runs, if all were usable, from a run in the last 24
-hours with the same skills, harness files (`harnessPaths` in `lib/reuse.ts`), models, scenarios, effort and agent CLI;
-reruns are always fresh. It trusts any run of this repository's workflows, so a branch could plant results under a key.
-Pull requests that change nothing it covers pass without evals; ones from forks can't use the keys, so the check fails
-when they change a skill or the harness.
+hours with the same skills, harness files (`harnessPaths` in `lib/reuse.ts`), models, scenarios, effort and agent CLI,
+and an arm's reruns, if none needed a retry, from one whose first runs had the same inputs on both sides and planned the
+same reruns, so pushing the same change again gives the same verdict. It trusts any run of this repository's workflows,
+so a branch could plant results under a key. Pull requests that change nothing it covers pass without evals; ones from
+forks can't use the keys, so the check fails when they change a skill or the harness.
 
 ## Checks
 
