@@ -1,5 +1,7 @@
 {
   "o11y": {
     "totalToolCalls": 4
-  }
+  },
+  "outcome": "passed",
+  "hostCheckFailed": false
 }

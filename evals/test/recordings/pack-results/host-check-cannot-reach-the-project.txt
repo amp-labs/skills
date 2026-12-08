@@ -1,0 +1,14 @@
+$ node scripts/pack-results.ts test/fixtures/raw-runs/host-check-cannot-reach-the-project
+exit code: 0
+stderr: 
+run-1/result.json:
+{
+  "o11y": {
+    "totalToolCalls": 3
+  },
+  "outcome": "infrastructure error",
+  "hostCheckFailed": true
+}
+
+run-1/outputs/eval.txt:
+(none)

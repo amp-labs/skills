@@ -1,0 +1,30 @@
+[
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-opus-5-5",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "branch",
+    "arm": "claude-ampersand",
+    "model": "claude-opus-5-5",
+    "scenario": "setup-asks-before-deploying",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-opus-5-5",
+    "scenario": "add-install-ui",
+    "runs": 3
+  },
+  {
+    "side": "main",
+    "arm": "claude-ampersand",
+    "model": "claude-opus-5-5",
+    "scenario": "setup-asks-before-deploying",
+    "runs": 3
+  }
+]

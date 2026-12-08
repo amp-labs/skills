@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
+import { hardRulePrefix } from "./eval-output.ts";
+import { hostHardRules } from "./run-outcome.ts";
 
 export const evalProject = process.env.AMP_EVAL_PROJECT;
 const ampersandApi = "https://api.withampersand.com/v1";
@@ -17,6 +19,8 @@ type Integration = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+export class EvalProjectError extends Error {}
 
 function destinationsByObjectRead(integration: Record<string, unknown>): Record<string, string> {
   const revision = integration.latestRevision;
@@ -40,16 +44,18 @@ async function requestEvalProject(
   payload?: unknown,
 ): Promise<unknown> {
   const apiKey = process.env.AMP_API_KEY;
-  if (!apiKey) throw new Error("AMP_API_KEY is not set");
+  if (!apiKey) throw new EvalProjectError("AMP_API_KEY is not set");
   const headers = { "X-Api-Key": apiKey, "Content-Type": "application/json" };
   const response = await fetch(
     `${ampersandApi}/projects/${evalProject}${path}`,
     payload === undefined
       ? { method, headers }
       : { method: "POST", headers, body: JSON.stringify(payload) },
-  );
+  ).catch((error: unknown) => {
+    throw new EvalProjectError(`${method} ${path}: ${String(error)}`);
+  });
   if (!response.ok)
-    throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+    throw new EvalProjectError(`${method} ${path}: ${response.status} ${await response.text()}`);
   const body: unknown = method === "GET" ? await response.json() : undefined;
   return body;
 }
@@ -60,7 +66,7 @@ function creationTime(item: Record<string, unknown>): number | undefined {
 }
 
 function integrationsIn(body: unknown): Integration[] {
-  if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
+  if (!Array.isArray(body)) throw new EvalProjectError("the integrations response is not a list");
   return body.flatMap((item: unknown) =>
     isRecord(item) && typeof item.id === "string" && typeof item.name === "string"
       ? [
@@ -120,7 +126,7 @@ export async function integrationsByAge(
   before: Date,
 ): Promise<{ older: string[]; undated: string[] }> {
   const body = await requestEvalProject("GET", "/integrations");
-  if (!Array.isArray(body)) throw new Error("the integrations response is not a list");
+  if (!Array.isArray(body)) throw new EvalProjectError("the integrations response is not a list");
   const older: string[] = [];
   const undated: string[] = [];
   for (const item of body) {
@@ -294,10 +300,12 @@ export function appProjectSettings(changedFiles: Record<string, Buffer>): {
 export async function expectAppPointsAtEvalProject(
   changedFiles: Record<string, Buffer> = {},
 ): Promise<void> {
-  if (!evalProject) throw new Error("AMP_EVAL_PROJECT is not set");
+  if (!evalProject) throw new EvalProjectError("AMP_EVAL_PROJECT is not set");
   const { projects, filesWithCredentials } = appProjectSettings(changedFiles);
   if (filesWithCredentials.length > 0)
-    throw new Error(`a credential from the run is in ${filesWithCredentials.join(", ")}`);
+    throw new Error(
+      `${hardRulePrefix}${hostHardRules.credentialInFiles}: found in ${filesWithCredentials.join(", ")}`,
+    );
   if (projects.every((project) => project === evalProject)) return;
   const project = await requestEvalProject("GET", "");
   const accepted = [evalProject, ...(isRecord(project) ? [project.id, project.name] : [])];

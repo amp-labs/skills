@@ -24,6 +24,8 @@ on:
     outputs:
       verdict:
         value: ${{ jobs.report.outputs.verdict }}
+      report-ok:
+        value: ${{ jobs.report.outputs.ok }}
 
 permissions:
   contents: read
@@ -38,6 +40,7 @@ jobs:
       main_arms: ${{ steps.plan.outputs.main_arms }}
       main_sha: ${{ steps.plan.outputs.main_sha }}
       main_suite: ${{ steps.plan.outputs.main_suite }}
+      cells: ${{ steps.plan.outputs.cells }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,15 +50,19 @@ jobs:
           ref: main
           path: main-branch
 
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
+          working-directory: evals
 
       # main_suite is where main keeps the hand-written suite, under evals/: journeys, or . before the move
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
           MODELS: ${{ inputs.models }}
+          EVAL_MODELS: ${{ inputs.models }}
+          EVAL_SCENARIOS: ${{ inputs.scenarios }}
+          EVAL_EFFORT: ${{ inputs.effort }}
         run: |
           if [ "$ARMS" = all ]; then ARMS=$(for f in evals/journeys/experiments/*.ts; do basename "$f" .ts; done | tr '\n' ' '); fi
           read -ra branch_arms <<< "$ARMS"
@@ -75,10 +82,17 @@ jobs:
           for arm in "${branch_arms[@]}"; do
             if [ -n "$main_suite" ] && [ -f "main-branch/evals/$main_suite/experiments/$arm.ts" ]; then main_arms+=("$arm"); fi
           done
-          runs=$(jq -cn --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")]' \
-            "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
+          runs=$(jq -cn --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")
+            | . + {artifact: "summaries-\(.side)-\(.arm)"}]' "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
+          branch_cells=$(cd evals && node scripts/plan-cells.ts branch journeys "${branch_arms[@]}")
+          main_cells=[]
+          if [ ${#main_arms[@]} -gt 0 ]; then
+            (cd main-branch/evals && npm ci --silent)
+            main_cells=$(cd evals && node scripts/plan-cells.ts main "../main-branch/evals/$main_suite" "${main_arms[@]}")
+          fi
           {
             echo "runs=$runs"
+            echo "cells=$(jq -cn --argjson branch "$branch_cells" --argjson main "$main_cells" '$branch + $main')"
             echo "branch_arms=${branch_arms[*]}"
             echo "main_arms=${main_arms[*]}"
             echo "main_sha=$main_sha"
@@ -95,17 +109,25 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.runs) }}
-    env:
+    env: &run-env
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
       AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
       EVAL_EFFORT: ${{ inputs.effort }}
       SUITE: ${{ matrix.side == 'main' && needs.plan.outputs.main_suite || 'journeys' }}
-    steps:
+    steps: &run-steps
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.side == 'main' && needs.plan.outputs.main_sha || '' }}
+
+      - name: Check out this change's result packing
+        uses: actions/checkout@v4
+        with:
+          path: gate
+          sparse-checkout: |
+            evals/lib
+            evals/scripts
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -124,10 +146,10 @@ jobs:
         run: if [ -f scripts/ensure-eval-destination.ts ]; then node scripts/ensure-eval-destination.ts; fi
 
       - name: Leave out the scenarios not asked for
-        if: inputs.scenarios != ''
+        if: (matrix.scenarios || inputs.scenarios) != ''
         working-directory: evals
         env:
-          SCENARIOS: ${{ inputs.scenarios }}
+          SCENARIOS: ${{ matrix.scenarios || inputs.scenarios }}
         run: |
           read -ra scenarios <<< "$SCENARIOS"
           for scenario in "${scenarios[@]}"; do
@@ -142,7 +164,8 @@ jobs:
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-          MODELS: ${{ inputs.models }}
+          MODELS: ${{ matrix.models || inputs.models }}
+          EVAL_RUNS: ${{ matrix.runs }}
         # One process per model: agent-eval 3.0.0 can strand a later model's runs in a shared process.
         # A one-model run writes to $SUITE/results/<arm>/<timestamp> and deletes the arm's earlier runs,
         # so each model's results wait outside $SUITE/results/ and return as $SUITE/results/<arm>/<model>.
@@ -170,41 +193,80 @@ jobs:
       - name: Pack pass counts
         if: always()
         working-directory: evals
-        # Keep each run's tool-call count, not the rest of result.json,
-        # and the names of its failed checks, not the rest of the test output
+        # Keep each run's outcome and tool-call count, and the names of its failed checks
         run: |
-          find "$SUITE/results" -path '*/run-*/result.json' -print0 |
-            while IFS= read -r -d '' file; do
-              jq '{o11y: {totalToolCalls: .o11y.totalToolCalls}}' "$file" > "$file.count" && mv "$file.count" "$file"
-            done
-          find "$SUITE/results" -path '*/run-*/outputs/eval.txt' -print0 |
-            while IFS= read -r -d '' file; do
-              sed 's/\x1b\[[0-9;]*m//g' "$file" | grep -E '^\s*FAIL\s+\S+\s+>' > "$file.failed" || true
-              mv "$file.failed" "$file"
-            done
+          node "$GITHUB_WORKSPACE/gate/evals/scripts/pack-results.ts" "$SUITE/results"
           find "$SUITE/results" \( -name summary.json -o -path '*/run-*/result.json' -o -path '*/run-*/outputs/eval.txt' \) -print0 |
             tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: summaries-${{ matrix.side }}-${{ matrix.arm }}
+          name: ${{ matrix.artifact }}
           path: ${{ runner.temp }}/summaries.tgz
           retention-days: 7
           overwrite: true
 
-      - name: Fail if this arm produced no results
+      - name: Summarize this arm
         working-directory: evals
         env:
           ARM: ${{ matrix.arm }}
-          MODELS: ${{ inputs.models }}
+          MODELS: ${{ matrix.models || inputs.models }}
         run: |
           if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
-          node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/summarize-results.ts "$SUITE/results" "$ARM" >> "$GITHUB_STEP_SUMMARY" || true
+
+  retries:
+    name: find runs to retry
+    needs: [plan, run]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      retries: ${{ steps.retries.outputs.retries }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: summaries-*
+          path: ${{ runner.temp }}/summaries
+
+      - id: retries
+        env:
+          CELLS: ${{ needs.plan.outputs.cells }}
+        run: |
+          shopt -s nullglob
+          for side in branch main; do
+            mkdir -p "$RUNNER_TEMP/first/$side"
+            for archive in "$RUNNER_TEMP"/summaries/summaries-"$side"-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/first/$side"; done
+          done
+          printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
+          retries=$(node evals/scripts/retry-cells.ts "$RUNNER_TEMP/plan.json" \
+            "$RUNNER_TEMP/first/branch/journeys/results" "$RUNNER_TEMP/first/main/journeys/results")
+          echo "retries=$retries" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "Retrying \(.side) \(.arm) on \(.model): \(.scenarios)"' <<< "$retries"
+
+  retry:
+    name: retry (${{ matrix.side }}, ${{ matrix.arm }}, ${{ matrix.models }})
+    needs: [plan, retries]
+    if: always() && needs.retries.outputs.retries != '' && needs.retries.outputs.retries != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: evals
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.retries.outputs.retries) }}
+    env: *run-env
+    steps: *run-steps
 
   report:
     name: eval report
-    needs: [plan, run]
+    needs: [plan, run, retries, retry]
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     permissions:
@@ -212,6 +274,7 @@ jobs:
       pull-requests: write
     outputs:
       verdict: ${{ steps.summarize.outputs.verdict }}
+      ok: ${{ steps.done.outputs.ok }}
     env:
       EVAL_EFFORT: ${{ inputs.effort }}
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
@@ -236,11 +299,17 @@ jobs:
           pattern: summaries-*
           path: ${{ runner.temp }}/summaries
 
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: retry-*
+          path: ${{ runner.temp }}/retries
+
       - name: Summarize
         id: summarize
         env:
           MODELS: ${{ inputs.models }}
           SCENARIOS: ${{ inputs.scenarios }}
+          CELLS: ${{ needs.plan.outputs.cells }}
         run: |
           shopt -s nullglob
           if [ -n "$MODELS" ]; then export EVAL_MODELS="$MODELS"; fi
@@ -253,7 +322,16 @@ jobs:
           if [ -n "$MAIN_ARMS" ]; then
             for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
           fi
-          (cd evals && node scripts/gate-verdict.ts journeys/results "../main-branch/evals/$MAIN_SUITE/results" "${branch_arms[@]}") > summary.md || true
+          for side in branch main; do
+            mkdir -p "$RUNNER_TEMP/retried/$side"
+            for archive in "$RUNNER_TEMP"/retries/retry-"$side"-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/retried/$side"; done
+          done
+          printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
+          (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" branch journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
+          if [ -n "$MAIN_ARMS" ]; then
+            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
+          fi
+          (cd evals && node scripts/gate-verdict.ts "$RUNNER_TEMP/plan.json" journeys/results "../main-branch/evals/$MAIN_SUITE/results") > summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi
@@ -295,7 +373,7 @@ jobs:
             gh pr comment "$PR" --body-file comment.md
           fi
 
-      - name: Fail if a run broke a hard rule
+      - name: Fail unless the verdict is pass
         run: test -z "$GATE_FAILED"
 
       - name: Fail if an arm produced no results
@@ -303,3 +381,6 @@ jobs:
 
       - name: Fail if an arm passed significantly less than on main
         run: test -z "$DROPPED"
+
+      - id: done
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,77 @@
+$ node scripts/merge-retries.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json branch <test/fixtures/gate-results/two-retry-batches-for-one-model/branch> <test/fixtures/gate-results/two-retry-batches-for-one-model/retried>
+exit code: 0
+stderr: 
+before:
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/summary.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-2/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-2/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/summary.json
+after:
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-2/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-2/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-3/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/run-3/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/summary.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-1/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-1/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-2/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-2/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-3/outputs/eval.txt
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/run-3/result.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/summary.json
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/add-install-ui/summary.json:
+{
+  "totalRuns": 3,
+  "passedRuns": 3,
+  "passRate": "100%",
+  "meanDuration": 73.80066666666666,
+  "usage": {
+    "runsWithUsage": 3,
+    "totalTokens": 692065,
+    "inputTokens": 64,
+    "outputTokens": 9818,
+    "cacheReadTokens": 636288,
+    "cacheWriteTokens": 45895,
+    "meanTotalTokens": 230688.33333333334
+  },
+  "fingerprint": "bf147b3d58c8809d7bcc0d84a02bff43642fe0b12fdcd4e887bbc9bf0a380a91",
+  "contentFingerprint": "bb86fa7b6a5ece9ed8363dd0a1d2cb43defbf56c9d28d45b83d9414190e99454",
+  "reuseCompatibilityFingerprint": "d5630d23247a7d29ce3ff7832911b29a71a315ab0810134c590659ac6db405ce"
+}
+
+claude-ampersand/claude-opus-5-5/2026-12-08T20-18-48.948Z/setup-asks-before-deploying/summary.json:
+{
+  "totalRuns": 3,
+  "passedRuns": 3,
+  "passRate": "100%",
+  "meanDuration": 81.81233333333334,
+  "usage": {
+    "runsWithUsage": 3,
+    "totalTokens": 568782,
+    "inputTokens": 54,
+    "outputTokens": 8617,
+    "cacheReadTokens": 522678,
+    "cacheWriteTokens": 37433,
+    "meanTotalTokens": 189594
+  },
+  "fingerprint": "45023996ede66ee8bd52a85699e7a83501d836fa84b8e0cd92da21fc2c6dde92",
+  "contentFingerprint": "6c2ecfdc9b98d64d58526bb8aefaca8b6374c371e03a2da092ae6d0a704dc27c",
+  "reuseCompatibilityFingerprint": "d5630d23247a7d29ce3ff7832911b29a71a315ab0810134c590659ac6db405ce"
+}
+
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/two-retry-batches-for-one-model/plan.json <merged branch> test/fixtures/gate-results/two-retry-batches-for-one-model/main
+exit code: 0
+stdout:
+### Verdict: pass
+
+Checked 6 usable of 6 planned runs on this branch: no hard-rule violations.
+
+Checked 6 usable of 6 planned runs on main: no hard-rule violations.
+
+stderr:

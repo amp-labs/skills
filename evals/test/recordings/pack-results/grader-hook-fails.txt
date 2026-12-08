@@ -1,0 +1,14 @@
+$ node scripts/pack-results.ts test/fixtures/raw-runs/grader-hook-fails
+exit code: 0
+stderr: 
+run-1/result.json:
+{
+  "o11y": {
+    "totalToolCalls": 3
+  },
+  "outcome": "checks did not all run",
+  "hostCheckFailed": false
+}
+
+run-1/outputs/eval.txt:
+ FAIL  EVAL.ts > the webhook endpoint

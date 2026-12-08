@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "duration": 42.106,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "docker",
+    "sandboxUser": "node",
+    "agentCliVersion": "2.1.328 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 12,
+    "outputTokens": 1846,
+    "cacheReadTokens": 117683,
+    "cacheWriteTokens": 7755,
+    "totalTokens": 127296
+  },
+  "model": "claude-haiku-5-5",
+  "o11y": {
+    "totalToolCalls": 7
+  },
+  "outputPaths": {
+    "eval": "./outputs/eval.txt"
+  }
+}

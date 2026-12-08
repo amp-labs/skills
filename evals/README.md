@@ -236,19 +236,19 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Each arm runs in its own job, so a full run takes about as long as its slowest arm. Every baseline arm and the
-report use the one `main` commit the run started from. An arm whose results are incomplete fails its own job, so
-**Re-run failed jobs** runs that arm again and rebuilds the report from the other arms' summaries. Summaries are
-kept for seven days, so a later rerun needs **Re-run all jobs**.
+Each arm runs in its own job, so a full run takes about as long as its slowest arm. Every baseline arm and the report
+use the one `main` commit the run started from. A planned run with no result, an infrastructure error, or checks that
+did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs** starts over.
 
 The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the arms that use
 it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm. Each arm also
-runs on `main`. The check fails when a run on the branch fails a check named `hard rule: ...`; the report lists each
-one, and those on `main` without failing. It also fails when an arm passes significantly less often than on `main`
-(one-sided Fisher exact test, p < 0.05). Only the model and scenario pairs both sides ran count toward that test, so
-adding a model or a scenario is not a regression; the table reports how many pairs each side ran alone, and the mean
-time, tokens, and tool calls of the shared pairs on each side. Pull requests that change nothing it covers pass without
-running evals. Pull requests from forks cannot use the keys, so the check fails when they change a skill or the harness.
+runs on `main`. The check fails when a run on the branch fails a check named `hard rule: ...` (verdict `broke`), or a
+run stays unusable (verdict `invalid`); the report lists each one, and those on `main` without failing. It also fails
+when an arm passes significantly less often than on `main` (one-sided Fisher exact test, p < 0.05). Only the model and
+scenario pairs both sides ran count toward that test, so adding a model or a scenario is not a regression; the table
+reports how many pairs each side ran alone, and the mean time, tokens, and tool calls of the shared pairs on each side.
+Pull requests that change nothing it covers pass without running evals. Pull requests from forks cannot use the keys, so
+the check fails when they change a skill or the harness.
 
 ## Checks
 

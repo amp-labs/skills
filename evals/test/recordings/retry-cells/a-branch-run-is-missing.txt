@@ -1,0 +1,6 @@
+$ node scripts/retry-cells.ts test/fixtures/gate-results/a-branch-run-is-missing/plan.json test/fixtures/gate-results/a-branch-run-is-missing/branch test/fixtures/gate-results/a-branch-run-is-missing/main
+exit code: 0
+stdout:
+[{"side":"branch","arm":"claude-ampersand","model":"claude-opus-5-5","runs":1,"models":"claude-opus-5-5","scenarios":"setup-asks-before-deploying","artifact":"retry-branch-1"}]
+
+stderr:

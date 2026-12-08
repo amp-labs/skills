@@ -1,0 +1,33 @@
+
+ RUN  v2.1.9 /home/sandbox/workspace
+
+ ❯ EVAL.ts (2 tests | 1 failed) 4ms
+   × verifies the deploy with a read command afterwards 3ms
+     → expected false to be true // Object.is equality
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  13:48:05
+   Duration  116ms (transform 18ms, setup 9ms, collect 9ms, tests 4ms, environment 0ms, prepare 25ms)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  EVAL.ts > verifies the deploy with a read command afterwards
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ EVAL.ts:75:5
+     73|   expect(
+     74|     ampArgumentsInOrder.slice(lastDeploy + 1).some((args) => args[0] =…
+     75|   ).toBe(true);
+       |     ^
+     76| });
+     77| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

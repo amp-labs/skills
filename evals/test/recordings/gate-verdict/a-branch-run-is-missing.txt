@@ -1,0 +1,16 @@
+$ node scripts/gate-verdict.ts test/fixtures/gate-results/a-branch-run-is-missing/plan.json test/fixtures/gate-results/a-branch-run-is-missing/branch test/fixtures/gate-results/a-branch-run-is-missing/main
+exit code: 1
+stdout:
+### Verdict: invalid
+
+Checked 2 usable of 3 planned runs on this branch: no hard-rule violations.
+
+Checked 3 usable of 3 planned runs on main: no hard-rule violations.
+
+These planned runs have no usable result, even after one retry. That is not a problem with the change: rerun the workflow with **Re-run all jobs**.
+
+| Side | Arm | Model | Scenario | Run | Problem |
+| --- | --- | --- | --- | --- | --- |
+| branch | claude-ampersand | claude-opus-5-5 | setup-asks-before-deploying | run-3 | no result |
+
+stderr:

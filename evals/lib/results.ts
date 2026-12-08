@@ -111,7 +111,7 @@ const runDirectories = (scenarioDir: string): string[] =>
     .filter((name) => /^run-\d+$/.test(name))
     .sort((a, b) => Number(a.slice(4)) - Number(b.slice(4)));
 
-function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir[] {
+export function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir[] {
   const armDir = join(resultsDir, arm);
   const { modelDirs, singleModelRun } = armLayout(armDir);
   const byModel = modelDirs.flatMap((modelDir) => {
@@ -135,6 +135,22 @@ export const latestRuns = (resultsDir: string, arm: string): RunDir[] =>
   latestScenarioDirs(resultsDir, arm).flatMap(({ dir, ...where }) =>
     runDirectories(dir).map((run) => ({ ...where, run, dir: join(dir, run) })),
   );
+
+export function everyRun(resultsDir: string, arm: string): RunDir[] {
+  const armDir = join(resultsDir, arm);
+  const { modelDirs, singleModelRun } = armLayout(armDir);
+  const single = singleModelRun ? [join(armDir, singleModelRun)] : [];
+  return [
+    ...modelDirs.flatMap((modelDir) =>
+      directories(join(armDir, modelDir)).flatMap((batch) =>
+        scenarioDirsIn(join(armDir, modelDir, batch), arm, modelDir),
+      ),
+    ),
+    ...single.flatMap((runDir) => scenarioDirsIn(runDir, arm, modelOfRun(runDir))),
+  ].flatMap(({ dir, ...where }) =>
+    runDirectories(dir).map((run) => ({ ...where, run, dir: join(dir, run) })),
+  );
+}
 
 export function onlyModelRun(resultsDir: string, arm: string): string | undefined {
   const armDir = join(resultsDir, arm);

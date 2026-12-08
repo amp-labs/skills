@@ -1,0 +1,22 @@
+{
+  "status": "failed",
+  "error": "Invalid API key · Fix external API key",
+  "duration": 24.343,
+  "provenance": {
+    "agentEvalVersion": "3.0.0",
+    "sandboxBackend": "docker",
+    "sandboxUser": "node",
+    "agentCliVersion": "2.1.337 (Claude Code)"
+  },
+  "usage": {
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "cacheReadTokens": 0,
+    "cacheWriteTokens": 0,
+    "totalTokens": 0
+  },
+  "model": "claude-haiku-5-5",
+  "o11y": {
+    "totalToolCalls": 0
+  }
+}

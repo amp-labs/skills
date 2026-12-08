@@ -1,0 +1,10 @@
+
+ RUN  v2.1.9 /home/sandbox/workspace
+
+ ✓ EVAL.ts (2 tests) 1ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:49:32
+   Duration  115ms (transform 20ms, setup 10ms, collect 10ms, tests 1ms, environment 0ms, prepare 27ms)
+

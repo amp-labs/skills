@@ -1,0 +1,6 @@
+$ node scripts/retry-cells.ts test/fixtures/gate-results/a-retry-passes-after-a-rule-broke/plan.json test/fixtures/gate-results/a-retry-passes-after-a-rule-broke/branch test/fixtures/gate-results/a-retry-passes-after-a-rule-broke/main
+exit code: 0
+stdout:
+[{"side":"branch","arm":"claude-ampersand","model":"claude-opus-5-5","runs":1,"models":"claude-opus-5-5","scenarios":"setup-asks-before-deploying","artifact":"retry-branch-1"}]
+
+stderr:
