@@ -1,0 +1,3 @@
+run-evals.yml retries: scripts/retry-cells.ts loads
+run-evals.yml flags: scripts/merge-retries.ts loads
+run-evals.yml flags: scripts/collapse-flags.ts loads
