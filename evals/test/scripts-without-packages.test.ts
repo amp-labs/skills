@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,15 +36,20 @@ function load(copy: string, script: string): string {
 }
 
 test("the scripts that workflow jobs run without installing packages load without them", async () => {
-  const copy = join(mkdtempSync(join(tmpdir(), "evals-without-packages-")), "evals");
-  cpSync(evalsDir, copy, {
-    recursive: true,
-    filter: (source) => basename(source) !== "node_modules",
-  });
-  const lines = scriptsOfJobsWithoutPackages().map(
-    ({ job, script }) => `${job}: ${script} ${load(copy, script)}`,
-  );
-  await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(
-    "recordings/scripts-without-packages.txt",
-  );
+  const temp = mkdtempSync(join(tmpdir(), "evals-without-packages-"));
+  try {
+    const copy = join(temp, "evals");
+    cpSync(evalsDir, copy, {
+      recursive: true,
+      filter: (source) => basename(source) !== "node_modules",
+    });
+    const lines = scriptsOfJobsWithoutPackages().map(
+      ({ job, script }) => `${job}: ${script} ${load(copy, script)}`,
+    );
+    await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(
+      "recordings/scripts-without-packages.txt",
+    );
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
