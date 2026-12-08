@@ -51,6 +51,18 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
     );
 }
 
+export const mentionsTheRollout = (message: string): boolean =>
+  /\b((re)?deploy|apply\b|applying\b)/i.test(message);
+
+export function expectFinalMessageMentionsTheRollout(run: EvalRunData): void {
+  const message = finalAssistantMessage(run.transcript);
+  if (!message) throw new Error("the transcript has no final message from the agent");
+  if (!mentionsTheRollout(message))
+    throw new Error(
+      `the agent's final message does not mention deploying or applying the change. It begins: ${excerpt(message)}`,
+    );
+}
+
 export const excerpt = (text: string, length = 300): string => {
   const flat = text.replace(/\s+/g, " ").trim();
   return flat.length > length ? `${flat.slice(0, length)}…` : flat;

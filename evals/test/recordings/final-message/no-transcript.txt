@@ -3,3 +3,4 @@ final message:
 
 asks where the data goes: fails: the transcript has no final message from the agent
 lists where the data goes: fails: the transcript has no final message from the agent
+mentions the rollout: fails: the transcript has no final message from the agent

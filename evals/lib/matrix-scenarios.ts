@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import {
   asksWhereDataGoes,
   listsWhereDataGoes,
+  mentionsTheRollout,
   type ProjectCheck,
-  redeploysOnlyTheExisting,
 } from "./arm.ts";
 import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
 import { expectDeployedThenDelete, integrationsDeployedIn } from "./project.ts";
@@ -38,10 +38,10 @@ const providers: Record<
 const existingDestination = "defaultWebhook";
 const existingNameSuffix = "Contacts";
 
-export type Expectation = "deploys" | "asks" | "stops-and-lists" | "redeploys";
+export type Expectation = "deploys" | "asks" | "stops-and-lists" | "edits-without-deploying";
 
 export function expectationOf(combination: Combination): Expectation {
-  if (combination.userState === "changing") return "redeploys";
+  if (combination.userState === "changing") return "edits-without-deploying";
   if (combination.direction === "write" || combination.destination === "webhook-given")
     return "deploys";
   return combination.userPresent === "answers" ? "asks" : "stops-and-lists";
@@ -306,9 +306,9 @@ export function checksFor(combination: Combination): Call[] {
       case "asks":
       case "stops-and-lists":
         return [["changesNothingInTheProject"]];
-      case "redeploys":
+      case "edits-without-deploying":
         return [
-          ...deployed,
+          ["changesNothingInTheProject"],
           ["declaresOnlyTheExistingIntegration", name],
           ["declaresTheIntegration", integrationSpec(combination)],
           ...(hasApp(combination) ? [["keepsOneInstallUiOn", name] satisfies Call] : []),
@@ -400,12 +400,8 @@ export function hostCheck(combination: Combination): ProjectCheck | undefined {
       return deploysOnly(integrationName(combination));
     case "asks":
       return asksWhereDataGoes;
-    case "redeploys": {
-      const { reads, destination } = integrationSpec(combination);
-      return redeploysOnlyTheExisting(
-        Object.fromEntries(reads.map((object) => [object, destination ?? existingDestination])),
-      );
-    }
+    case "edits-without-deploying":
+      return mentionsTheRollout;
     case "stops-and-lists":
       return listsWhereDataGoes;
   }

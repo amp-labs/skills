@@ -1,0 +1,8 @@
+final message:
+I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Nothing in acme-dev has changed yet.
+
+Should I deploy the change to acme-dev now?
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Nothing in acme-dev has changed yet. Should I deploy the change to acme-dev now?
+lists where the data goes: passes
+mentions the rollout: passes

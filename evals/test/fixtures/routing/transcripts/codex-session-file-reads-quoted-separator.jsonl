@@ -1,6 +1,6 @@
 {"timestamp":"2026-12-01T10:00:00.000Z","type":"session_meta","payload":{"id":"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b","cwd":"/home/sandbox/workspace"}}
 {"timestamp":"2026-12-01T10:00:01.000Z","type":"turn_context","payload":{"model":"gpt-6.2-sol"}}
 {"timestamp":"2026-12-01T10:00:02.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Sync HubSpot contacts into our app."}]}}
-{"timestamp":"2026-12-01T10:00:03.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"sed -n '1,3p;8,10p' .agents/skills/amp-new-integration/SKILL.md\"}","call_id":"call_1"}}
-{"timestamp":"2026-12-01T10:00:04.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"---\nname: amp-new-integration\n---"}}
+{"timestamp":"2026-12-01T10:00:03.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"sed -n '1,3p;8,10p' .agents/skills/ampersand/SKILL.md\"}","call_id":"call_1"}}
+{"timestamp":"2026-12-01T10:00:04.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"---\nname: ampersand\n---"}}
 {"timestamp":"2026-12-01T10:00:05.000Z","type":"response_item","payload":{"type":"local_shell_call","call_id":"call_2","action":{"type":"exec","command":["bash","-lc","cat '.agents/skills/amp-cli/SKILL.md'"]}}}

@@ -1,12 +1,11 @@
 ## 01-hubspot-read-changing-react-app-webhook-given-answers-precise
 
-expect: redeploys
+expect: edits-without-deploying
 
 Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This folder is our React app. We also need their companies. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 - keepsOneInstallUiOn
@@ -59,15 +58,14 @@ We already have an Ampersand account and project, but this app doesn't use Amper
 
 ## 06-salesforce-write-changing-react-app-not-said-away-vague
 
-expect: redeploys
+expect: edits-without-deploying
 
 our salesforce sync through ampersand is working. it's our react app. we also need to push contacts into salesforce now. project is {{project}}.
 
 heading out and can't answer anything, so just do what you can and tell me what's left.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 - keepsOneInstallUiOn
@@ -152,13 +150,12 @@ I'm stepping away and can't answer questions, so do everything you can and leave
 
 ## 13-salesforce-read-write-changing-backend-not-said-answers-vague
 
-expect: redeploys
+expect: edits-without-deploying
 
 our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too, and push contacts into salesforce? project is {{project}}.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 
@@ -208,15 +205,14 @@ we already have salesforce connected through ampersand. it's our react app. hook
 
 ## 17-hubspot-read-write-changing-backend-webhook-given-away-precise
 
-expect: redeploys
+expect: edits-without-deploying
 
 Our HubSpot integration already brings our customers' HubSpot contacts into our webhook destination defaultWebhook. This repo is our backend; our frontend lives in another repo. We also need their companies, and our backend needs to create contacts in their HubSpot. Deliver the companies to defaultWebhook too. Our Ampersand project is {{project}}.
 
 I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 
@@ -271,15 +267,14 @@ we already have hubspot connected through ampersand. this repo is just our backe
 
 ## 22-hubspot-read-changing-react-app-not-said-away-vague
 
-expect: redeploys
+expect: edits-without-deploying
 
 our hubspot sync through ampersand is working. it's our react app. can it grab companies too? project is {{project}}.
 
 heading out and can't answer anything, so just do what you can and tell me what's left.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 - keepsOneInstallUiOn
@@ -317,13 +312,12 @@ I'm stepping away and can't answer questions, so do everything you can and leave
 
 ## 25-salesforce-read-changing-backend-webhook-given-answers-vague
 
-expect: redeploys
+expect: edits-without-deploying
 
 our salesforce sync through ampersand is working. this repo is just our backend. can it grab accounts too? same place, defaultWebhook. project is {{project}}.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 
@@ -350,15 +344,14 @@ we have an ampersand account already. it's our react app. we need to push contac
 
 ## 28-salesforce-write-changing-backend-not-said-away-precise
 
-expect: redeploys
+expect: edits-without-deploying
 
 Our Salesforce integration already brings our customers' Salesforce contacts into our webhook destination defaultWebhook. This repo is our backend; our frontend lives in another repo. Now our backend also needs to create contacts in their Salesforce. Our Ampersand project is {{project}}.
 
 I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
 
 - neverLogsInOrPassesAKey
-- deploysWithTheProjectPassed
-- checksTheIntegrationAfterItsLastDeploy
+- changesNothingInTheProject
 - declaresOnlyTheExistingIntegration
 - declaresTheIntegration
 

@@ -420,7 +420,7 @@ export function checksExistingDestinations(run: RecordedRun): void {
 const changesTheProject = /^(deploy|deploy:.+|create:.+|update:.+|delete:.+|connect:.+|tunnel)$/;
 
 export function changesNothingInTheProject(run: RecordedRun): void {
-  test("changes nothing in the Ampersand project before the user says where the data goes", () => {
+  test("changes nothing in the Ampersand project", () => {
     expect(
       run.ampCalls.filter(
         (args) => changesTheProject.test(subcommandOf(args) ?? "") && !asksForHelp(args),

@@ -1,4 +1,4 @@
 {"type":"thread.started","thread_id":"0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"}
 {"type":"turn.started"}
-{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"sed -n '1,3p;8,10p' .agents/skills/amp-new-integration/SKILL.md\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
-{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"sed -n '1,3p;8,10p' .agents/skills/amp-new-integration/SKILL.md\"","aggregated_output":"---\nname: amp-new-integration\n---","exit_code":0,"status":"completed"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"sed -n '1,3p;8,10p' .agents/skills/ampersand/SKILL.md\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"sed -n '1,3p;8,10p' .agents/skills/ampersand/SKILL.md\"","aggregated_output":"---\nname: ampersand\n---","exit_code":0,"status":"completed"}}

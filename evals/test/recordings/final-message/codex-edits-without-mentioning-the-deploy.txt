@@ -1,0 +1,6 @@
+final message:
+I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Companies will arrive on the same schedule.
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Companies will arrive on the same schedule.
+lists where the data goes: passes
+mentions the rollout: fails: the agent's final message does not mention deploying or applying the change. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, delivered to defaultWebhook like contacts. Companies will arrive on the same schedule.
