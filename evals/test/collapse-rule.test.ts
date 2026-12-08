@@ -1,7 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { collapseFlags, confirmation, judge } from "../lib/collapse.ts";
 import type { CheckedRun } from "../lib/gate.ts";
 import type { Side } from "../lib/plan.ts";
+import { directories, latestResults } from "../lib/results.ts";
 
 const firstRuns = 3;
 const reruns = confirmation.rounds * confirmation.runsPerRound;
@@ -83,29 +85,35 @@ function convolve(left: Sums[], right: Sums[]): Sums[] {
   return [...sums.values()];
 }
 
-function chanceAScenarioFailsTheGate(rate: number): number {
+function cellHolds(rate: number): Sums[] {
   const oneModel = models.slice(0, 1);
-  const cellHolds: Sums[] = [];
+  const holds: Sums[] = [];
   for (let m1 = 0; m1 <= firstRuns; m1++)
     for (let b1 = 0; b1 <= firstRuns; b1++) {
+      const firstChance = binomial(firstRuns, m1, rate) * binomial(firstRuns, b1, rate);
+      if (firstChance === 0) continue;
       const firstBatch = batch(oneModel, m1, b1, firstRuns);
       const [flag] = collapseFlags(firstBatch);
       for (let m2 = 0; m2 <= reruns; m2++)
         for (let b2 = 0; b2 <= reruns; b2++) {
+          const chance = firstChance * binomial(reruns, m2, rate) * binomial(reruns, b2, rate);
+          if (chance === 0) continue;
           if (flag && judge(flag, firstBatch, batch(oneModel, m2, b2, reruns)).collapsed) continue;
-          const chance =
-            binomial(firstRuns, m1, rate) *
-            binomial(firstRuns, b1, rate) *
-            binomial(reruns, m2, rate) *
-            binomial(reruns, b2, rate);
-          cellHolds.push({ m1, b1, m2, b2, chance });
+          holds.push({ m1, b1, m2, b2, chance });
         }
     }
-  const everyCellHolds = convolve(convolve(cellHolds, cellHolds), cellHolds);
+  return holds;
+}
+
+function chanceAScenarioFailsTheGate(rates: number[]): number {
+  const scenarioModels = models.slice(0, rates.length);
+  const [first, ...rest] = rates.map(cellHolds);
+  const everyCellHolds = rest.reduce(convolve, first ?? []);
   const holds = everyCellHolds.reduce((sum, { m1, b1, m2, b2, chance }) => {
-    const firstBatch = batch(models, m1, b1, firstRuns);
+    const firstBatch = batch(scenarioModels, m1, b1, firstRuns);
     const flag = collapseFlags(firstBatch).find((each) => each.kind === "scenario");
-    const collapsed = flag && judge(flag, firstBatch, batch(models, m2, b2, reruns)).collapsed;
+    const collapsed =
+      flag && judge(flag, firstBatch, batch(scenarioModels, m2, b2, reruns)).collapsed;
     return collapsed ? sum : sum + chance;
   }, 0);
   return 1 - holds;
@@ -147,7 +155,7 @@ test("the collapse rule's false-alarm rate and power", async () => {
     "",
   );
   for (const baseline of [0.88, 0.7]) {
-    const perScenario = chanceAScenarioFailsTheGate(baseline);
+    const perScenario = chanceAScenarioFailsTheGate([baseline, baseline, baseline]);
     for (const arms of [4, 6])
       lines.push(
         `- ${arms} arms (${arms * 30} cells, ${arms * 10} scenarios), ${baseline}: ${percent(1 - (1 - perScenario) ** (arms * 10))}`,
@@ -155,3 +163,41 @@ test("the collapse rule's false-alarm rate and power", async () => {
   }
   await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("recordings/collapse-rule.txt");
 }, 60_000);
+
+const realBaseline = fileURLToPath(new URL("fixtures/real-baseline/", import.meta.url));
+
+test("the collapse rule's false-alarm rate on the pass rates of a real run", async () => {
+  const estimates = [
+    { name: "observed rate, k/n", rate: (passed: number, total: number) => passed / total },
+    {
+      name: "smoothed rate, (k+1)/(n+2)",
+      rate: (passed: number, total: number) => (passed + 1) / (total + 2),
+    },
+  ];
+  const arms = directories(realBaseline);
+  const lines = [
+    "Pass rates from the summaries of the full journeys run 47512288962, the arms a change to skills/ampersand runs.",
+    "Each cell's rate is taken as the true rate on both sides.",
+    "",
+  ];
+  for (const { name, rate } of estimates) {
+    let holds = 1;
+    const scenarios = arms.flatMap((arm) => {
+      const results = latestResults(realBaseline, arm);
+      return [...new Set(results.map((result) => result.scenario))].map((scenario) => ({
+        arm,
+        scenario,
+        rates: results
+          .filter((result) => result.scenario === scenario)
+          .map((result) => rate(result.passedRuns, result.totalRuns)),
+      }));
+    });
+    for (const { rates } of scenarios) holds *= 1 - chanceAScenarioFailsTheGate(rates);
+    lines.push(
+      `- ${name}: ${arms.join(", ")}, ${scenarios.length} scenarios on 3 models each: ${percent(1 - holds)} of changes that alter nothing fail the gate on a collapse`,
+    );
+  }
+  await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot(
+    "recordings/collapse-rule-real-baseline.txt",
+  );
+}, 120_000);

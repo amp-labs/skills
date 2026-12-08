@@ -38,28 +38,25 @@ jobs:
       runs: ${{ steps.plan.outputs.runs }}
       branch_arms: ${{ steps.plan.outputs.branch_arms }}
       main_arms: ${{ steps.plan.outputs.main_arms }}
-      main_sha: ${{ steps.plan.outputs.main_sha }}
-      main_suite: ${{ steps.plan.outputs.main_suite }}
+      base_sha: ${{ steps.plan.outputs.base_sha }}
+      skills_changed: ${{ steps.plan.outputs.skills_changed }}
       cells: ${{ steps.plan.outputs.cells }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request' || inputs.compare
         with:
-          ref: main
-          path: main-branch
+          fetch-depth: 0
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
           working-directory: evals
 
-      # main_suite is where main keeps the hand-written suite, under evals/: journeys, or . before the move
+      # Both sides run this change's eval code; main's side differs only in its skills, from the merge base
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
           MODELS: ${{ inputs.models }}
+          COMPARE: ${{ github.event_name == 'pull_request' || inputs.compare }}
           EVAL_MODELS: ${{ inputs.models }}
           EVAL_SCENARIOS: ${{ inputs.scenarios }}
           EVAL_EFFORT: ${{ inputs.effort }}
@@ -71,32 +68,31 @@ jobs:
             planned=$(cd evals && EVAL_MODELS="$MODELS" node scripts/plan-tier.ts "${branch_arms[@]}")
             mapfile -t branch_arms < <(jq -r '.[].arm' <<< "$planned")
           fi
-          main_arms=()
-          main_sha=
-          main_suite=
-          if [ -d main-branch ]; then
-            main_sha=$(git -C main-branch rev-parse HEAD)
-            main_suite=.
-            if [ -d main-branch/evals/journeys ]; then main_suite=journeys; fi
+          branch_cells=$(cd evals && node scripts/plan-cells.ts branch "${branch_arms[@]}")
+          main_cells=[]
+          base_sha=
+          skills_changed=true
+          if [ "$COMPARE" = true ]; then
+            git fetch -q origin main
+            base_sha=$(git merge-base HEAD origin/main)
+            mkdir -p main-skills
+            git archive "$base_sha" skills | tar -x -C main-skills
+            if git diff --quiet "$base_sha" HEAD -- skills; then skills_changed=false; fi
+            main_cells=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" node scripts/plan-cells.ts main "${branch_arms[@]}")
           fi
+          main_arms=()
           for arm in "${branch_arms[@]}"; do
-            if [ -n "$main_suite" ] && [ -f "main-branch/evals/$main_suite/experiments/$arm.ts" ]; then main_arms+=("$arm"); fi
+            if jq -e --arg arm "$arm" 'any(.[]; .arm == $arm)' <<< "$main_cells" > /dev/null; then main_arms+=("$arm"); fi
           done
           runs=$(jq -cn --args '[$ARGS.positional[] | capture("^(?<side>[^:]+):(?<arm>.+)$")
             | . + {artifact: "summaries-\(.side)-\(.arm)"}]' "${branch_arms[@]/#/branch:}" "${main_arms[@]/#/main:}")
-          branch_cells=$(cd evals && node scripts/plan-cells.ts branch journeys "${branch_arms[@]}")
-          main_cells=[]
-          if [ ${#main_arms[@]} -gt 0 ]; then
-            (cd main-branch/evals && npm ci --silent)
-            main_cells=$(cd evals && node scripts/plan-cells.ts main "../main-branch/evals/$main_suite" "${main_arms[@]}")
-          fi
           {
             echo "runs=$runs"
             echo "cells=$(jq -cn --argjson branch "$branch_cells" --argjson main "$main_cells" '$branch + $main')"
             echo "branch_arms=${branch_arms[*]}"
             echo "main_arms=${main_arms[*]}"
-            echo "main_sha=$main_sha"
-            echo "main_suite=$main_suite"
+            echo "base_sha=$base_sha"
+            echo "skills_changed=$skills_changed"
           } >> "$GITHUB_OUTPUT"
 
   run:
@@ -115,19 +111,18 @@ jobs:
       AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
       AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
       EVAL_EFFORT: ${{ inputs.effort }}
-      SUITE: ${{ matrix.side == 'main' && needs.plan.outputs.main_suite || 'journeys' }}
+      SUITE: journeys
+      EVAL_SKILLS_ROOT: ${{ github.workspace }}/${{ matrix.side == 'main' && 'main-skills/skills' || 'skills' }}
     steps: &run-steps
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.side == 'main' && needs.plan.outputs.main_sha || '' }}
 
-      - name: Check out this change's result packing
+      - name: Check out main's skills
+        if: matrix.side == 'main'
         uses: actions/checkout@v4
         with:
-          path: gate
-          sparse-checkout: |
-            evals/lib
-            evals/scripts
+          ref: ${{ needs.plan.outputs.base_sha }}
+          path: main-skills
+          sparse-checkout: skills
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -143,7 +138,7 @@ jobs:
 
       - name: Make sure the destination the scenarios name exists
         working-directory: evals
-        run: if [ -f scripts/ensure-eval-destination.ts ]; then node scripts/ensure-eval-destination.ts; fi
+        run: node scripts/ensure-eval-destination.ts
 
       - name: Leave out the scenarios not asked for
         if: (matrix.scenarios || inputs.scenarios) != ''
@@ -170,10 +165,6 @@ jobs:
         # A one-model run writes to $SUITE/results/<arm>/<timestamp> and deletes the arm's earlier runs,
         # so each model's results wait outside $SUITE/results/ and return as $SUITE/results/<arm>/<model>.
         run: |
-          if [ ! -f scripts/models-of-arm.ts ]; then
-            npm run eval -- "$ARM" || true
-            exit 0
-          fi
           models=$(node scripts/models-of-arm.ts "$ARM")
           if [ -n "$MODELS" ]; then
             models=$(for model in $models; do if [[ " $MODELS " == *" ${model%%\?*} "* ]]; then echo "$model"; fi; done)
@@ -195,7 +186,7 @@ jobs:
         working-directory: evals
         # Keep each run's outcome and tool-call count, and the names of its failed checks
         run: |
-          node "$GITHUB_WORKSPACE/gate/evals/scripts/pack-results.ts" "$SUITE/results"
+          node scripts/pack-results.ts "$SUITE/results"
           find "$SUITE/results" \( -name summary.json -o -path '*/run-*/result.json' -o -path '*/run-*/outputs/eval.txt' \) -print0 |
             tar czf "$RUNNER_TEMP/summaries.tgz" --null -T -
 
@@ -273,7 +264,6 @@ jobs:
       confirm: ${{ steps.flags.outputs.confirm }}
     env:
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
-      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
     steps:
       - uses: actions/checkout@v4
 
@@ -299,10 +289,10 @@ jobs:
           CELLS: ${{ needs.plan.outputs.cells }}
         run: |
           shopt -s nullglob
-          mkdir -p main-branch/evals
+          mkdir -p "$RUNNER_TEMP/main"
           for archive in "$RUNNER_TEMP"/summaries/summaries-branch-*/summaries.tgz; do tar xzf "$archive" -C evals; done
           if [ -n "$MAIN_ARMS" ]; then
-            for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C main-branch/evals; done
+            for archive in "$RUNNER_TEMP"/summaries/summaries-main-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/main"; done
           fi
           for side in branch main; do
             mkdir -p "$RUNNER_TEMP/retried/$side"
@@ -311,12 +301,12 @@ jobs:
           printf '%s' "$CELLS" > "$RUNNER_TEMP/plan.json"
           (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" branch journeys/results "$RUNNER_TEMP/retried/branch/journeys/results")
           if [ -n "$MAIN_ARMS" ]; then
-            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "../main-branch/evals/$MAIN_SUITE/results" "$RUNNER_TEMP/retried/main/journeys/results")
+            (cd evals && node scripts/merge-retries.ts "$RUNNER_TEMP/plan.json" main "$RUNNER_TEMP/main/journeys/results" "$RUNNER_TEMP/retried/main/journeys/results")
           fi
 
       - id: flags
         run: |
-          confirm=$(node evals/scripts/collapse-flags.ts "$RUNNER_TEMP/plan.json" evals/journeys/results "main-branch/evals/$MAIN_SUITE/results")
+          confirm=$(node evals/scripts/collapse-flags.ts "$RUNNER_TEMP/plan.json" evals/journeys/results "$RUNNER_TEMP/main/journeys/results")
           echo "confirm=$confirm" >> "$GITHUB_OUTPUT"
           jq -r '.[] | "Confirming \(.arm) on \(.model): \(.scenarios)"' <<< "$confirm"
 
@@ -337,22 +327,20 @@ jobs:
       AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
       AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
       EVAL_EFFORT: ${{ inputs.effort }}
-      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/checkout@v4
+      - name: Check out main's skills
+        uses: actions/checkout@v4
         with:
-          ref: ${{ needs.plan.outputs.main_sha }}
-          path: main-branch
+          ref: ${{ needs.plan.outputs.base_sha }}
+          path: main-skills
+          sparse-checkout: skills
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
           working-directory: evals
-
-      - name: Install main's eval dependencies
-        run: cd main-branch/evals && npm ci --silent
 
       - name: Check the eval project is set
         run: |
@@ -371,7 +359,7 @@ jobs:
           PLAN: ${{ toJSON(matrix.plan) }}
         run: |
           printf '%s' "$PLAN" > "$RUNNER_TEMP/confirm-plan.json"
-          node scripts/confirm-collapses.ts "$RUNNER_TEMP/confirm-plan.json" ../main-branch/evals "$MAIN_SUITE" "$RUNNER_TEMP/confirm"
+          node scripts/confirm-collapses.ts "$RUNNER_TEMP/confirm-plan.json" "$GITHUB_WORKSPACE/main-skills/skills" "$RUNNER_TEMP/confirm"
 
       - name: Pack pass counts
         if: always()
@@ -404,15 +392,9 @@ jobs:
       EVAL_EFFORT: ${{ inputs.effort }}
       BRANCH_ARMS: ${{ needs.plan.outputs.branch_arms }}
       MAIN_ARMS: ${{ needs.plan.outputs.main_arms }}
-      MAIN_SUITE: ${{ needs.plan.outputs.main_suite }}
+      SKILLS_CHANGED: ${{ needs.plan.outputs.skills_changed }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/checkout@v4
-        if: github.event_name == 'pull_request' || inputs.compare
-        with:
-          ref: ${{ needs.plan.outputs.main_sha }}
-          path: main-branch
 
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -445,22 +427,23 @@ jobs:
           read -ra branch_arms <<< "$BRANCH_ARMS"
           mkdir -p "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main"
           for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
-          (cd evals && node scripts/gate-verdict.ts "$RUNNER_TEMP/plan.json" journeys/results "../main-branch/evals/$MAIN_SUITE/results" \
+          identical=()
+          if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
+          (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
             "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") > summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
           if [ "$verdict" != pass ]; then echo "GATE_FAILED=1" >> "$GITHUB_ENV"; fi
           if [ -n "$MAIN_ARMS" ]; then
             printf '\n### Compared with main\n' >> summary.md
-            (cd evals && node scripts/compare-results.ts journeys/results "../main-branch/evals/$MAIN_SUITE/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
+            (cd evals && node scripts/compare-results.ts journeys/results "$RUNNER_TEMP/main/journeys/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
           fi
           printf '\n### This branch\n' >> summary.md
           (cd evals && node scripts/summarize-results.ts journeys/results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           if [ -n "$MAIN_ARMS" ]; then
-            (cd main-branch/evals && npm ci --silent)
             read -ra main_arms <<< "$MAIN_ARMS"
             printf '\n### main\n' >> summary.md
-            (cd main-branch/evals && node scripts/summarize-results.ts "$MAIN_SUITE/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+            (cd evals && node scripts/summarize-results.ts "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 

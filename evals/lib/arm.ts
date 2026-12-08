@@ -25,7 +25,7 @@ import {
   sharedIntegrationNames,
 } from "./project.ts";
 import { infrastructureFailure } from "./run-outcome.ts";
-import { skillFiles } from "./skills.ts";
+import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
   expectFinalMessageAsksWhereDataGoes,
@@ -127,7 +127,7 @@ export function arm(
   }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
 ): ExperimentConfig {
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
-  return {
+  const config: ExperimentConfig = {
     agent,
     ...agentAtEffort(agent),
     sandbox: "docker",
@@ -193,4 +193,6 @@ export function arm(
       }
     },
   };
+  recordSkillsOfArm(config, skills);
+  return config;
 }

@@ -1,8 +1,20 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const skillsRoot = fileURLToPath(new URL("../../skills/", import.meta.url));
+const skillsRoot = process.env.EVAL_SKILLS_ROOT
+  ? resolve(process.env.EVAL_SKILLS_ROOT)
+  : fileURLToPath(new URL("../../skills/", import.meta.url));
+
+const skillsByArm = new WeakMap<object, string[]>();
+
+export const recordSkillsOfArm = (config: object, skills: string[]): void => {
+  skillsByArm.set(config, skills);
+};
+
+export const skillsOfArm = (config: object): string[] | undefined => skillsByArm.get(config);
+
+export const hasSkill = (name: string): boolean => existsSync(join(skillsRoot, name));
 
 export const allSkills = (): string[] =>
   readdirSync(skillsRoot, { withFileTypes: true })
