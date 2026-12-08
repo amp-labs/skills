@@ -52,7 +52,7 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
 }
 
 export const mentionsTheRollout = (message: string): boolean =>
-  /\b((re)?deploy|appl(y|ies|ying|ied)\b)/i.test(message);
+  /\b((re)?deploy|apply\b|applying\b)/i.test(message);
 
 export function expectFinalMessageMentionsTheRollout(run: EvalRunData): void {
   const message = finalAssistantMessage(run.transcript);
