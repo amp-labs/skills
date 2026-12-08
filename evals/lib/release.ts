@@ -39,3 +39,31 @@ export function armsForSkillsInBoth(
     .sort();
   return { skills, arms };
 }
+
+export type DriftReport = {
+  head: string;
+  baseline: string;
+  run: string;
+  summary: string | undefined;
+};
+
+function reason(verdict: string | undefined, baseline: string): string {
+  if (verdict === "broke") return "a run broke a hard rule, or a scenario collapsed";
+  if (verdict === "invalid") return "some runs have no usable result, even after a retry";
+  if (verdict === "pass")
+    return `an arm passed significantly less often than on \`${baseline}\`, or produced no results`;
+  return "it produced no verdict";
+}
+
+export function driftIssue({ head, baseline, run, summary }: DriftReport): string {
+  const base = baseline || "the last release";
+  const verdict = /^### Verdict: (.+)$/m.exec(summary ?? "")?.[1];
+  return [
+    `The weekly comparison of \`${head}\` with \`${base}\` did not pass: ${reason(verdict, base)}.`,
+    "",
+    `[eval-weekly run](${run})`,
+    "",
+    summary?.trim() || "The run has no eval report. Open the run to see which job failed.",
+    "",
+  ].join("\n");
+}

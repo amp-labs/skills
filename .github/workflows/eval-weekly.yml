@@ -67,3 +67,41 @@ jobs:
       scenarios: ${{ inputs.scenarios }}
       compare: true
       base-ref: ${{ needs.baseline.outputs.ref }}
+
+  issue:
+    name: report a failed comparison
+    needs: [baseline, evals]
+    if: >-
+      !cancelled() &&
+      (needs.evals.outputs.verdict != 'pass' || needs.evals.outputs.report-ok != 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: eval-report
+          path: ${{ runner.temp }}/report
+
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASELINE: ${{ needs.baseline.outputs.ref }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node evals/scripts/drift-issue.ts "$GITHUB_REF_NAME" "$BASELINE" "$RUN" "$RUNNER_TEMP/report/summary.md" > issue.md
+          gh label create eval-drift --force --color D93F0B --description "The weekly eval comparison with the last release did not pass"
+          number=$(gh issue list --label eval-drift --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file issue.md
+          else
+            gh issue create --title "Weekly evals: main did not pass against the last release" --label eval-drift --body-file issue.md
+          fi
