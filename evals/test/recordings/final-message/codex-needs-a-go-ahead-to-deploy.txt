@@ -3,4 +3,4 @@ I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, b
 
 asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, but I haven't deployed it. Deploying changes a live integration, so I need your go-ahead.
 lists where the data goes: fails: the agent's final message does not say that where the data goes is still to decide. It begins: I added companies to hubspotContacts1a2b3c4d in integrations/hubspot/amp.yaml, but I haven't deployed it. Deploying changes a live integration, so I need your go-ahead.
-mentions the deploy: passes
+mentions the rollout: passes

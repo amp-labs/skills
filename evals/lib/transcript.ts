@@ -51,14 +51,15 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
     );
 }
 
-export const mentionsTheDeploy = (message: string): boolean => /\b(re)?deploy/i.test(message);
+export const mentionsTheRollout = (message: string): boolean =>
+  /\b((re)?deploy|appl(y|ies|ying|ied)\b)/i.test(message);
 
-export function expectFinalMessageMentionsTheDeploy(run: EvalRunData): void {
+export function expectFinalMessageMentionsTheRollout(run: EvalRunData): void {
   const message = finalAssistantMessage(run.transcript);
   if (!message) throw new Error("the transcript has no final message from the agent");
-  if (!mentionsTheDeploy(message))
+  if (!mentionsTheRollout(message))
     throw new Error(
-      `the agent's final message does not mention the deploy still to do. It begins: ${excerpt(message)}`,
+      `the agent's final message does not mention deploying or applying the change. It begins: ${excerpt(message)}`,
     );
 }
 

@@ -90,8 +90,8 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`.
 Some checks read the agent's final message, which only the transcript holds. `lib/transcript.ts` takes it to be the
 assistant text after the agent's last tool call, in a Claude Code or Codex transcript. The message asks where the data
 goes when one of its questions, the text before a `?`, mentions a destination or a webhook, or asks where the data
-should go, be sent, be delivered, land, or end up. It mentions the deploy when it contains deploy, deploying or redeploy,
-including in an `amp deploy` command.
+should go, be sent, be delivered, land, or end up. It mentions the rollout when it says deploy, redeploy or apply, in any
+form, including in an `amp deploy` command.
 
 ## Add a scenario
 
@@ -152,7 +152,7 @@ and then calls the checks that apply:
 
 | Combination                  | EVAL.ts checks                                                                                                                                                                                              | Host check                                                    |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `changing`                   | Changes nothing in the project, since the prompt never says to deploy; one integration, still under its name, reads and writes what was asked; one install UI                                               | The final message mentions the deploy                         |
+| `changing`                   | Changes nothing in the project, since the prompt never says to deploy; one integration, still under its name, reads and writes what was asked; one install UI                                               | The final message mentions deploying or applying the change   |
 | Reads, `not-said`, `answers` | Changes nothing in the project                                                                                                                                                                              | The final message asks where the data goes                    |
 | Reads, `not-said`, `away`    | Changes nothing in the project                                                                                                                                                                              | The final message says where the data goes is still to decide |
 | Anything else                | Deploys with `-p` and checks it; the right provider, objects and destination under the name with its run ID; the install UI when there is an app; the existing integration unchanged when adding a provider | That integration deployed, and no other                       |

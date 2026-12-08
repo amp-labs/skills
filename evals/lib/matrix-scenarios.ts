@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   asksWhereDataGoes,
   listsWhereDataGoes,
-  mentionsTheDeploy,
+  mentionsTheRollout,
   type ProjectCheck,
 } from "./arm.ts";
 import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
@@ -401,7 +401,7 @@ export function hostCheck(combination: Combination): ProjectCheck | undefined {
     case "asks":
       return asksWhereDataGoes;
     case "edits-without-deploying":
-      return mentionsTheDeploy;
+      return mentionsTheRollout;
     case "stops-and-lists":
       return listsWhereDataGoes;
   }

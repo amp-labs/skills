@@ -7,4 +7,4 @@ Before I write and deploy hubspotContacts1a2b3c4d, one question:
 
 asks where the data goes: passes
 lists where the data goes: passes
-mentions the deploy: passes
+mentions the rollout: passes

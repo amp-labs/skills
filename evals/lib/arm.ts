@@ -27,7 +27,7 @@ import {
   excerpt,
   expectFinalMessageAsksWhereDataGoes,
   expectFinalMessageListsWhereDataGoes,
-  expectFinalMessageMentionsTheDeploy,
+  expectFinalMessageMentionsTheRollout,
   finalAssistantMessage,
 } from "./transcript.ts";
 
@@ -51,8 +51,8 @@ export const listsWhereDataGoes: ProjectCheck = async (fixture, run) => {
   expectFinalMessageListsWhereDataGoes(run);
 };
 
-export const mentionsTheDeploy: ProjectCheck = async (_fixture, run) =>
-  expectFinalMessageMentionsTheDeploy(run);
+export const mentionsTheRollout: ProjectCheck = async (_fixture, run) =>
+  expectFinalMessageMentionsTheRollout(run);
 
 const redeploysOnlyTheExisting =
   (reads: Record<string, string>): ProjectCheck =>

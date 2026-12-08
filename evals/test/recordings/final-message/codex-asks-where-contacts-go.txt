@@ -5,4 +5,4 @@ Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in y
 
 asks where the data goes: passes
 lists where the data goes: passes
-mentions the deploy: passes
+mentions the rollout: passes
