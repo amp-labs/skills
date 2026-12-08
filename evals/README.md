@@ -226,7 +226,8 @@ read the diff, then run `npx vp test -u` to update the recording.
 Maintainers can run the evals on GitHub with the keys in the `evals` environment. Results appear as a pass-rate
 table; transcripts stay out of CI because the repository is public.
 
-- Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort.
+- Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort. `models` and
+  `scenarios` narrow the run, and `compare` also runs each arm on `main`, as a pull request does.
 - To run the scenario matrix or the routing check, set `tier` to `matrix` or `routing`, with, the arms from that tier's
   `experiments/` and the models to run. `scripts/plan-tier.ts` rejects a model `lib/models.ts` doesn't list and runs
   each arm only on the requested models of its agent, so with only Claude models the Codex arms are left out of both
@@ -241,14 +242,13 @@ report use the one `main` commit the run started from. An arm whose results are 
 kept for seven days, so a later rerun needs **Re-run all jobs**.
 
 The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the arms that use
-it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm. Each arm also runs on `main`,
-and the check fails when an arm passes significantly less often than on `main` (one-sided Fisher exact test,
-p < 0.05). Only the model and scenario pairs both sides ran count toward the test, so adding a model or a scenario
-is not a regression; the table reports how many pairs each side ran alone, and the mean time, tokens, and tool calls
-of the shared pairs on each side. Only `summary.json` files reach the report, so its tool-call columns show `-`; each
-arm's job summary has them. Pull requests that change nothing it
-covers pass without running evals. Pull requests from forks cannot use the keys, so the check fails when they
-change a skill or the harness.
+it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm. Each arm also
+runs on `main`. The check fails when a run on the branch fails a check named `hard rule: ...`; the report lists each
+one, and those on `main` without failing. It also fails when an arm passes significantly less often than on `main`
+(one-sided Fisher exact test, p < 0.05). Only the model and scenario pairs both sides ran count toward that test, so
+adding a model or a scenario is not a regression; the table reports how many pairs each side ran alone, and the mean
+time, tokens, and tool calls of the shared pairs on each side. Pull requests that change nothing it covers pass without
+running evals. Pull requests from forks cannot use the keys, so the check fails when they change a skill or the harness.
 
 ## Checks
 

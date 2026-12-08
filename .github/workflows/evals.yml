@@ -17,11 +17,18 @@ on:
         options: [journeys, matrix, routing]
         default: journeys
       models:
-        description: For matrix and routing, the models to run, separated by spaces
-        default: claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra
+        description: Models to run, separated by spaces. Empty runs each journeys arm on all its models, and matrix and routing on claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra
+        default: ""
       runs:
         description: For matrix, how many times to run each scenario per model
         default: "1"
+      scenarios:
+        description: For journeys, the scenarios to run, separated by spaces. Empty runs them all
+        default: ""
+      compare:
+        description: For journeys, also run each arm on main and compare
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -46,6 +53,9 @@ jobs:
       arms: ${{ inputs.arms || 'all' }}
       effort: ${{ inputs.effort || 'medium' }}
       report: evals
+      models: ${{ inputs.models }}
+      scenarios: ${{ inputs.scenarios }}
+      compare: ${{ inputs.compare == true }}
 
   tiers:
     name: run eval tiers
@@ -59,6 +69,6 @@ jobs:
     with:
       tier: ${{ inputs.tier }}
       arms: ${{ inputs.arms }}
-      models: ${{ inputs.models }}
+      models: ${{ inputs.models || 'claude-haiku-5-5 claude-sonnet-5-5 gpt-6-luna gpt-6.1-terra' }}
       runs: ${{ inputs.runs }}
       effort: ${{ inputs.effort }}
