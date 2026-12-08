@@ -1,21 +1,19 @@
 # Contributing to Ampersand Agent Skills
 
-Thanks for helping improve Ampersand Agent Skills.
-
 ## Guidelines
 
-- Test skill changes with a real task and describe the result in your pull request. The
+- Test skill changes on a real task and describe the result in your pull request. The
   [evals](evals/README.md) run real tasks with and without a skill.
 - Give each new skill an arm in `evals/experiments`. CI fails without one.
 - Add guidance only when a test shows that an agent needs it.
-- Use the installed `amp` help instead of remembered syntax.
-- Depend only on public commands shown by the installed CLI.
+- Keep `ampersand` short: the rules agents get wrong, plus links to the docs for the rest. Add a
+  rule only when an eval shows agents need it.
+- Use the installed `amp` help, not remembered syntax, and depend only on the public commands it
+  shows.
 - Keep claims exact. Deployment, installation health, operations, and delivery prove different
   things.
-- Keep `ampersand` short: it holds the rules agents get wrong and links to the docs for the rest.
-  Add a rule only when an eval shows agents need it.
 
-## Checks
+## Validate a skill
 
 Install [`pipx`](https://pipx.pypa.io/stable/installation/), then run:
 
@@ -25,10 +23,11 @@ pipx run \
   skills-ref validate ./skills/ampersand
 ```
 
-This uses the reference implementation of the Agent Skills specification. Its source commit is
-pinned so validator updates are deliberate.
+This runs the reference validator for the
+[Agent Skills specification](https://agentskills.io/specification). Its commit is pinned so
+validator updates are deliberate.
 
-## Commits and pull requests
+## Pull requests
 
-Open an issue before starting a large change. Keep pull requests focused, use conventional commits,
-and explain why the change is needed.
+Open an issue before starting a large change. Keep pull requests focused and explain why the change
+is needed. Use conventional commits: Release Please reads them to choose the next version.
