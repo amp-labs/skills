@@ -30,9 +30,17 @@ function scriptsOfJobsWithoutPackages(): { job: string; script: string }[] {
 }
 
 function load(copy: string, script: string): string {
-  const run = spawnSync("node", [script], { cwd: copy, encoding: "utf-8", timeout: 30_000 });
+  const run = spawnSync("node", [script], {
+    cwd: copy,
+    encoding: "utf-8",
+    timeout: 30_000,
+    env: { PATH: process.env.PATH },
+  });
+  if (run.error) throw run.error;
   const notFound = run.stderr.match(/Cannot find (package|module) '[^']+'/);
-  return notFound ? `fails: ${notFound[0]}` : "loads";
+  if (notFound) return `fails: ${notFound[0]}`;
+  const thrown = run.stderr.match(/^\w*Error\b(?: \[\w+\])?/m);
+  return thrown ? `fails: ${thrown[0]}` : "loads";
 }
 
 test("the scripts that workflow jobs run without installing packages load without them", async () => {
