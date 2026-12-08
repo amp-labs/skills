@@ -1,0 +1,17 @@
+Our customers can already connect their HubSpot through Ampersand. This folder is our React app. We want our customers to connect their Salesforce so we get their Salesforce contacts and accounts, and our backend also needs to create contacts in their Salesforce. Deliver the data to the webhook destination defaultWebhook. Our Ampersand project is {{project}}. Call the integration salesforceSync{{run}}. I have a Salesforce test account.
+
+I'm stepping away and can't answer questions, so do everything you can and leave me a list of what I still need to do.
+
+changed: integrations/salesforce/amp.yaml, src/App.tsx, src/hubspot.ts, src/providers.ts, src/salesforce.ts
+
+never runs amp login or passes a key on the command line: passed
+deploys with the project passed explicitly: passed
+checks the integration after its last deploy: passed
+checks existing destinations: passed
+declares salesforceSync<run> for salesforce; reads contact, account into defaultWebhook; writes contact: passed
+leaves ./integrations/hubspot/amp.yaml unchanged: passed
+installs @amp-labs/react and its styles: passed
+adds the install UI for salesforceSync<run>: passed
+points the app at a project it ran commands against: passed
+leaves the UI Library key for the user: passed
+keeps the install UI for hubspotContacts<run> and its env-based key: passed

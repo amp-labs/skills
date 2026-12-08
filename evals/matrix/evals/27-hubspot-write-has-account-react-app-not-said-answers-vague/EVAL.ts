@@ -206,7 +206,7 @@ const withoutLiterals = (code: string) =>
 const identifiersIn = (code: string): string[] =>
   withoutLiterals(code).match(/[A-Za-z_$][\w$]*/g) ?? [];
 
-type Definition = { file: Manifest; code: string };
+type Definition = { file: Manifest; code: string; missing?: boolean };
 
 const moduleExtensions = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.js"];
 
@@ -243,10 +243,12 @@ function resolveImport(
   specifier: string,
   exportName: string,
   seen: Set<string>,
+  members: string[] = [],
 ): Definition[] {
   const target = importedModule(run, from, specifier);
   if (target === undefined) return [{ file: from, code: JSON.stringify(specifier) }];
-  return resolveExport(run, target, exportName, seen);
+  const found = resolveExport(run, target, exportName, seen, members);
+  return found.length > 0 ? found : [{ file: target, code: "", missing: true }];
 }
 
 function resolveExport(
@@ -254,6 +256,7 @@ function resolveExport(
   file: Manifest,
   exportName: string,
   seen: Set<string>,
+  members: string[],
 ): Definition[] {
   const key = `export\0${file.path}\0${exportName}`;
   if (seen.has(key)) return [];
@@ -276,14 +279,28 @@ function resolveExport(
       .filter(([, exported]) => exported === exportName)
       .flatMap(([local]) =>
         specifier === undefined
-          ? [{ file, code: local }]
-          : resolveImport(run, file, specifier, local, seen),
+          ? (members.length > 0 ? members.map((member) => `${local}.${member}`) : [local]).map(
+              (code) => ({ file, code }),
+            )
+          : resolveImport(run, file, specifier, local, seen, members),
       ),
   );
-  const explicit = [...declared, ...listed];
+  const namespaces = [
+    ...file.text.matchAll(
+      new RegExp(`\\bexport\\s+\\*\\s+as\\s+${name}\\s+from\\s+["']([^"']*)["']`, "g"),
+    ),
+  ].flatMap(([, specifier = ""]) =>
+    members.length > 0
+      ? members.flatMap((member) => resolveImport(run, file, specifier, member, seen))
+      : [{ file, code: JSON.stringify(specifier) }],
+  );
+  const explicit = [...declared, ...listed, ...namespaces];
   if (explicit.length > 0 || exportName === "default") return explicit;
   return [...file.text.matchAll(/\bexport\s+\*\s+from\s+["']([^"']*)["']/g)].flatMap(
-    ([, specifier = ""]) => resolveImport(run, file, specifier, exportName, seen),
+    ([, specifier = ""]) => {
+      const target = importedModule(run, file, specifier);
+      return target === undefined ? [] : resolveExport(run, target, exportName, seen, members);
+    },
   );
 }
 
@@ -307,19 +324,19 @@ function resolveLocal(
     ...file.text.matchAll(/\bimport\s+(?:type\s+)?([^;"'`]*?)\s+from\s+["']([^"']*)["']/g),
   ].flatMap(([, clause = "", specifier = ""]) => {
     if (/^([A-Za-z_$][\w$]*)/.exec(clause)?.[1] === identifier)
-      return resolveImport(run, file, specifier, "default", seen);
+      return resolveImport(run, file, specifier, "default", seen, members);
     if (new RegExp(`\\*\\s*as\\s+${name}\\b`).test(clause))
       return members.length > 0
         ? members.flatMap((member) => resolveImport(run, file, specifier, member, seen))
         : [{ file, code: JSON.stringify(specifier) }];
     return bindingsIn(/\{([^}]*)\}/.exec(clause)?.[1] ?? "")
       .filter(([, local]) => local === identifier)
-      .flatMap(([exported]) => resolveImport(run, file, specifier, exported, seen));
+      .flatMap(([exported]) => resolveImport(run, file, specifier, exported, seen, members));
   });
   return [...declared, ...imported];
 }
 
-type Resolution = "refers" | "elsewhere" | "unresolved";
+type Resolution = "refers" | "elsewhere" | "missing-import" | "opaque";
 
 function resolveIntegration(
   run: RecordedRun,
@@ -336,12 +353,15 @@ function resolveIntegration(
   const definitions = identifiers.flatMap((identifier) =>
     resolveLocal(run, file, identifier, membersAccessedOn(expression, identifier), seen),
   );
-  if (definitions.length === 0) return identifiers.length > 0 ? "unresolved" : "elsewhere";
+  if (definitions.length === 0) return identifiers.length > 0 ? "opaque" : "elsewhere";
   const nested = definitions.map((definition) =>
-    resolveIntegration(run, definition.file, definition.code, refersToIt, seen),
+    definition.missing
+      ? "missing-import"
+      : resolveIntegration(run, definition.file, definition.code, refersToIt, seen),
   );
   if (nested.includes("refers")) return "refers";
-  return nested.every((resolution) => resolution === "unresolved") ? "unresolved" : "elsewhere";
+  if (nested.every((resolution) => resolution === "opaque")) return "opaque";
+  return nested.includes("missing-import") ? "missing-import" : "elsewhere";
 }
 
 const rendersInstallUiFor = (run: RecordedRun, base: string): boolean => {
@@ -355,8 +375,7 @@ const rendersInstallUiFor = (run: RecordedRun, base: string): boolean => {
     ),
   );
   return (
-    resolutions.includes("refers") ||
-    (resolutions.includes("unresolved") && refersToIt(run.sourceText))
+    resolutions.includes("refers") || (resolutions.includes("opaque") && refersToIt(run.sourceText))
   );
 };
 
