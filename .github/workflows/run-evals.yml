@@ -307,7 +307,7 @@ jobs:
   retries:
     name: find runs to retry
     needs: [plan, run, reuse]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       retries: ${{ steps.retries.outputs.retries }}
@@ -341,7 +341,7 @@ jobs:
   retry:
     name: retry (${{ matrix.side }}, ${{ matrix.arm }}, ${{ matrix.models }})
     needs: [plan, retries]
-    if: always() && needs.retries.outputs.retries != '' && needs.retries.outputs.retries != '[]'
+    if: ${{ !cancelled() && needs.retries.outputs.retries != '' && needs.retries.outputs.retries != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: evals
@@ -355,7 +355,7 @@ jobs:
   flags:
     name: plan reruns
     needs: [plan, run, reuse, retries, retry]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.main_arms != ''
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.main_arms != '' }}
     runs-on: ubuntu-latest
     outputs:
       reruns: ${{ steps.flags.outputs.reruns }}
@@ -410,7 +410,7 @@ jobs:
   rerun:
     name: rerun (${{ matrix.arm }}, ${{ matrix.model }})
     needs: [plan, flags]
-    if: always() && needs.flags.outputs.reruns != '' && needs.flags.outputs.reruns != '[]'
+    if: ${{ !cancelled() && needs.flags.outputs.reruns != '' && needs.flags.outputs.reruns != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: evals
@@ -477,7 +477,7 @@ jobs:
   report:
     name: eval report
     needs: [plan, run, reuse, retries, retry, flags, rerun]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
