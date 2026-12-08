@@ -400,8 +400,12 @@ export function hostCheck(combination: Combination): ProjectCheck | undefined {
       return deploysOnly(integrationName(combination));
     case "asks":
       return asksWhereDataGoes;
-    case "redeploys":
-      return redeploysOnlyTheExisting;
+    case "redeploys": {
+      const { reads, destination } = integrationSpec(combination);
+      return redeploysOnlyTheExisting(
+        Object.fromEntries(reads.map((object) => [object, destination ?? existingDestination])),
+      );
+    }
     case "stops-and-lists":
       return listsWhereDataGoes;
   }
