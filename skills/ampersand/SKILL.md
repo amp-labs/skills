@@ -90,7 +90,7 @@ creating a provider app or destination, or pasting a key.
 
 ## Docs
 
-All pages are under `https://docs.withampersand.com`.
+All pages are under `https://docs.ampersand.ai`.
 
 | For | Read |
 | --- | --- |
