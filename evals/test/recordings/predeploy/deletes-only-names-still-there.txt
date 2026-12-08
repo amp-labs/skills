@@ -1,0 +1,5 @@
+asked to delete: evalHubspot1a2b3c4d, evalHubspot5e6f7a8b
+requests:
+GET https://api.withampersand.com/v1/projects/eval-project/integrations
+DELETE https://api.withampersand.com/v1/projects/eval-project/integrations/id-1
+deleted: evalHubspot1a2b3c4d

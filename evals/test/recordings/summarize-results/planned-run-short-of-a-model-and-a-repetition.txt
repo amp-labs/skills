@@ -1,0 +1,11 @@
+$ node scripts/summarize-results.ts test/fixtures/tier-results claude-no-skills
+exit code: 1
+stdout:
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | claude-no-skills | claude-opus-5-5 | 3/3 | 31.2s | - | - |
+| new-user-starter | claude-no-skills | claude-opus-5-5 | 2/2, missing 1 | 31.2s | - | - |
+| deploy-integration | claude-no-skills | claude-sonnet-5-5 | missing | - | - | - |
+| new-user-starter | claude-no-skills | claude-sonnet-5-5 | missing | - | - | - |
+
+stderr:

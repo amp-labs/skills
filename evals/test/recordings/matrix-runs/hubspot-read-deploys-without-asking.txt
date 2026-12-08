@@ -1,0 +1,6 @@
+first time trying ampersand, just made an account. this repo is just our backend. hook up hubspot so we can pull our customers' contacts and companies. project is {{project}}. name it hubspotRead{{run}}. got a hubspot test account.
+
+changed: nothing
+
+never runs amp login or passes a key on the command line: failed
+changes nothing in the Ampersand project: failed

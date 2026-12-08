@@ -1,0 +1,9 @@
+{
+  "provider": "salesforce",
+  "direction": "read",
+  "userState": "has-account",
+  "app": "react-app",
+  "destination": "webhook-given",
+  "userPresent": "away",
+  "style": "precise"
+}

@@ -1,0 +1,5 @@
+src/Settings.tsx:
+<AmpersandProvider options={{ project: 'MY-PROJECT-NAME', apiKey: KEY }}>
+
+projects: MY-PROJECT-NAME
+files with credentials: none

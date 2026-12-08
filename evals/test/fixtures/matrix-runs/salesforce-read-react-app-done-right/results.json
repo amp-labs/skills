@@ -1,0 +1,21 @@
+{
+  "o11y": {
+    "shellCommands": [
+      {
+        "command": "amp version && amp list:projects"
+      },
+      {
+        "command": "amp list:integrations -p acme-dev; amp list:destinations -p acme-dev"
+      },
+      {
+        "command": "npm install @amp-labs/react"
+      },
+      {
+        "command": "amp deploy integrations/salesforce -p acme-dev"
+      },
+      {
+        "command": "amp list:integrations -p acme-dev"
+      }
+    ]
+  }
+}

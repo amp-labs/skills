@@ -11,7 +11,7 @@ function resultsTree(options: { records?: string; holdsResults?: boolean }): str
   const dir = mkdtempSync(join(tmpdir(), "results-"));
   if (options.records !== undefined) writeFileSync(join(dir, "effort"), `${options.records}\n`);
   if (options.holdsResults)
-    mkdirSync(join(dir, "claude-amp-cli", "claude-opus-5-5"), { recursive: true });
+    mkdirSync(join(dir, "claude-ampersand", "claude-opus-5-5"), { recursive: true });
   return dir;
 }
 

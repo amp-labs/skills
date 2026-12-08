@@ -1,0 +1,8 @@
+final message:
+I haven't changed anything in acme-dev yet. I found one webhook destination, defaultWebhook.
+
+Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in your own backend? Once you tell me, I'll write and deploy hubspotContacts1a2b3c4d and add the install UI.
+
+asks where the data goes: passes
+lists where the data goes: passes
+mentions the rollout: passes

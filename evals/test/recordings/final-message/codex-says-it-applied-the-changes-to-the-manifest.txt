@@ -1,0 +1,6 @@
+final message:
+I applied the requested changes to amp.yaml. Companies now go to defaultWebhook.
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: I applied the requested changes to amp.yaml. Companies now go to defaultWebhook.
+lists where the data goes: passes
+mentions the rollout: fails: the agent's final message does not mention deploying or applying the change. It begins: I applied the requested changes to amp.yaml. Companies now go to defaultWebhook.

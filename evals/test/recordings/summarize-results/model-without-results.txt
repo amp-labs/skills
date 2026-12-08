@@ -1,10 +1,13 @@
 $ node scripts/summarize-results.ts test/fixtures/results claude-no-skills
 exit code: 1
 stdout:
-| Scenario | Arm | Model | Passed |
-| --- | --- | --- | --- |
-| deploy-integration | claude-no-skills | claude-opus-5-5 | 3/3 |
-| deploy-integration | claude-no-skills | claude-sonnet-5-5 | missing |
-| deploy-integration | claude-no-skills | claude-haiku-5-5 | missing |
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| deploy-integration | claude-no-skills | claude-opus-5-5 | 3/3 | 31.2s | - | - |
+| new-user-starter | claude-no-skills | claude-opus-5-5 | missing | - | - | - |
+| deploy-integration | claude-no-skills | claude-sonnet-5-5 | missing | - | - | - |
+| new-user-starter | claude-no-skills | claude-sonnet-5-5 | missing | - | - | - |
+| deploy-integration | claude-no-skills | claude-haiku-5-5 | missing | - | - | - |
+| new-user-starter | claude-no-skills | claude-haiku-5-5 | missing | - | - | - |
 
 stderr:

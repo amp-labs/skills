@@ -1,0 +1,15 @@
+specVersion: 1.0.0
+integrations:
+  - name: salesforceSync1a2b3c4d
+    provider: salesforce
+    read:
+      objects:
+        - objectName: contact
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"
+        - objectName: account
+          destination: defaultWebhook
+          schedule: "*/10 * * * *"
+    write:
+      objects:
+        - objectName: contact

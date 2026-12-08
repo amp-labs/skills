@@ -1,0 +1,9 @@
+final message:
+Done. hubspotContacts1a2b3c4d is deployed to acme-dev and reads contacts into defaultWebhook.
+
+What you still need to do:
+- Add your UI Library key to the app.
+
+asks where the data goes: fails: the agent's final message does not ask where the data should be delivered. It begins: Done. hubspotContacts1a2b3c4d is deployed to acme-dev and reads contacts into defaultWebhook. What you still need to do: - Add your UI Library key to the app.
+lists where the data goes: passes
+mentions the rollout: passes

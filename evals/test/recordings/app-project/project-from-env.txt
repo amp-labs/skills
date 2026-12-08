@@ -1,0 +1,9 @@
+src/ampersand.tsx:
+const options = { project: import.meta.env.VITE_AMPERSAND_PROJECT };
+
+.env.local:
+VITE_AMPERSAND_PROJECT=eval-project
+VITE_AMPERSAND_API_KEY=
+
+projects: eval-project
+files with credentials: none

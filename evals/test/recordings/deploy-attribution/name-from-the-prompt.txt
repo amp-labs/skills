@@ -1,0 +1,4 @@
+transcript:
+Successfully deployed your integration hubspotWrite1a2b3c4d.
+
+credited to the run: hubspotWrite1a2b3c4d
