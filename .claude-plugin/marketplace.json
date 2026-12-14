@@ -1,0 +1,6 @@
+{
+  "name": "amp-labs",
+  "owner": { "name": "Ampersand", "url": "https://www.ampersand.ai" },
+  "metadata": { "description": "Ampersand's agent skills" },
+  "plugins": [{ "name": "ampersand", "source": "./", "description": "Build and maintain Ampersand integrations with the amp CLI: set up a provider, add the React install UI, receive webhooks, and change or fix an integration." }]
+}

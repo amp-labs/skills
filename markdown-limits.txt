@@ -1,5 +1,5 @@
 33 CONTRIBUTING.md
-47 README.md
+68 README.md
 259 evals/README.md
 3 evals/journeys/evals/add-install-ui/PROMPT.md
 1 evals/journeys/evals/deploy-integration/PROMPT.md
@@ -54,3 +54,8 @@
 1 evals/test/fixtures/scenarios/deploy-integration/PROMPT.md
 1 evals/test/fixtures/scenarios/new-user-starter/PROMPT.md
 104 skills/ampersand/SKILL.md
+10 skills/ampersand-add-integration/SKILL.md
+10 skills/ampersand-cli/SKILL.md
+10 skills/ampersand-customize-ui/SKILL.md
+10 skills/ampersand-fix-integration/SKILL.md
+10 skills/ampersand-update-integration/SKILL.md

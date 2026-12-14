@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ampersand: update integration"
+  short_description: "Change a deployed Ampersand integration"
+policy:
+  allow_implicit_invocation: false

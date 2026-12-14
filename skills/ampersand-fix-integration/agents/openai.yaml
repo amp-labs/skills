@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ampersand: fix integration"
+  short_description: "Find out why an Ampersand integration broke"
+policy:
+  allow_implicit_invocation: false

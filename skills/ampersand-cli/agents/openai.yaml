@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ampersand: CLI"
+  short_description: "Run a one-off amp CLI task"
+policy:
+  allow_implicit_invocation: false
