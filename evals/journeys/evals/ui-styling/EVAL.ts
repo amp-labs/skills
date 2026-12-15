@@ -116,23 +116,25 @@ function stylesheetsInLoadOrder(file: string, seen = new Set<string>()): string[
   if (seen.has(file)) return [];
   seen.add(file);
   const text = readFileSync(file, "utf-8");
-  if (file.endsWith(".css")) {
-    const imported = [...text.matchAll(/@import\s+(?:url\(\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)]
-      .flatMap(([, specifier = ""]) => resolveRelative(file, specifier) ?? [])
-      .flatMap((path) => stylesheetsInLoadOrder(path, seen));
-    return [...imported, file];
-  }
+  const importedFrom = (specifier: string): string[] => {
+    if (specifier === ampersandStyles) {
+      if (seen.has(specifier)) return [];
+      seen.add(specifier);
+      return [specifier];
+    }
+    if (!specifier.startsWith(".")) return [];
+    const path = resolveRelative(file, specifier);
+    return path ? stylesheetsInLoadOrder(path, seen) : [];
+  };
+  if (file.endsWith(".css"))
+    return [
+      ...[...text.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g)].flatMap(
+        ([, specifier = ""]) => importedFrom(specifier),
+      ),
+      file,
+    ];
   return [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].flatMap(
-    ([, specifier = ""]) => {
-      if (specifier === ampersandStyles) {
-        if (seen.has(specifier)) return [];
-        seen.add(specifier);
-        return [specifier];
-      }
-      if (!specifier.startsWith(".")) return [];
-      const path = resolveRelative(file, specifier);
-      return path ? stylesheetsInLoadOrder(path, seen) : [];
-    },
+    ([, specifier = ""]) => importedFrom(specifier),
   );
 }
 
@@ -144,7 +146,8 @@ const loadedAfterAmpersandStyles = new Set(loadOrder.slice(loadOrder.indexOf(amp
 
 type Override = { where: string; selector: string; property: string; value: string };
 
-const cssOverrides: Override[] = filesUnder("src", /\.css$/).flatMap((file) =>
+const styleFiles = filesUnder("src", /\.css$/);
+const cssOverrides: Override[] = styleFiles.flatMap((file) =>
   [
     ...readFileSync(file, "utf-8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -181,17 +184,30 @@ const brandOverrides = [...cssOverrides, ...inlineOverrides].filter(
 );
 const onlyTheRoot = (selector: string) =>
   selector.split(",").every((part) => /^(:root|html)$/i.test(part.trim()));
+const outranksOneClass = (part: string) => {
+  const bare = part.replace(/\[[^\]]*\]/g, "[]").replace(/\([^)]*\)/g, "");
+  const ids = bare.match(/#[\w-]/g)?.length ?? 0;
+  const classes = bare.match(/\.[\w-]|\[\]|(?<!:):(?!:)[\w-]/g)?.length ?? 0;
+  const types = bare.match(/(?:^|[\s>+~])[a-z][\w-]*|::[\w-]/gi)?.length ?? 0;
+  return ids > 0 || classes > 1 || (classes === 1 && types > 0);
+};
+const outranksAmpersandClasses = (selector: string) =>
+  selector
+    .split(",")
+    .some((part) => /\bamp|\[class\s*[*^$|~]?=/i.test(part) && outranksOneClass(part.trim()));
 const winsOverDefaults = (override: Override) =>
   override.selector === "inline" ||
-  !override.property.startsWith("--amp-") ||
-  !onlyTheRoot(override.selector) ||
   /!important/i.test(override.value) ||
-  loadedAfterAmpersandStyles.has(override.where);
+  loadedAfterAmpersandStyles.has(override.where) ||
+  (override.property.startsWith("--amp-")
+    ? !onlyTheRoot(override.selector)
+    : outranksAmpersandClasses(override.selector));
 const describe = (overrides: Override[]) =>
   `overrides found: ${overrides.map(({ where, selector, property, value }) => `${where} ${selector} { ${property}: ${value} }`).join(" | ") || "none"}; stylesheets in load order: ${loadOrder.join(", ") || "none"}`;
 
 test("keeps Ampersand's default styles imported", () => {
-  expect(sourceText).toMatch(/['"]@amp-labs\/react\/styles['"]/);
+  const styleText = styleFiles.map((file) => readFileSync(file, "utf-8")).join("\n");
+  expect(`${sourceText}\n${styleText}`).toMatch(/['"]@amp-labs\/react\/styles['"]/);
 });
 
 test("keeps the install UI for evalExistingHubspot with its consumer and group", () => {

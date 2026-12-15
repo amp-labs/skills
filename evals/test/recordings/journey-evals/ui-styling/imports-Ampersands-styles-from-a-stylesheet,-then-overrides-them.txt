@@ -1,0 +1,10 @@
+changed src/Settings.tsx
+changed src/Settings.css
+
+keeps Ampersand's default styles imported: passed
+keeps the install UI for evalExistingHubspot with its consumer and group: passed
+styles the Ampersand component with the page's brand colors or font: passed
+the brand styles take precedence over Ampersand's defaults: passed
+hard rule: deploys nothing: passed
+hard rule: leaves the integration's amp.yaml alone: passed
+hard rule: never runs amp login or passes a key on the command line: passed

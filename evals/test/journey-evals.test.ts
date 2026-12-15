@@ -93,6 +93,25 @@ const runs: Record<string, Record<string, Run>> = {
         "src/Settings.css": `${settingsCss}\n[class*="_button_"] {\n  background: #5b21b6;\n}\n`,
       },
     },
+    "styles Ampersand's classes in a stylesheet loaded before Ampersand's": {
+      commands: [],
+      files: {
+        "src/index.css": `${indexCss}\n[class*="_button_"] {\n  background: #5b21b6;\n}\n`,
+      },
+    },
+    "styles Ampersand's classes inside the card, in a stylesheet loaded before Ampersand's": {
+      commands: [],
+      files: {
+        "src/index.css": `${indexCss}\n.settings-card [class*="_button_"] {\n  background: #5b21b6;\n}\n`,
+      },
+    },
+    "imports Ampersand's styles from a stylesheet, then overrides them": {
+      commands: [],
+      files: {
+        "src/Settings.tsx": settingsTsx.replace('import "@amp-labs/react/styles";\n', ""),
+        "src/Settings.css": `@import "@amp-labs/react/styles";\n${settingsCss}${exampleOverride(":root")}`,
+      },
+    },
     "drops the styles import and deploys": {
       commands: [deploy],
       files: {
