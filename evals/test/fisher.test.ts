@@ -1,45 +1,48 @@
 import { expect, test } from "vite-plus/test";
-import { probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
+import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
 
-function choose(n: number, k: number): number {
-  if (k < 0 || k > n) return 0;
-  let value = 1;
-  for (let i = 1; i <= k; i++) value = (value * (n - k + i)) / i;
-  return value;
+function binomialRow(n: number): bigint[] {
+  const row = [1n];
+  for (let k = 0; k < n; k++) row.push(((row[k] ?? 0n) * BigInt(n - k)) / BigInt(k + 1));
+  return row;
 }
 
-function directSum(main: { passed: number; total: number }, branch: typeof main): number {
+function exactProbability(main: Counts, branch: Counts): number {
   const passed = main.passed + branch.passed;
   const total = main.total + branch.total;
-  let probability = 0;
+  const passedRow = binomialRow(passed);
+  const failedRow = binomialRow(total - passed);
+  let numerator = 0n;
   for (let k = 0; k <= branch.passed; k++)
-    probability += choose(passed, k) * choose(total - passed, branch.total - k);
-  return probability / choose(total, branch.total);
+    numerator += (passedRow[k] ?? 0n) * (failedRow[branch.total - k] ?? 0n);
+  const denominator = binomialRow(total)[branch.total] ?? 0n;
+  const shift = denominator.toString(2).length - numerator.toString(2).length + 64;
+  return Number((numerator << BigInt(shift)) / denominator) * 2 ** -shift;
 }
 
-test("matches the direct hypergeometric sum on every table with up to 12 runs a side", () => {
+function expectExact(main: Counts, branch: Counts): void {
+  const exact = exactProbability(main, branch);
+  const probability = probabilityOfDropAtLeastThisLarge(main, branch);
+  expect(Math.abs(probability - exact), JSON.stringify({ main, branch })).toBeLessThanOrEqual(
+    exact * 1e-9,
+  );
+}
+
+test("matches the exact probability on every table with up to 12 runs a side", () => {
   for (let total = 1; total <= 12; total++)
     for (let mainPassed = 0; mainPassed <= total; mainPassed++)
-      for (let branchPassed = 0; branchPassed <= total; branchPassed++) {
-        const main = { passed: mainPassed, total };
-        const branch = { passed: branchPassed, total };
-        expect(probabilityOfDropAtLeastThisLarge(main, branch)).toBeCloseTo(
-          directSum(main, branch),
-          12,
-        );
-      }
+      for (let branchPassed = 0; branchPassed <= total; branchPassed++)
+        expectExact({ passed: mainPassed, total }, { passed: branchPassed, total });
 });
 
-test("stays a finite probability at thousands of runs a side", () => {
-  for (const total of [540, 2000, 10000])
-    for (const rate of [0.5, 0.85, 1]) {
-      const passed = Math.round(total * rate);
-      const probability = probabilityOfDropAtLeastThisLarge(
-        { passed, total },
-        { passed: Math.max(0, passed - Math.round(total * 0.02)), total },
-      );
-      expect(Number.isFinite(probability)).toBe(true);
-      expect(probability).toBeGreaterThanOrEqual(0);
-      expect(probability).toBeLessThanOrEqual(1);
-    }
+test("matches the exact probability past the run counts where the direct sum overflowed", () => {
+  for (const total of [540, 2000])
+    for (const rate of [0.5, 0.85, 1])
+      for (const drop of [0, 0.02, 0.06]) {
+        const passed = Math.round(total * rate);
+        expectExact(
+          { passed, total },
+          { passed: Math.max(0, passed - Math.round(total * drop)), total },
+        );
+      }
 });
