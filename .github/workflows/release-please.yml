@@ -10,6 +10,9 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       baseline: ${{ steps.release.outputs.baseline }}
     steps:
@@ -20,13 +23,19 @@ jobs:
       - id: release
         env:
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           previous=$(git show "$BEFORE:.release-please-manifest.json" | jq -er '.["."]')
           current=$(jq -er '.["."]' .release-please-manifest.json)
           if [ "$previous" = "$current" ]; then exit 0; fi
+          pending=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state merged \
+            --label 'autorelease: pending' --json mergeCommit --jq '.[].mergeCommit.oid')
+          test "$pending" = "$GITHUB_SHA"
           baseline=$(git rev-parse --verify "refs/tags/v$previous^{commit}")
           git merge-base --is-ancestor "$baseline" "$BEFORE"
+          draft=$(gh release view "v$previous" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          test "$draft" = false
           echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
 
   evals:
@@ -59,8 +68,14 @@ jobs:
           RESULT: ${{ needs.evals.result }}
           VERDICT: ${{ needs.evals.outputs.verdict }}
           REPORT_OK: ${{ needs.evals.outputs.report-ok }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [ "$RESULT" = success ] && [ "$VERDICT" = pass ] && [ "$REPORT_OK" = true ]
+          test "$RESULT" = success
+          test "$VERDICT" = pass
+          test "$REPORT_OK" = true
+          pending=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state merged \
+            --label 'autorelease: pending' --json mergeCommit --jq '.[].mergeCommit.oid')
+          test "$pending" = "$GITHUB_SHA"
 
       - uses: googleapis/release-please-action@v4
         with:
