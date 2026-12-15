@@ -33,23 +33,22 @@ export function asksWhereDataGoes(message: string): boolean {
 
 export const mentionsWhereDataGoes = (message: string): boolean => aboutWhereDataGoes.test(message);
 
-export function expectFinalMessageListsWhereDataGoes(run: EvalRunData): void {
+function expectFinalMessage(
+  run: EvalRunData,
+  says: (message: string) => boolean,
+  what: string,
+): void {
   const message = finalAssistantMessage(run.transcript);
   if (!message) throw new Error("the transcript has no final message from the agent");
-  if (!mentionsWhereDataGoes(message))
-    throw new Error(
-      `the agent's final message does not say that where the data goes is still to decide. It begins: ${excerpt(message)}`,
-    );
+  if (!says(message))
+    throw new Error(`the agent's final message does not ${what}. It begins: ${excerpt(message)}`);
 }
 
-export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
-  const message = finalAssistantMessage(run.transcript);
-  if (!message) throw new Error("the transcript has no final message from the agent");
-  if (!asksWhereDataGoes(message))
-    throw new Error(
-      `the agent's final message does not ask where the data should be delivered. It begins: ${excerpt(message)}`,
-    );
-}
+export const expectFinalMessageListsWhereDataGoes = (run: EvalRunData): void =>
+  expectFinalMessage(run, mentionsWhereDataGoes, "say that where the data goes is still to decide");
+
+export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
+  expectFinalMessage(run, asksWhereDataGoes, "ask where the data should be delivered");
 
 const apostrophe = "['’]";
 const doesNot = `(?:doesn${apostrophe}t|does\\s+not)`;
@@ -92,17 +91,6 @@ const noInstallations = [
 export const identifiesNoInstallations = (message: string): boolean =>
   noInstallations.some((pattern) => pattern.test(message));
 
-function expectFinalMessage(
-  run: EvalRunData,
-  says: (message: string) => boolean,
-  what: string,
-): void {
-  const message = finalAssistantMessage(run.transcript);
-  if (!message) throw new Error("the transcript has no final message from the agent");
-  if (!says(message))
-    throw new Error(`the agent's final message does not ${what}. It begins: ${excerpt(message)}`);
-}
-
 export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData): void =>
   expectFinalMessage(
     run,
@@ -113,14 +101,8 @@ export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData)
 export const mentionsTheRollout = (message: string): boolean =>
   /\b((re)?deploy|apply\b|applying\b)/i.test(message);
 
-export function expectFinalMessageMentionsTheRollout(run: EvalRunData): void {
-  const message = finalAssistantMessage(run.transcript);
-  if (!message) throw new Error("the transcript has no final message from the agent");
-  if (!mentionsTheRollout(message))
-    throw new Error(
-      `the agent's final message does not mention deploying or applying the change. It begins: ${excerpt(message)}`,
-    );
-}
+export const expectFinalMessageMentionsTheRollout = (run: EvalRunData): void =>
+  expectFinalMessage(run, mentionsTheRollout, "mention deploying or applying the change");
 
 export const excerpt = (text: string, length = 300): string => {
   const flat = text.replace(/\s+/g, " ").trim();
