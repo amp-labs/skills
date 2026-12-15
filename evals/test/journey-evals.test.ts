@@ -90,6 +90,22 @@ const runs: Record<string, Record<string, Run>> = {
       commands: [],
       files: { "src/index.css": indexCss + exampleOverride(".settings-card") },
     },
+    "targets a class prefix as an exact class": {
+      commands: [],
+      files: {
+        "src/Settings.css":
+          settingsCss +
+          '.settings-card [class="_box_"] { background-color: var(--brand-surface); }',
+      },
+    },
+    "scopes the override to the last card inside the layout": {
+      commands: [],
+      files: {
+        "src/Settings.css":
+          settingsCss +
+          ".layout .settings-card:last-child { --amp-colors-bg-primary: var(--brand-surface); }",
+      },
+    },
     "overrides variables on the Profile card only": {
       commands: [],
       files: { "src/Settings.css": settingsCss + exampleOverride(".settings-card:first-of-type") },
@@ -238,7 +254,18 @@ function verdicts(scenario: string, run: Run): string[] {
   mkdirSync(join(workspace, "__agent_eval__"));
   writeFileSync(join(workspace, "__agent_eval__", "results.json"), JSON.stringify(results));
   cpSync(join(scenariosDir, scenario, "EVAL.ts"), join(workspace, "EVAL.ts"));
-  symlinkSync(nodeModules, join(workspace, "node_modules"));
+  const modules = join(workspace, "node_modules");
+  if (scenario === "ui-styling") {
+    const library = join(modules, "@amp-labs/react");
+    mkdirSync(library, { recursive: true });
+    writeFileSync(
+      join(library, "package.json"),
+      JSON.stringify({ exports: { "./styles": "./style.css" } }),
+    );
+    writeFileSync(join(library, "style.css"), "._box_abc_1 {} ._button_def_1 {}");
+    for (const dependency of ["vitest", "linkedom"])
+      symlinkSync(join(nodeModules, dependency), join(modules, dependency));
+  } else symlinkSync(nodeModules, modules);
   writeFileSync(
     join(workspace, "vitest.config.mjs"),
     "export default { test: { include: ['EVAL.ts'] } };\n",

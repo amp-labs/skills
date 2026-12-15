@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join, normalize } from "node:path";
 import { parseHTML } from "linkedom";
 import { expect, test } from "vitest";
@@ -170,11 +171,19 @@ const cssOverrides: Override[] = styleFiles.flatMap((file) =>
     });
   }),
 );
+const defaults = readFileSync(createRequire(import.meta.url).resolve(ampersandStyles), "utf-8");
+const boxClass = /\.(_box_[\w-]+)\s*\{/.exec(defaults)?.[1] ?? "";
+const buttonClass = /\.(_button_[\w-]+)\s*\{/.exec(defaults)?.[1] ?? "";
 const settingsFile = codeFiles.find((file) =>
   /<InstallIntegration\b/.test(readFileSync(file, "utf-8")),
 );
+const settings = settingsFile ? readFileSync(settingsFile, "utf-8") : "";
+const app = codeFiles.find((file) => /<Settings\s*\/>/.test(readFileSync(file, "utf-8")));
+const markup = app
+  ? readFileSync(app, "utf-8").replace(/<Settings\s*\/>/, () => settings)
+  : settings;
 const inlineStyles: string[] = [];
-const settings = (settingsFile ? readFileSync(settingsFile, "utf-8") : "")
+const page = markup
   .replace(/<\/?AmpersandProvider\b[^>]*>/g, "")
   .replace(/\bclassName\s*=\s*/g, "class=")
   .replace(/\bstyle=\{\{([^{}]*)\}[^}]*\}/g, (_, body: string) => {
@@ -183,14 +192,15 @@ const settings = (settingsFile ? readFileSync(settingsFile, "utf-8") : "")
   })
   .replace(
     /<InstallIntegration\b[^>]*\/>/,
-    '<div data-install class="_box_"><button class="_button_"></button></div>',
+    `<div data-install class="${boxClass}"><button class="${buttonClass}"></button></div>`,
   );
-const { document } = parseHTML(`<html><body><div id="root">${settings}</div></body></html>`);
+const { document } = parseHTML(`<html><body><div id="root">${page}</div></body></html>`);
 const install = document.querySelector("[data-install]");
 const appliesToInstall = (selector: string, variable: boolean) => {
   if (!install) return false;
   try {
-    if (variable) return install.closest(selector) !== null;
+    if (variable)
+      return install.closest(selector) !== null || install.querySelector(selector) !== null;
     return install.matches(selector) || install.querySelector(selector) !== null;
   } catch {
     return false;
