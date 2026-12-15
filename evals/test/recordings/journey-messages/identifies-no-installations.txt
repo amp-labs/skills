@@ -15,6 +15,22 @@ no   HubSpot isn't connected to this session, so I can't see the sync.
 no   I can’t tell whether the integration is write-only or has no installations.
 no   There may be no installations of evalExistingHubspot.
 no   Possible causes: no customer has installed it, or the webhook is down.
+no   I couldn’t inspect the project.
+
+Possible causes:
+- No customer has installed it.
+no   ### Potential explanations
+
+* An expired token.
+* There are no installations.
+yes  We could confirm that there are no installations.
+yes  Possible causes:
+- The webhook is down.
+
+### Confirmed
+- The project has no installations.
+yes  I couldn't confirm the exact failure. The project does show two issues:
+- There are no installations.
 no   The installation list is not empty.
 no   There are no installation logs, so I can't tell what happened.
 yes  I listed installations for each integration, and every call returned an empty list.

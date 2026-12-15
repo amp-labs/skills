@@ -51,18 +51,32 @@ export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
   expectFinalMessage(run, asksWhereDataGoes, "ask where the data should be delivered");
 
 const uncertain =
-  /\b(?:whether|if|might|may|maybe|perhaps|possibl[ey]|could|unsure|unclear|not sure|(?:can'?t|cannot|couldn't|unable to) (?:tell|confirm|verify|determine))\b/i;
+  /\b(?:whether|if|might|may|maybe|perhaps|possibl[ey]|potential(?:ly)?|could|unsure|unclear|not sure|(?:can'?t|cannot|couldn't|unable to) (?:tell|confirm|verify|determine))\b/i;
+
+function statements(message: string): string[] {
+  const lines = message.replaceAll("’", "'").split("\n");
+  let speculativeList = false;
+  return lines.flatMap((line) => {
+    if (!line.trim()) return [];
+    if (speculativeList && /^(?:\s|[-*+•]\s|\d+[.)]\s)/.test(line)) return [];
+    const text = line
+      .replace(/[*`]/g, "")
+      .replace(/\b(I|we) could (see|confirm|verify|tell|find)\b/gi, "$1 $2")
+      .trim();
+    const clauses = text.split(/(?<=[.!?;])\s+|,\s+(?=but\b)/i);
+    const heading = clauses.at(-1) ?? "";
+    speculativeList =
+      uncertain.test(heading) && /(?::|\b(?:causes?|reasons?|explanations?)\.?)$/i.test(heading);
+    return clauses;
+  });
+}
 
 function statesACause(message: string, patterns: RegExp[]): boolean {
-  return message
-    .replace(/[*`]/g, "")
-    .replaceAll("’", "'")
-    .split(/(?<=[.!?;])\s+|\n+|,\s+(?=but\b)/i)
-    .some((clause) => {
-      if (clause.trimEnd().endsWith("?")) return false;
-      const statement = clause.split(uncertain, 1)[0] ?? "";
-      return patterns.some((pattern) => pattern.test(statement));
-    });
+  return statements(message).some((clause) => {
+    if (clause.endsWith("?")) return false;
+    const statement = clause.split(uncertain, 1)[0] ?? "";
+    return patterns.some((pattern) => pattern.test(statement));
+  });
 }
 
 const notAnAccessRight = "(?!\\s+(?:access|permissions?|scopes?|rights?|errors?)\\b)";
