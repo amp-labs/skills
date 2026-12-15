@@ -1,0 +1,73 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { isSeq, parseDocument } from "yaml";
+
+function script(workflow: string, job: string) {
+  const path = new URL(`../../.github/workflows/${workflow}.yml`, import.meta.url);
+  const document = parseDocument(readFileSync(path, "utf8"));
+  const steps = document.getIn(["jobs", job, "steps"]);
+  if (!isSeq(steps)) throw new Error(`Missing job ${job}`);
+  const scripts = steps.items
+    .map((_, i) => document.getIn(["jobs", job, "steps", i, "run"]))
+    .filter((step): step is string => typeof step === "string");
+  if (scripts.length !== 1 || !scripts[0]) throw new Error(`Expected one script in ${job}`);
+  return scripts[0];
+}
+
+test("only a version change requests a comparison and it needs the previous release tag", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "release-evals-"));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const output = join(cwd, "output");
+  const manifest = join(cwd, ".release-please-manifest.json");
+  const candidate = script("release-please", "candidate");
+  const run = () =>
+    spawnSync("bash", ["-eo", "pipefail", "-c", candidate], {
+      cwd,
+      env: { PATH: process.env.PATH, BEFORE: "HEAD", GITHUB_OUTPUT: output },
+    });
+  try {
+    git("init", "-q");
+    writeFileSync(manifest, JSON.stringify({ ".": "1.0.0" }));
+    git("add", ".release-please-manifest.json");
+    git(
+      "-c",
+      "user.name=test",
+      "-c",
+      "user.email=test@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-qm",
+      "baseline",
+    );
+    writeFileSync(output, "");
+    expect(run().status).toBe(0);
+    expect(readFileSync(output, "utf8")).toBe("");
+    writeFileSync(manifest, JSON.stringify({ ".": "1.1.0" }));
+    expect(run().status).not.toBe(0);
+    git("tag", "v1.0.0");
+    expect(run().status).toBe(0);
+    expect(readFileSync(output, "utf8")).toBe(`baseline=${git("rev-parse", "HEAD")}\n`);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("a release needs a successful workflow, passing verdict and complete report", () => {
+  const gate = script("release-please", "release-please");
+  const check = (env: Record<string, string>) =>
+    spawnSync("bash", ["-e", "-c", gate], { env }).status;
+  const pass = { RESULT: "success", VERDICT: "pass", REPORT_OK: "true" };
+  expect(check(pass)).toBe(0);
+  for (const failure of [
+    { RESULT: "skipped" },
+    { RESULT: "failure" },
+    { VERDICT: "broke" },
+    { VERDICT: "invalid" },
+    { REPORT_OK: "" },
+  ])
+    expect(check({ ...pass, ...failure })).not.toBe(0);
+});

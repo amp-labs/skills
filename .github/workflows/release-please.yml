@@ -5,12 +5,63 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  release-please:
+  candidate:
     runs-on: ubuntu-latest
+    outputs:
+      baseline: ${{ steps.release.outputs.baseline }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: release
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          previous=$(git show "$BEFORE:.release-please-manifest.json" | jq -er '.["."]')
+          current=$(jq -er '.["."]' .release-please-manifest.json)
+          if [ "$previous" = "$current" ]; then exit 0; fi
+          baseline=$(git rev-parse --verify "refs/tags/v$previous^{commit}")
+          git merge-base --is-ancestor "$baseline" "$BEFORE"
+          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+
+  evals:
+    name: compare with the previous release
+    needs: candidate
+    if: needs.candidate.outputs.baseline != ''
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/run-evals.yml
+    secrets: inherit
+    with:
+      arms: all
+      report: release
+      compare: true
+      baseline: ${{ needs.candidate.outputs.baseline }}
+
+  release-please:
+    needs: [candidate, evals]
+    if: always() && !cancelled() && needs.candidate.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Require a complete passing comparison before tagging
+        if: needs.candidate.outputs.baseline != ''
+        env:
+          RESULT: ${{ needs.evals.result }}
+          VERDICT: ${{ needs.evals.outputs.verdict }}
+          REPORT_OK: ${{ needs.evals.outputs.report-ok }}
+        run: |
+          [ "$RESULT" = success ] && [ "$VERDICT" = pass ] && [ "$REPORT_OK" = true ]
+
       - uses: googleapis/release-please-action@v4
+        with:
+          skip-github-release: ${{ needs.candidate.outputs.baseline == '' }}

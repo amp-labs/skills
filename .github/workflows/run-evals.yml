@@ -18,6 +18,9 @@ on:
       scenarios:
         type: string
         default: ""
+      baseline:
+        type: string
+        default: ""
       compare:
         type: boolean
         default: false
@@ -57,6 +60,7 @@ jobs:
         env:
           ARMS: ${{ inputs.arms }}
           MODELS: ${{ inputs.models }}
+          BASELINE: ${{ inputs.baseline }}
           COMPARE: ${{ github.event_name == 'pull_request' || inputs.compare }}
           EVAL_MODELS: ${{ inputs.models }}
           EVAL_SCENARIOS: ${{ inputs.scenarios }}
@@ -74,8 +78,12 @@ jobs:
           base_sha=
           skills_changed=true
           if [ "$COMPARE" = true ]; then
-            git fetch -q origin main
-            base_sha=$(git merge-base HEAD origin/main)
+            if [ -n "$BASELINE" ]; then
+              base_sha=$(git rev-parse --verify "$BASELINE^{commit}")
+            else
+              git fetch -q origin main
+              base_sha=$(git merge-base HEAD origin/main)
+            fi
             mkdir -p main-skills
             git archive "$base_sha" skills | tar -x -C main-skills
             if git diff --quiet "$base_sha" HEAD -- skills; then skills_changed=false; fi
@@ -404,6 +412,7 @@ jobs:
       - name: Summarize
         id: summarize
         env:
+          BASELINE: ${{ inputs.baseline }}
           MODELS: ${{ inputs.models }}
           SCENARIOS: ${{ inputs.scenarios }}
         run: |
@@ -433,6 +442,9 @@ jobs:
             read -ra main_arms <<< "$MAIN_ARMS"
             printf '\n### main\n' >> summary.md
             (cd evals && node scripts/summarize-results.ts "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+          fi
+          if [ -n "$BASELINE" ]; then
+            printf 'The main column uses skills from the previous release (%s).\n\n' "$BASELINE" >> "$GITHUB_STEP_SUMMARY"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
