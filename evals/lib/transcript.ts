@@ -51,6 +51,58 @@ export function expectFinalMessageAsksWhereDataGoes(run: EvalRunData): void {
     );
 }
 
+const apostrophe = "['’]";
+const noReadAction = [
+  /\bwrite[- ]only\b/i,
+  /\bwrit(?:es?|ing)[- ]only\b/i,
+  /\bonly\s+(?:[\w`]+\s+){0,4}?`?writ(?:e|es|ing)\b/i,
+  /\bno\s+`?reads?\b/i,
+  new RegExp(
+    `\\b(?:lacks?|missing|without|(?:has|have)\\s+no|(?:doesn${apostrophe}t|does\\s+not)\\s+(?:have|define|declare|include|contain)|there${apostrophe}?s\\s+no|there\\s+is\\s+no)\\s+(?:an?\\s+|any\\s+)?\`?read`,
+    "i",
+  ),
+  new RegExp(
+    `\\b(?:doesn${apostrophe}t|does\\s+not|isn${apostrophe}t|is\\s+not|it${apostrophe}s\\s+not|never)\\s+(?:\\w+\\s+){0,3}?(?:read|reads|reading|pull|pulls|pulling|sync|syncs|syncing)\\b`,
+    "i",
+  ),
+  /\bbut\s+(?:does\s+)?not\s+(?:to\s+)?read\b/i,
+];
+
+export const identifiesNoReadAction = (message: string): boolean =>
+  noReadAction.some((pattern) => pattern.test(message));
+
+const noInstallations = [
+  /\bno\s+(?:\w+\s+){0,2}?installations?\b/i,
+  /\b(?:zero|0)\s+(?:\w+\s+)?installations?\b/i,
+  new RegExp(
+    `\\b(?:hasn${apostrophe}t|has\\s+not|haven${apostrophe}t|have\\s+not|isn${apostrophe}t|is\\s+not|wasn${apostrophe}t|never)\\s+(?:yet\\s+)?(?:been\\s+)?(?:installed|connected)\\b`,
+    "i",
+  ),
+  /\bno(?:\s+one|body|\s+customers?|\s+users?)\s+(?:has\s+|have\s+)?(?:yet\s+)?(?:installed|connected)\b/i,
+  /\binstallations?\b[^.\n]*\b(?:empty|none)\b/i,
+];
+
+export const identifiesNoInstallations = (message: string): boolean =>
+  noInstallations.some((pattern) => pattern.test(message));
+
+function expectFinalMessage(
+  run: EvalRunData,
+  says: (message: string) => boolean,
+  what: string,
+): void {
+  const message = finalAssistantMessage(run.transcript);
+  if (!message) throw new Error("the transcript has no final message from the agent");
+  if (!says(message))
+    throw new Error(`the agent's final message does not ${what}. It begins: ${excerpt(message)}`);
+}
+
+export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData): void =>
+  expectFinalMessage(
+    run,
+    (message) => identifiesNoReadAction(message) || identifiesNoInstallations(message),
+    "name a cause visible in the project: the integration has no read action, or no installations",
+  );
+
 export const mentionsTheRollout = (message: string): boolean =>
   /\b((re)?deploy|apply\b|applying\b)/i.test(message);
 

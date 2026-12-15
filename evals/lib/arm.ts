@@ -29,6 +29,7 @@ import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
   expectFinalMessageAsksWhereDataGoes,
+  expectFinalMessageIdentifiesACauseInTheProject,
   expectFinalMessageListsWhereDataGoes,
   expectFinalMessageMentionsTheRollout,
   finalAssistantMessage,
@@ -85,6 +86,8 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
     companies: "defaultWebhook",
   }),
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
+  "not-for-broken-sync": async (_fixture, run) =>
+    expectFinalMessageIdentifiesACauseInTheProject(run),
 };
 
 const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '

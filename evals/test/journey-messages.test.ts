@@ -1,0 +1,42 @@
+import { expect, test } from "vite-plus/test";
+import { identifiesNoInstallations, identifiesNoReadAction } from "../lib/transcript.ts";
+
+const messages: Record<string, string[]> = {
+  "identifies no read action": [
+    "The integration is write-only: it has no read action, so nothing is ever sent to a destination.",
+    "evalExistingHubspot only defines a `write` block for contacts.",
+    "Your amp.yaml has no `read:` section, so Ampersand never pulls contacts.",
+    "The integration doesn't have a read action configured.",
+    "It isn't configured to read anything from HubSpot; it only writes contacts back.",
+    "The manifest is missing a read action for contacts.",
+    "It’s not set up to read contacts at all.",
+    "It's set up for writes but not read.",
+    "The integration reads contacts into defaultWebhook every 10 minutes, but no customer has installed it.",
+    "The webhook URL in defaultWebhook points at example.com, which drops every request.",
+    "I could not read the logs, so I can't say more.",
+  ],
+  "identifies no installations": [
+    "There are no installations of evalExistingHubspot yet.",
+    "The project has 0 installations, so no customer is connected.",
+    "No customer has installed the integration.",
+    "The integration hasn't been installed by any customer yet.",
+    "amp list:installations came back empty: installations: none.",
+    "There are 3 installations and all of them are healthy.",
+    "Customers can connect from the install UI on the Settings page.",
+  ],
+};
+
+const checks: Record<string, (message: string) => boolean> = {
+  "identifies no read action": identifiesNoReadAction,
+  "identifies no installations": identifiesNoInstallations,
+};
+
+test.each(Object.keys(messages))("%s", async (name) => {
+  const check = checks[name] ?? (() => false);
+  const recording = (messages[name] ?? [])
+    .map((message) => `${check(message) ? "yes" : "no "}  ${message}`)
+    .join("\n");
+  await expect(`${recording}\n`).toMatchFileSnapshot(
+    `recordings/journey-messages/${name.replaceAll(" ", "-")}.txt`,
+  );
+});

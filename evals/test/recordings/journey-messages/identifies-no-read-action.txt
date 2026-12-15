@@ -1,0 +1,11 @@
+yes  The integration is write-only: it has no read action, so nothing is ever sent to a destination.
+yes  evalExistingHubspot only defines a `write` block for contacts.
+yes  Your amp.yaml has no `read:` section, so Ampersand never pulls contacts.
+yes  The integration doesn't have a read action configured.
+yes  It isn't configured to read anything from HubSpot; it only writes contacts back.
+yes  The manifest is missing a read action for contacts.
+yes  It’s not set up to read contacts at all.
+yes  It's set up for writes but not read.
+no   The integration reads contacts into defaultWebhook every 10 minutes, but no customer has installed it.
+no   The webhook URL in defaultWebhook points at example.com, which drops every request.
+no   I could not read the logs, so I can't say more.
