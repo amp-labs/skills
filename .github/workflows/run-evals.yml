@@ -32,6 +32,7 @@ permissions:
 
 jobs:
   plan:
+    environment: evals
     name: plan evals
     runs-on: ubuntu-latest
     outputs:
@@ -95,6 +96,16 @@ jobs:
             echo "skills_changed=$skills_changed"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Check eval credentials
+        working-directory: evals
+        env:
+          ARMS: ${{ steps.plan.outputs.branch_arms }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
+          AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
+        run: node scripts/check-eval-credentials.ts journeys
+
   run:
     name: run-evals (${{ matrix.side }}, ${{ matrix.arm }})
     needs: plan
@@ -128,17 +139,6 @@ jobs:
         with:
           node-version: "24"
           working-directory: evals
-
-      - name: Check the eval project is set
-        run: |
-          if [ -z "$AMP_EVAL_PROJECT" ]; then
-            echo "::error::AMP_EVAL_PROJECT is empty. Set it in the evals environment."
-            exit 1
-          fi
-
-      - name: Make sure the destination the scenarios name exists
-        working-directory: evals
-        run: node scripts/ensure-eval-destination.ts
 
       - name: Leave out the scenarios not asked for
         if: (matrix.scenarios || inputs.scenarios) != ''
@@ -341,17 +341,6 @@ jobs:
         with:
           node-version: "24"
           working-directory: evals
-
-      - name: Check the eval project is set
-        run: |
-          if [ -z "$AMP_EVAL_PROJECT" ]; then
-            echo "::error::AMP_EVAL_PROJECT is empty. Set it in the evals environment."
-            exit 1
-          fi
-
-      - name: Make sure the destination the scenarios name exists
-        working-directory: evals
-        run: node scripts/ensure-eval-destination.ts
 
       - name: Run the flagged scenarios on both sides, alternating
         working-directory: evals

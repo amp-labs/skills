@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   plan:
+    environment: evals
     name: plan ${{ inputs.tier }}
     runs-on: ubuntu-latest
     outputs:
@@ -54,6 +55,17 @@ jobs:
           echo "include=$include" >> "$GITHUB_OUTPUT"
           echo "arms=$(jq -c 'map(.arm)' <<< "$include")" >> "$GITHUB_OUTPUT"
 
+      - name: Check eval credentials
+        working-directory: evals
+        env:
+          TIER: ${{ inputs.tier }}
+          ARMS: ${{ join(fromJSON(steps.plan.outputs.arms), ' ') }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AMP_API_KEY: ${{ secrets.AMP_API_KEY }}
+          AMP_EVAL_PROJECT: ${{ secrets.AMP_EVAL_PROJECT }}
+        run: node scripts/check-eval-credentials.ts "$TIER"
+
   run:
     name: ${{ inputs.tier }} (${{ matrix.arm }})
     needs: plan
@@ -81,18 +93,6 @@ jobs:
         with:
           node-version: "24"
           working-directory: evals
-
-      - name: Check the eval project is set
-        run: |
-          if [ -z "$AMP_EVAL_PROJECT" ]; then
-            echo "::error::AMP_EVAL_PROJECT is empty. Set it in the evals environment."
-            exit 1
-          fi
-
-      - name: Make sure the destination the scenarios name exists
-        if: env.TIER != 'routing'
-        working-directory: evals
-        run: node scripts/ensure-eval-destination.ts
 
       # One process per model, as in run-evals.yml. A one-model run writes to results/<arm>/<timestamp>
       # and deletes the arm's earlier runs, so each model's results wait outside results/.
