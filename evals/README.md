@@ -236,8 +236,9 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Every PR runs validation and recorded tests. On ready PRs, `eval-gate` compares the arms naming a changed skill
-against the merge base with `main`. Forks need a branch here for live checks. For harness-only changes use `run-evals`.
+Every PR runs validation and recorded tests. On ready PRs, `eval-gate` selects arms for skill folders changed
+relative to the PR's base branch. It compares those arms against the merge base with `main`. Forks need a branch
+here for live checks. For harness-only changes use `run-evals`.
 Before tagging a version change on `main`, Release Please requires every journey arm to pass the gate against the
 previous release. Both sides use the candidate's eval code. CI checks project access once before starting the arms.
 Missing, incomplete or infrastructure-failed runs get one retry. Use **Re-run all jobs** to start over.

@@ -131,6 +131,7 @@ test("live PR checks follow the changed skills even when the harness changes too
       cwd,
       env: {
         PATH: process.env.PATH,
+        BASE_SHA: git("rev-parse", "origin/main"),
         RUNNER_TEMP: join(cwd, ".git"),
         GITHUB_OUTPUT: output,
         ...flags,
@@ -151,6 +152,9 @@ test("live PR checks follow the changed skills even when the harness changes too
     write("evals/package.json", "{}");
     commit();
     expect(select({ FORK: "true" })).toBe("arms=");
+    write("skills/.gitignore", "*.tmp");
+    commit();
+    expect(select()).toBe("arms=");
     write("skills/one/SKILL.md", "changed");
     write("skills/one/references/notes.md", "changed");
     write("skills/two/SKILL.md", "changed");
@@ -158,8 +162,13 @@ test("live PR checks follow the changed skills even when the harness changes too
     expect(select()).toBe("arms=claude-both codex-one");
     expect(select({ DRAFT: "true" })).toBe("arms=");
     expect(select({ FORK: "true" })).toBe("failed");
+    const stackBase = git("rev-parse", "HEAD");
+    write("evals/lib/check.ts", "another change");
+    commit();
+    expect(select({ BASE_SHA: stackBase })).toBe("arms=");
     git("rm", "-qr", "skills/two");
     commit();
+    expect(select({ BASE_SHA: stackBase })).toBe("arms=claude-all-skills codex-all-skills");
     expect(select()).toBe("arms=claude-all-skills claude-both codex-all-skills codex-one");
     write("skills/uncovered/SKILL.md");
     commit();

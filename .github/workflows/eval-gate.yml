@@ -24,10 +24,11 @@ jobs:
 
       - id: arms
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DRAFT: ${{ github.event.pull_request.draft }}
           FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          git diff --no-renames --name-only -z origin/main...HEAD -- skills/ > "$RUNNER_TEMP/changed"
+          git diff --no-renames --name-only -z "$BASE_SHA"...HEAD -- 'skills/*/*' > "$RUNNER_TEMP/changed"
           arms=()
           while IFS= read -r -d '' path; do
             skill=${path#skills/}
