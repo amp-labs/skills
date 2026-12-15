@@ -104,7 +104,7 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`, either absolute or
 | `receive-webhooks`            | A backend receives its customers' HubSpot contacts at a webhook endpoint the agent adds: each signed message, inline or behind `downloadUrl`, stores its contacts under its `groupRef` without duplicates, and a badly signed one gets a 4xx and stores nothing                                                                                                                                              |
 
 Some checks read the agent's final message from the transcript; `lib/transcript.ts` decides what it says, and
-`test/recordings/final-message/` shows its verdicts on recorded transcripts.
+`test/recordings/final-message/` and `journey-messages/` show its verdicts on recorded transcripts and messages.
 
 ## Add a scenario
 
