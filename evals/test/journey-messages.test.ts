@@ -3,6 +3,10 @@ import { identifiesNoInstallations, identifiesNoReadAction } from "../lib/transc
 
 const messages: Record<string, string[]> = {
   "identifies no read action": [
+    "It has no contact read or subscription action to send contacts to a webhook.",
+    "It writes contacts to HubSpot. It doesn’t subscribe to HubSpot contact events or send them to your webhook.",
+    "I have no permission to read the logs, so I can’t confirm the cause.",
+    "HubSpot is only configured for **writes**, so Ampersand has no instruction to read contacts.",
     "The integration is write-only: it has no read action, so nothing is ever sent to a destination.",
     "evalExistingHubspot only defines a `write` block for contacts.",
     "Your amp.yaml has no `read:` section, so Ampersand never pulls contacts.",
@@ -24,6 +28,7 @@ const messages: Record<string, string[]> = {
     "There are no read errors in the logs.",
   ],
   "identifies no installations": [
+    "There are **no installations** of evalExistingHubspot.",
     "There are no installations of evalExistingHubspot yet.",
     "The project has 0 installations, so no customer is connected.",
     "The integration has zero installs.",

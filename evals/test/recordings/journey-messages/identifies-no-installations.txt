@@ -1,3 +1,4 @@
+yes  There are **no installations** of evalExistingHubspot.
 yes  There are no installations of evalExistingHubspot yet.
 yes  The project has 0 installations, so no customer is connected.
 yes  The integration has zero installs.

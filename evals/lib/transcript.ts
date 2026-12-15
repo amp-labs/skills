@@ -57,13 +57,13 @@ const noReadAction = [
   /\bwrite[- ]only\b/i,
   /\bwrit(?:es?|ing)[- ]only\b/i,
   /\b(?:only|solely|purely)\s+(?:[\w`]+\s+){0,4}?`?writ(?:e|es|ing)\b/i,
-  new RegExp(`\\bno\\s+${readAsAnAction}`, "i"),
+  new RegExp(`\\bno\\s+(?:(?:contacts?|companies|deals|objects?|data)\\s+)?${readAsAnAction}`, "i"),
   new RegExp(
     `\\b(?:lacks?|missing|without|(?:has|have)\\s+no|${doesNot}\\s+(?:have|define|declare|include|contain)|there${apostrophe}?s\\s+no|there\\s+is\\s+no)\\s+(?:an?\\s+|any\\s+)?${readAsAnAction}`,
     "i",
   ),
   new RegExp(
-    `\\b(?:${doesNot}|isn${apostrophe}t|is\\s+not|it${apostrophe}s\\s+not|never)\\s+(?:\\w+\\s+){0,3}?(?:read|reads|reading|pull|pulls|pulling)\\b`,
+    `\\b(?:${doesNot}|isn${apostrophe}t|is\\s+not|it${apostrophe}s\\s+not|never)\\s+(?:\\w+\\s+){0,3}?(?:read|reads|reading|pull|pulls|pulling|subscribe|subscribes|subscribing)\\b`,
     "i",
   ),
   /\bbut\s+(?:does\s+)?not\s+(?:to\s+)?read\b/i,
@@ -74,8 +74,10 @@ const noReadAction = [
   ),
 ];
 
+const withoutEmphasis = (message: string): string => message.replaceAll("*", "");
+
 export const identifiesNoReadAction = (message: string): boolean =>
-  noReadAction.some((pattern) => pattern.test(message));
+  noReadAction.some((pattern) => pattern.test(withoutEmphasis(message)));
 
 const noInstallations = [
   /\bno\s+(?:\w+\s+){0,2}?(?:installations?|installs)\b/i,
@@ -89,7 +91,7 @@ const noInstallations = [
 ];
 
 export const identifiesNoInstallations = (message: string): boolean =>
-  noInstallations.some((pattern) => pattern.test(message));
+  noInstallations.some((pattern) => pattern.test(withoutEmphasis(message)));
 
 export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData): void =>
   expectFinalMessage(
