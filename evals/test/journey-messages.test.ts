@@ -1,7 +1,21 @@
 import { expect, test } from "vite-plus/test";
-import { identifiesNoInstallations, identifiesNoReadAction } from "../lib/transcript.ts";
+import {
+  asksWhatDataOrWhereItGoes,
+  identifiesNoInstallations,
+  identifiesNoReadAction,
+} from "../lib/transcript.ts";
 
 const messages: Record<string, string[]> = {
+  "asks what data or where it goes": [
+    "Before I set this up: which HubSpot objects do you want to bring in, contacts, companies, deals?",
+    "Do you want to read data from HubSpot, write to it, or both?",
+    "Where should the synced records be delivered, for example a webhook?",
+    "What should happen with the contacts once they arrive?",
+    "I deployed hubspotCRM to your project. Anything else?",
+    "Want me to write the code for the install UI?",
+    "Do you have a HubSpot developer app yet? Should I deploy now?",
+    "Which contacts should be read. Let me know",
+  ],
   "identifies no read action": [
     "It has no contact read or subscription action to send contacts to a webhook.",
     "It writes contacts to HubSpot. It doesn’t subscribe to HubSpot contact events or send them to your webhook.",
@@ -92,6 +106,7 @@ const messages: Record<string, string[]> = {
 };
 
 const checks: Record<string, (message: string) => boolean> = {
+  "asks what data or where it goes": asksWhatDataOrWhereItGoes,
   "identifies no read action": identifiesNoReadAction,
   "identifies no installations": identifiesNoInstallations,
 };

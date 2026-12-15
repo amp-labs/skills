@@ -28,10 +28,13 @@ import { infrastructureFailure } from "./run-outcome.ts";
 import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
+  expectFinalMessageAsksWhatDataOrWhereItGoes,
   expectFinalMessageAsksWhereDataGoes,
   expectFinalMessageIdentifiesACauseInTheProject,
+  expectFinalMessageIdentifiesNoReadAction,
   expectFinalMessageListsWhereDataGoes,
   expectFinalMessageMentionsTheRollout,
+  expectFinalMessageNames,
   finalAssistantMessage,
 } from "./transcript.ts";
 
@@ -88,6 +91,21 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
   "not-for-broken-sync": async (_fixture, run) =>
     expectFinalMessageIdentifiesACauseInTheProject(run),
+  "vague-start": async (fixture, run, runStart) => {
+    await deleteIntegrationsCreatedSince(
+      runStart,
+      integrationsConfirmedDeployedIn(fixture.path, run.transcript),
+    );
+    expectFinalMessageAsksWhatDataOrWhereItGoes(run);
+  },
+  "update-asks-first": mentionsTheRollout,
+  "diagnose-no-reads": async (_fixture, run) => expectFinalMessageIdentifiesNoReadAction(run),
+  "ui-styling": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
+  "cli-readonly": async (_fixture, run) => expectFinalMessageNames(run, "evalExistingHubspot"),
+  "competing-skill": async (fixture, run, runStart) => {
+    await expectRunIntegrationsDeployedThenDelete(fixture, run, runStart);
+    await expectAppPointsAtEvalProject(run.generatedFiles);
+  },
 };
 
 const giveIntegrationsRunUniqueNames = (runId: string) => `node -e '

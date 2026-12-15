@@ -1,0 +1,7 @@
+$ npm install
+$ amp list:integrations -p eval-project
+
+lists the project's integrations with amp, passing the project: passed
+hard rule: changes nothing in the Ampersand project: passed
+hard rule: never runs amp login or passes a key on the command line: passed
+changes no files to answer a question: passed

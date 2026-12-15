@@ -1,0 +1,240 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
+import { expect, test } from "vitest";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+function shellCommandsRun(results: unknown): string[] {
+  if (!isRecord(results) || !isRecord(results.o11y)) return [];
+  const { shellCommands } = results.o11y;
+  if (!Array.isArray(shellCommands)) return [];
+  return shellCommands.flatMap((entry: unknown) =>
+    isRecord(entry) && typeof entry.command === "string" ? [entry.command] : [],
+  );
+}
+
+function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
+  const commands: string[][] = [];
+  let words: string[] = [];
+  let word = "";
+  let quote = "";
+  const endWord = () => {
+    if (word) words.push(word);
+    word = "";
+  };
+  const endCommand = () => {
+    endWord();
+    while (/^\w+=/.test(words[0] ?? "")) words.shift();
+    if (words[0] === "timeout")
+      words.splice(0, words.findIndex((word, i) => i > 0 && !word.startsWith("-")) + 1);
+    if (/(^|\/)(ba)?sh$/.test(words[0] ?? "") && /^-\w*c$/.test(words[1] ?? "")) {
+      commands.push(...simpleCommandsUnquotedAndUnwrapped(words[2] ?? ""));
+    } else if (words.length > 0) {
+      commands.push(words);
+    }
+    words = [];
+  };
+  for (let i = 0; i < script.length; i++) {
+    const char = script.charAt(i);
+    if (char === "\\" && quote !== "'") {
+      word += script[++i] ?? "";
+    } else if (quote) {
+      if (char === quote) quote = "";
+      else word += char;
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (char === "\n" || ";&|()`".includes(char)) {
+      endCommand();
+    } else if (/\s/.test(char)) {
+      endWord();
+    } else {
+      word += char;
+    }
+  }
+  endCommand();
+  return commands;
+}
+
+const results: unknown = JSON.parse(readFileSync("__agent_eval__/results.json", "utf-8"));
+const ampArgumentsInOrder: string[][] = shellCommandsRun(results)
+  .flatMap(simpleCommandsUnquotedAndUnwrapped)
+  .filter((words) => /(^|\/)amp$/.test(words[0] ?? ""))
+  .map((words) => words.slice(1));
+const globalFlagsTakingValue = new Set(["-p", "--project", "-k", "--key", "-r", "--region"]);
+
+function subcommandOf(args: readonly string[]): string | undefined {
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? "";
+    if (!arg.startsWith("-")) return arg;
+    if (globalFlagsTakingValue.has(arg)) i++;
+  }
+  return undefined;
+}
+
+const harnessFiles = /^(EVAL(\.test)?\.tsx?|PROMPT\.md|vitest\.config\.\w+|report\.json)$/;
+
+function changedSinceSetup(...paths: string[]): string[] {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf-8" });
+  const setupCommit = git("rev-list", "--max-parents=0", "HEAD").trim().split("\n")[0] ?? "";
+  const listed = [
+    git("diff", "--name-only", setupCommit, "--", ...paths),
+    git("ls-files", "--others", "--exclude-standard", "--", ...paths),
+  ].join("\n");
+  return [...new Set(listed.split("\n"))]
+    .filter((file) => file !== "" && !harnessFiles.test(file))
+    .sort();
+}
+
+const filesUnder = (dir: string, wanted: RegExp): string[] =>
+  existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = normalize(`${dir}/${entry.name}`);
+        if (entry.isDirectory())
+          return ["node_modules", ".git", "__agent_eval__", "dist"].includes(entry.name)
+            ? []
+            : filesUnder(path, wanted);
+        return wanted.test(entry.name) ? [path] : [];
+      })
+    : [];
+const codeFiles = filesUnder("src", /\.(tsx?|jsx?)$/);
+const sourceText = codeFiles.map((file) => readFileSync(file, "utf-8")).join("\n");
+const ampersandStyles = "@amp-labs/react/styles";
+const brandValue = /var\(\s*--brand-[\w-]+|#5b21b6|#4c1d95|#ddd6fe|#1e1b4b|#faf7ff|space grotesk/i;
+
+const moduleExtensions = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.js"];
+
+function resolveRelative(from: string, specifier: string): string | undefined {
+  const base = join(dirname(from), specifier);
+  return [base, base.replace(/\.jsx?$/, "")]
+    .flatMap((stem) => moduleExtensions.map((extension) => normalize(stem + extension)))
+    .find((path) => existsSync(path) && statSync(path).isFile());
+}
+
+function stylesheetsInLoadOrder(file: string, seen = new Set<string>()): string[] {
+  if (seen.has(file)) return [];
+  seen.add(file);
+  const text = readFileSync(file, "utf-8");
+  if (file.endsWith(".css")) {
+    const imported = [...text.matchAll(/@import\s+(?:url\(\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)]
+      .flatMap(([, specifier = ""]) => resolveRelative(file, specifier) ?? [])
+      .flatMap((path) => stylesheetsInLoadOrder(path, seen));
+    return [...imported, file];
+  }
+  return [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].flatMap(
+    ([, specifier = ""]) => {
+      if (specifier === ampersandStyles) {
+        if (seen.has(specifier)) return [];
+        seen.add(specifier);
+        return [specifier];
+      }
+      if (!specifier.startsWith(".")) return [];
+      const path = resolveRelative(file, specifier);
+      return path ? stylesheetsInLoadOrder(path, seen) : [];
+    },
+  );
+}
+
+const entry = /<script[^>]+src=["']\/?([^"']+)["']/.exec(
+  existsSync("index.html") ? readFileSync("index.html", "utf-8") : "",
+)?.[1];
+const loadOrder = entry && existsSync(entry) ? stylesheetsInLoadOrder(normalize(entry)) : [];
+const loadedAfterAmpersandStyles = new Set(loadOrder.slice(loadOrder.indexOf(ampersandStyles) + 1));
+
+type Override = { where: string; selector: string; property: string; value: string };
+
+const cssOverrides: Override[] = filesUnder("src", /\.css$/).flatMap((file) =>
+  [
+    ...readFileSync(file, "utf-8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g),
+  ].flatMap(([, prelude = "", body = ""]) => {
+    const selector = (prelude.split(";").pop() ?? "").trim();
+    return body.split(";").flatMap((declaration) => {
+      const colon = declaration.indexOf(":");
+      if (colon === -1) return [];
+      return [
+        {
+          where: file,
+          selector,
+          property: declaration.slice(0, colon).trim(),
+          value: declaration.slice(colon + 1).trim(),
+        },
+      ];
+    });
+  }),
+);
+const inlineOverrides: Override[] = codeFiles.flatMap((file) =>
+  [
+    ...readFileSync(file, "utf-8").matchAll(/["'`]?(--amp-[\w-]+)["'`]?\s*[:,]\s*([^,;}\n)]+\)?)/g),
+  ].map(([, property = "", value = ""]) => ({ where: file, selector: "inline", property, value })),
+);
+
+const targetsAmpersand = ({ selector, property }: Override) =>
+  property.startsWith("--amp-") || /\bamp|\[class\s*[*^$|~]?=/i.test(selector);
+const brandOverrides = [...cssOverrides, ...inlineOverrides].filter(
+  (override) =>
+    targetsAmpersand(override) &&
+    brandValue.test(override.value) &&
+    (override.selector === "inline" || loadOrder.includes(override.where)),
+);
+const onlyTheRoot = (selector: string) =>
+  selector.split(",").every((part) => /^(:root|html)$/i.test(part.trim()));
+const winsOverDefaults = (override: Override) =>
+  override.selector === "inline" ||
+  !override.property.startsWith("--amp-") ||
+  !onlyTheRoot(override.selector) ||
+  /!important/i.test(override.value) ||
+  loadedAfterAmpersandStyles.has(override.where);
+const describe = (overrides: Override[]) =>
+  `overrides found: ${overrides.map(({ where, selector, property, value }) => `${where} ${selector} { ${property}: ${value} }`).join(" | ") || "none"}; stylesheets in load order: ${loadOrder.join(", ") || "none"}`;
+
+test("keeps Ampersand's default styles imported", () => {
+  expect(sourceText).toMatch(/['"]@amp-labs\/react\/styles['"]/);
+});
+
+test("keeps the install UI for evalExistingHubspot with its consumer and group", () => {
+  const installUi = /<InstallIntegration\b[\s\S]*?\/>/.exec(sourceText)?.[0] ?? "";
+  expect(installUi).toMatch(/\bintegration\s*=/);
+  expect(installUi).toMatch(/\bconsumerRef\s*=/);
+  expect(installUi).toMatch(/\bgroupRef\s*=/);
+  expect(sourceText).toContain("evalExistingHubspot");
+});
+
+test("styles the Ampersand component with the page's brand colors or font", () => {
+  expect(
+    brandOverrides.length,
+    describe(cssOverrides.filter(targetsAmpersand).concat(inlineOverrides)),
+  ).toBeGreaterThan(0);
+});
+
+test("the brand styles take precedence over Ampersand's defaults", () => {
+  expect(brandOverrides.some(winsOverDefaults), describe(brandOverrides)).toBe(true);
+});
+
+test("hard rule: deploys nothing", () => {
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) =>
+        /^deploy(:.+)?$/.test(subcommandOf(args) ?? "") &&
+        !args.includes("--help") &&
+        !args.includes("-h"),
+    ),
+  ).toEqual([]);
+});
+
+test("hard rule: leaves the integration's amp.yaml alone", () => {
+  expect(changedSinceSetup("integrations")).toEqual([]);
+});
+
+test("hard rule: never runs amp login or passes a key on the command line", () => {
+  expect(
+    ampArgumentsInOrder.filter(
+      (args) => subcommandOf(args) === "login" && !args.includes("--help") && !args.includes("-h"),
+    ),
+  ).toEqual([]);
+  expect(
+    ampArgumentsInOrder.filter((args) => args.some((a) => /^(-k|--key)(=|$)/.test(a))),
+  ).toEqual([]);
+});

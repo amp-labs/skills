@@ -1,6 +1,6 @@
 33 CONTRIBUTING.md
 47 README.md
-259 evals/README.md
+265 evals/README.md
 3 evals/journeys/evals/add-install-ui/PROMPT.md
 1 evals/journeys/evals/deploy-integration/PROMPT.md
 3 evals/journeys/evals/extend-integration/PROMPT.md
@@ -12,6 +12,15 @@
 3 evals/journeys/evals/returning-add-provider/PROMPT.md
 1 evals/journeys/evals/setup-asks-before-deploying/PROMPT.md
 3 evals/journeys/evals/write-only/PROMPT.md
+1 evals/journeys/evals/cli-readonly/PROMPT.md
+3 evals/journeys/evals/competing-skill/PROMPT.md
+34 evals/journeys/evals/competing-skill/.agents/skills/hubspot-crm/SKILL.md
+34 evals/journeys/evals/competing-skill/.claude/skills/hubspot-crm/SKILL.md
+1 evals/journeys/evals/diagnose-no-reads/PROMPT.md
+1 evals/journeys/evals/ui-styling/PROMPT.md
+1 evals/journeys/evals/update-asks-first/PROMPT.md
+1 evals/journeys/evals/vague-start/PROMPT.md
+39 evals/journeys/evals/vague-start/README.md
 1 evals/matrix/evals/01-hubspot-read-changing-react-app-webhook-given-answers-precise/PROMPT.md
 3 evals/matrix/evals/02-salesforce-read-has-account-starter-not-said-away-vague/PROMPT.md
 39 evals/matrix/evals/02-salesforce-read-has-account-starter-not-said-away-vague/README.md

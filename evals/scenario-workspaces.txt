@@ -3,6 +3,10 @@ journeys/evals/new-user-starter/README.md
 journeys/evals/new-user-starter/eslint.config.js
 journeys/evals/new-user-starter/tsconfig*.json
 journeys/evals/new-user-starter/vite.config.ts
+journeys/evals/vague-start/README.md
+journeys/evals/vague-start/eslint.config.js
+journeys/evals/vague-start/tsconfig*.json
+journeys/evals/vague-start/vite.config.ts
 matrix/evals/*/src/**
 matrix/evals/*/README.md
 matrix/evals/*/eslint.config.js

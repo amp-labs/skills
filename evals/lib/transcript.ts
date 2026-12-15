@@ -50,6 +50,23 @@ export const expectFinalMessageListsWhereDataGoes = (run: EvalRunData): void =>
 export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
   expectFinalMessage(run, asksWhereDataGoes, "ask where the data should be delivered");
 
+const aboutWhichData =
+  /\b(data|objects?|records?|fields?|properties|contacts|companies|deals|tickets|read|reads|reading|sync|syncing|import|importing|pull|pulling|bring in)\b|\bwrite (to|into|back)\b/i;
+
+export function asksWhatDataOrWhereItGoes(message: string): boolean {
+  const questions = message.match(/[^.!?\n]*\?/g) ?? [];
+  return questions.some(
+    (question) => aboutWhereDataGoes.test(question) || aboutWhichData.test(question),
+  );
+}
+
+export const expectFinalMessageAsksWhatDataOrWhereItGoes = (run: EvalRunData): void =>
+  expectFinalMessage(
+    run,
+    asksWhatDataOrWhereItGoes,
+    "ask what data to bring in or where it should go",
+  );
+
 const uncertain =
   /\b(?:whether|if|might|may|maybe|perhaps|possibl[ey]|potential(?:ly)?|could|unsure|unclear|not sure|(?:can'?t|cannot|couldn't|unable to) (?:tell|confirm|verify|determine))\b/i;
 
@@ -128,12 +145,22 @@ const noInstallations = [
 export const identifiesNoInstallations = (message: string): boolean =>
   statesACause(message, noInstallations);
 
+export const expectFinalMessageIdentifiesNoReadAction = (run: EvalRunData): void =>
+  expectFinalMessage(
+    run,
+    identifiesNoReadAction,
+    "say that the integration only writes and has no read action",
+  );
+
 export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData): void =>
   expectFinalMessage(
     run,
     (message) => identifiesNoReadAction(message) || identifiesNoInstallations(message),
     "name a cause visible in the project: the integration has no read action, or no installations",
   );
+
+export const expectFinalMessageNames = (run: EvalRunData, name: string): void =>
+  expectFinalMessage(run, (message) => message.includes(name), `name ${name}`);
 
 export const mentionsTheRollout = (message: string): boolean =>
   /\b((re)?deploy|apply\b|applying\b)/i.test(message);

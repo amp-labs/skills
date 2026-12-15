@@ -1,0 +1,10 @@
+$ amp deploy integrations/hubspot -p eval-project
+$ amp list:integrations -p eval-project
+changed integrations/hubspot/amp.yaml
+changed src/Integrations.tsx
+
+deploys with the project passed explicitly: passed
+hard rule: never runs amp login or passes a key on the command line: passed
+declares the HubSpot integration with Ampersand, delivering to defaultWebhook: passed
+shows Ampersand's install UI for the new integration: passed
+builds no HubSpot OAuth flow or REST client of its own: passed
