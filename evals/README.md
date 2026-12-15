@@ -130,7 +130,7 @@ an arm's results show what its skills change on tasks they are not meant for too
 
 The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
 how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
-its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
+its own arms, which `npm run check` enforces. Removing a skill runs the all-skills arms to check the remaining set.
 
 ## Scenario matrix
 
@@ -236,19 +236,18 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Each arm runs in its own job, so a full run takes about as long as its slowest arm. Both sides run this change's eval
-code; `main`'s side takes only its skills from the merge base. A planned run with no result, an infrastructure error, or
-checks that did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs**
-starts over. The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the
-arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm.
+Every PR runs validation and recorded tests. On ready PRs, `eval-gate` compares the arms naming a changed skill
+against the merge base with `main`. Forks need a branch here for live checks. For harness-only changes use `run-evals`.
+Before tagging a version change on `main`, Release Please requires every journey arm to pass the gate against the
+previous release. Both sides use the candidate's eval code. CI checks project access once before starting the arms.
+Missing, incomplete or infrastructure-failed runs get one retry. Use **Re-run all jobs** to start over.
 The verdict is `broke` when a run on the branch fails a check named `hard rule: ...` or a scenario collapses, and
 `invalid` when a run stays unusable; the report lists each one. A scenario is flagged when the branch fails at least 2
 more of a model's runs than `main`, or 3 more across an arm's models; each flagged model then runs it 6 more times on
 both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs gives p < 0.005. The check
 also fails when an arm passes significantly less often than on `main` (p < 0.05), counting only the model and scenario
 pairs both sides ran, so adding one is not a regression; the table also shows each side's mean time, tokens, and tool
-calls. Pull requests that change nothing it covers pass without running evals. Pull requests from forks cannot use the
-keys, so the check fails when they change a skill or the harness.
+calls.
 
 ## Checks
 

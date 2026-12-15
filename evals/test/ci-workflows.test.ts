@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -27,9 +27,34 @@ function script(workflow: string, job: string) {
   return scripts[0];
 }
 
+function repository(cwd: string) {
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=test",
+        "-c",
+        "user.email=test@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "tag.gpgsign=false",
+        ...args,
+      ],
+      { cwd, encoding: "utf8", env: { PATH: process.env.PATH } },
+    ).trim();
+  git("init", "-q");
+  function commit() {
+    git("add", ".");
+    git("commit", "-qm", "fixture");
+  }
+  return { git, commit };
+}
+
 test("only a version change requests a comparison and it needs the previous release tag", () => {
   const cwd = mkdtempSync(join(tmpdir(), "release-evals-"));
-  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const { git, commit } = repository(cwd);
   const output = join(cwd, "output");
   const manifest = join(cwd, ".release-please-manifest.json");
   const candidate = script("release-please", "candidate");
@@ -47,20 +72,8 @@ test("only a version change requests a comparison and it needs the previous rele
       },
     });
   try {
-    git("init", "-q");
     writeFileSync(manifest, JSON.stringify({ ".": "1.0.0" }));
-    git("add", ".release-please-manifest.json");
-    git(
-      "-c",
-      "user.name=test",
-      "-c",
-      "user.email=test@example.com",
-      "-c",
-      "commit.gpgsign=false",
-      "commit",
-      "-qm",
-      "baseline",
-    );
+    commit();
     writeFileSync(output, "");
     expect(run().status).toBe(0);
     expect(readFileSync(output, "utf8")).toBe("");
@@ -101,4 +114,68 @@ test("only the evaluated release can publish after a complete passing comparison
     { PENDING: "candidate\nnewer" },
   ])
     expect(check({ ...pass, ...failure })).not.toBe(0);
+});
+
+test("live PR checks follow the changed skills even when the harness changes too", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "pr-evals-"));
+  const { git, commit } = repository(cwd);
+  const selection = script("eval-gate", "changes");
+  function write(path: string, content = "") {
+    mkdirSync(join(cwd, path, ".."), { recursive: true });
+    writeFileSync(join(cwd, path), content);
+  }
+  function select(flags: Record<string, string> = {}) {
+    const output = join(cwd, ".git", "output");
+    writeFileSync(output, "");
+    const run = spawnSync("bash", ["-e", "-c", selection], {
+      cwd,
+      env: {
+        PATH: process.env.PATH,
+        RUNNER_TEMP: join(cwd, ".git"),
+        GITHUB_OUTPUT: output,
+        ...flags,
+      },
+    });
+    return run.status === 0 ? readFileSync(output, "utf8").trim() : "failed";
+  }
+  try {
+    write("skills/one/SKILL.md");
+    write("skills/two/SKILL.md");
+    write("evals/journeys/experiments/claude-both.ts", '["one","two"]');
+    write("evals/journeys/experiments/codex-one.ts", '["one"]');
+    write("evals/journeys/experiments/claude-other.ts", '["other"]');
+    commit();
+    git("branch", "origin/main");
+    write("evals/lib/check.ts", "change");
+    write("evals/journeys/evals/new/EVAL.ts", "change");
+    write("evals/package.json", "{}");
+    commit();
+    expect(select({ FORK: "true" })).toBe("arms=");
+    write("skills/one/SKILL.md", "changed");
+    write("skills/one/references/notes.md", "changed");
+    write("skills/two/SKILL.md", "changed");
+    commit();
+    expect(select()).toBe("arms=claude-both codex-one");
+    expect(select({ DRAFT: "true" })).toBe("arms=");
+    expect(select({ FORK: "true" })).toBe("failed");
+    git("rm", "-qr", "skills/two");
+    commit();
+    expect(select()).toBe("arms=claude-all-skills claude-both codex-all-skills codex-one");
+    write("skills/uncovered/SKILL.md");
+    commit();
+    expect(select()).toBe("failed");
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("only an empty selection can skip the PR comparison", () => {
+  const gate = script("eval-gate", "gate");
+  const run = (arms: string, changes = "success") =>
+    spawnSync("bash", ["-e", "-c", gate], {
+      env: { CHANGES: changes, ARMS: arms, EVALS: "skipped" },
+    }).status;
+  expect(run("")).toBe(0);
+  expect(run("", "failure")).not.toBe(0);
+  expect(run("codex-ampersand")).not.toBe(0);
 });

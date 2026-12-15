@@ -27,17 +27,27 @@ jobs:
           DRAFT: ${{ github.event.pull_request.draft }}
           FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          changed=$(git diff --no-renames --name-only origin/main...HEAD)
+          git diff --no-renames --name-only -z origin/main...HEAD -- skills/ > "$RUNNER_TEMP/changed"
           arms=()
-          if grep -qE '^evals/(lib|journeys/experiments|journeys/evals)/|^evals/package(-lock)?\.json$' <<< "$changed"; then
-            arms=(all)
-          else
-            mapfile -t skills < <(grep -oE '^skills/[^/]+' <<< "$changed" | cut -d/ -f2 | sort -u)
-            for skill in "${skills[@]}"; do
-              mapfile -t experiments < <(grep -lF "\"$skill\"" evals/journeys/experiments/*.ts)
-              for experiment in "${experiments[@]}"; do arms+=("$(basename "$experiment" .ts)"); done
+          while IFS= read -r -d '' path; do
+            skill=${path#skills/}
+            skill=${skill%%/*}
+            if [ ! -d "skills/$skill" ]; then
+              arms+=(claude-all-skills codex-all-skills)
+              continue
+            fi
+            found=false
+            for experiment in evals/journeys/experiments/*.ts; do
+              if grep -qF "\"$skill\"" "$experiment"; then
+                arms+=("$(basename "$experiment" .ts)")
+                found=true
+              fi
             done
-          fi
+            if [ "$found" = false ]; then
+              echo "::error::No journey arm covers a changed skill."
+              exit 1
+            fi
+          done < "$RUNNER_TEMP/changed"
           if [ ${#arms[@]} -gt 0 ] && [ "$FORK" = true ]; then
             echo "::error::Evals need this repository's secrets. Push the branch to this repository to run them."
             exit 1
@@ -46,7 +56,8 @@ jobs:
             echo "::notice::Evals run when the pull request is ready for review."
             arms=()
           fi
-          echo "arms=${arms[*]}" >> "$GITHUB_OUTPUT"
+          selected=$(printf '%s\n' "${arms[@]}" | sort -u | paste -sd ' ' -)
+          echo "arms=$selected" >> "$GITHUB_OUTPUT"
 
   evals:
     name: compare with main
@@ -69,13 +80,14 @@ jobs:
     steps:
       - env:
           CHANGES: ${{ needs.changes.result }}
+          ARMS: ${{ needs.changes.outputs.arms }}
           EVALS: ${{ needs.evals.result }}
           VERDICT: ${{ needs.evals.outputs.verdict }}
           REPORT_OK: ${{ needs.evals.outputs.report-ok }}
         run: |
           echo "arms to compare: $CHANGES, evals: $EVALS, verdict: ${VERDICT:-none}"
           [ "$CHANGES" = success ] || exit 1
-          [ "$EVALS" = skipped ] && exit 0
+          if [ -z "$ARMS" ]; then exit 0; fi
           if [ "$VERDICT" != pass ]; then
             echo "::error::Verdict ${VERDICT:-missing}. The eval report says which runs and why."
             exit 1
