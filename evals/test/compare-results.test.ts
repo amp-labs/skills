@@ -7,6 +7,7 @@ const results = ["test/fixtures/results", "test/fixtures/main-results"];
 
 const cases: Record<string, string[]> = {
   "lower-but-not-significant": [...results, "claude-ampersand"],
+  "exactly-at-cutoff": [...results, "at-cutoff"],
   "significant-drop": [...results, "claude-ampersand", "codex-ampersand"],
   "arm-missing-on-one-side": [...results, "claude-no-skills", "codex-no-skills"],
   "scenario-only-on-this-branch": [...results, "added-scenario"],

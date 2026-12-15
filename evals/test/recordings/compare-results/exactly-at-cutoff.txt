@@ -1,0 +1,8 @@
+$ node scripts/compare-results.ts test/fixtures/results test/fixtures/main-results at-cutoff
+exit code: 0
+stdout:
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| at-cutoff | 3/3 | 0/3 | 0.050 | lower, not significant | - | - | - | - |
+
+stderr:

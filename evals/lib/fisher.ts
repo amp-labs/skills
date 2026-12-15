@@ -1,29 +1,36 @@
 export type Counts = { passed: number; total: number };
 
-function logFactorials(n: number): number[] {
-  const table = [0];
-  for (let i = 1; i <= n; i++) table.push((table[i - 1] ?? NaN) + Math.log(i));
-  return table;
+export type Probability = { numerator: bigint; denominator: bigint };
+
+function choose(n: number, k: number): bigint {
+  let value = 1n;
+  const terms = Math.min(k, n - k);
+  for (let i = 0; i < terms; i++) value = (value * BigInt(n - i)) / BigInt(i + 1);
+  return value;
 }
 
-export function probabilityOfDropAtLeastThisLarge(main: Counts, branch: Counts): number {
+export function probabilityOfDropAtLeastThisLarge(main: Counts, branch: Counts): Probability {
   const passed = main.passed + branch.passed;
-  const total = main.total + branch.total;
-  const logFactorial = logFactorials(total);
-  const logChoose = (n: number, k: number): number =>
-    k < 0 || k > n
-      ? -Infinity
-      : (logFactorial[n] ?? NaN) - (logFactorial[k] ?? NaN) - (logFactorial[n - k] ?? NaN);
-  const logTerms: number[] = [];
-  for (let k = 0; k <= branch.passed; k++) {
-    const term = logChoose(passed, k) + logChoose(total - passed, branch.total - k);
-    if (term > -Infinity) logTerms.push(term);
+  const failed = main.total + branch.total - passed;
+  const first = Math.max(0, branch.total - failed);
+  let passing = choose(passed, first);
+  let failing = choose(failed, branch.total - first);
+  let numerator = 0n;
+  for (let k = first; k <= branch.passed; k++) {
+    numerator += passing * failing;
+    passing = (passing * BigInt(passed - k)) / BigInt(k + 1);
+    failing = (failing * BigInt(branch.total - k)) / BigInt(failed - branch.total + k + 1);
   }
-  if (logTerms.length === 0) return 0;
-  const largest = logTerms.reduce((left, right) => Math.max(left, right));
-  const sum = logTerms.reduce((acc, term) => acc + Math.exp(term - largest), 0);
-  const probability = Math.exp(largest + Math.log(sum) - logChoose(total, branch.total));
-  if (!Number.isFinite(probability))
-    throw new Error(`Fisher probability is not finite for ${JSON.stringify({ main, branch })}`);
-  return Math.min(1, probability);
+  return { numerator, denominator: choose(passed + failed, branch.total) };
+}
+
+export const isBelow = (probability: Probability, cutoff: Probability): boolean =>
+  probability.numerator * cutoff.denominator < cutoff.numerator * probability.denominator;
+
+const bits = (value: bigint): number => value.toString(2).length;
+
+export function toNumber({ numerator, denominator }: Probability): number {
+  const exponent = Math.min(1022, bits(denominator) - bits(numerator));
+  const mantissa = Number((numerator << BigInt(exponent + 64)) / denominator) / 2 ** 64;
+  return mantissa * 2 ** -exponent;
 }
