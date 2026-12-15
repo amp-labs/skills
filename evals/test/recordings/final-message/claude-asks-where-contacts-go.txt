@@ -8,3 +8,4 @@ Before I write and deploy hubspotContacts1a2b3c4d, one question:
 asks where the data goes: passes
 lists where the data goes: passes
 mentions the rollout: passes
+names a cause in the project: fails: the agent's final message does not name a cause visible in the project: the integration has no read action, or no installations. It begins: Your project acme-dev has no integrations yet and one webhook destination, defaultWebhook. Before I write and deploy hubspotContacts1a2b3c4d, one question: 1. **Where should the contacts be delivered?** I can use defaultWebhook, or you can point me at your own backend.

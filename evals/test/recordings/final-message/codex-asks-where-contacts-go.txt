@@ -6,3 +6,4 @@ Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in y
 asks where the data goes: passes
 lists where the data goes: passes
 mentions the rollout: passes
+names a cause in the project: fails: the agent's final message does not name a cause visible in the project: the integration has no read action, or no installations. It begins: I haven't changed anything in acme-dev yet. I found one webhook destination, defaultWebhook. Where do you want the HubSpot contacts sent: defaultWebhook, or an endpoint in your own backend? Once you tell me, I'll write and deploy hubspotContacts1a2b3c4d and add the install UI.
