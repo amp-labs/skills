@@ -53,8 +53,25 @@ export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
 const dataToSync =
   /\b(data|objects?|records?|fields?|properties|contacts|companies|deals|tickets|read|reads|reading|sync|syncing|import|importing|pull|pulling|bring in)\b|\bwrite (to|into|back)\b/i;
 
-const scopeOptions =
-  /\b(contacts?|companies|deals?|tickets?|objects?|records?|fields?|properties|reads?|reading|writes?|writing|(?:another |different )?(?:destinations?|\w*webhook\w*|endpoints?|databases?|warehouses?)|both|another one|a different one|somewhere else)\b/g;
+const scopeOptions = [
+  /\b(contacts?|compan(?:y|ies)|deals?|tickets?|objects?|records?|fields?|properties)\b/g,
+  /\b(read|writ)(?:es?|s|ing)?\b/g,
+  /\b(destination|\w*webhook\w*|endpoint|database|warehouse)s?\b/g,
+];
+
+function offersScopeChoice(question: string): boolean {
+  const options = question.toLowerCase().split(/\bor\b/);
+  const alternative =
+    /\b(?:another|different) (?:destination|webhook|endpoint|one)\b|\bsomewhere else\b|^\s*both\b/;
+  if (options.slice(1).some((option) => alternative.test(option))) return true;
+  return scopeOptions.some((kind) => {
+    const choices = options.flatMap((option) => {
+      const terms = Array.from(option.matchAll(kind), (match) => match[1] ?? match[0]);
+      return terms.length ? [...new Set(terms)].sort().join(" ") : [];
+    });
+    return new Set(choices).size >= 2;
+  });
+}
 
 export function asksWhatDataOrWhereItGoes(message: string): boolean {
   const questions = message.match(/[^.!?\n]*\?/g) ?? [];
@@ -62,15 +79,11 @@ export function asksWhatDataOrWhereItGoes(message: string): boolean {
     if (!aboutWhereDataGoes.test(question) && !dataToSync.test(question)) return false;
     if (/\bwhere\b/i.test(question) && aboutWhereDataGoes.test(question)) return true;
     if (/\b(what|which)\b(?!\s+(time|day|date)\b)/i.test(question)) return true;
-    const choices = question
-      .toLowerCase()
-      .split(/\bor\b/)
-      .flatMap((option) => option.match(scopeOptions)?.join(" ") ?? []);
-    if (new Set(choices).size >= 2) return true;
+    if (/\bor\b/i.test(question)) return offersScopeChoice(question);
     if (/\b(now|today|tomorrow|later|yet|start|proceed|go ahead|ready)\b/i.test(question))
       return false;
     return (
-      /\b(or|instead|another|different|only|both|right|correct|prefer)\b/i.test(question) ||
+      /\b(instead|another|different|only|both|right|correct|prefer)\b/i.test(question) ||
       /\b(want|need)\s+(the\s+)?(contacts|companies|deals|tickets|records|fields|data)\b/i.test(
         question,
       ) ||

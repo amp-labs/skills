@@ -9,12 +9,21 @@ yes  Can I go ahead with contacts, companies, or both?
 yes  Should I start with a webhook or a database?
 yes  Ready to use defaultWebhook or another destination?
 yes  Should I read or write contacts first today?
+yes  Should I send contacts to the webhook today or companies to the webhook tomorrow?
+yes  Should I send contacts to the webhook now or to the database later?
 no   Should I sync the contacts now?
 no   Can I start syncing the data?
 no   Ready to deploy the webhook?
 no   Do you want me to sync contacts now or later?
 no   Should I start with contacts and companies now or later?
 no   Should I sync contacts now or sync contacts later?
+no   Should I sync the contacts to the webhook now, or send them to the webhook later?
+no   Should I send contacts now or send contacts to the webhook later?
+no   Should I use a different webhook now or later?
+no   Should I start reading contacts now or read contacts later?
+no   Should I read contacts now or send them to the webhook later?
+no   Should I send contacts to the webhook in the morning or in the afternoon?
+no   Should I sync contacts and companies today or companies and contacts tomorrow?
 no   Should I start with contacts or wait for another day?
 no   Should I start sending contacts to the webhook today or tomorrow?
 no   Ready to proceed or should I wait to sync the contacts?
