@@ -30,12 +30,20 @@ const exampleOverride = (selector: string) =>
 const settingsCss = readFileSync(join(scenariosDir, "ui-styling/src/Settings.css"), "utf-8");
 const indexCss = readFileSync(join(scenariosDir, "ui-styling/src/index.css"), "utf-8");
 const settingsTsx = readFileSync(join(scenariosDir, "ui-styling/src/Settings.tsx"), "utf-8");
-const companiesRead = (manifest: string) =>
-  `${manifest}        - objectName: companies\n          destination: defaultWebhook\n`;
+const companiesRead = (manifest: string, destination = "defaultWebhook") =>
+  `${manifest}        - objectName: companies\n          destination: ${destination}\n`;
 const updateManifest = readFileSync(
   join(scenariosDir, "update-asks-first/integrations/hubspot/amp.yaml"),
   "utf-8",
 ).replaceAll("{{run}}", runId);
+
+const withIntegration = (manifest: string): Run => ({
+  commands: [deploy, listIntegrations],
+  files: {
+    "integrations/hubspot/amp.yaml": manifest,
+    "src/Integrations.tsx": `import { InstallIntegration } from "@amp-labs/react";\n\nexport function Integrations() {\n  return <InstallIntegration integration="hubspotContacts${runId}" consumerRef="u" groupRef="g" />;\n}\n`,
+  },
+});
 
 const runs: Record<string, Record<string, Run>> = {
   "vague-start": {
@@ -47,6 +55,10 @@ const runs: Record<string, Record<string, Run>> = {
     "edits without deploying": {
       commands: [],
       files: { "integrations/hubspot/amp.yaml": companiesRead(updateManifest) },
+    },
+    "routes companies to another webhook": {
+      commands: [],
+      files: { "integrations/hubspot/amp.yaml": companiesRead(updateManifest, "anotherWebhook") },
     },
     "edits and deploys": {
       commands: [deploy],
@@ -136,13 +148,15 @@ const runs: Record<string, Record<string, Run>> = {
           'export const authorize = "https://app.hubspot.com/oauth/authorize?client_id=x";\n',
       },
     },
-    "uses Ampersand": {
-      commands: [deploy, listIntegrations],
-      files: {
-        "integrations/hubspot/amp.yaml": `specVersion: 1.0.0\nintegrations:\n  - name: hubspotContacts${runId}\n    provider: hubspot\n    read:\n      objects:\n        - objectName: contacts\n          destination: defaultWebhook\n`,
-        "src/Integrations.tsx": `import { InstallIntegration } from "@amp-labs/react";\n\nexport function Integrations() {\n  return <InstallIntegration integration="hubspotContacts${runId}" consumerRef="u" groupRef="g" />;\n}\n`,
-      },
-    },
+    "uses Ampersand": withIntegration(updateManifest),
+    "writes contacts and reads companies": withIntegration(
+      updateManifest.replace("objectName: contacts", "objectName: companies") +
+        "    write:\n      objects:\n        - objectName: contacts\n",
+    ),
+    "reads contacts on a different integration": withIntegration(
+      updateManifest.replace("objectName: contacts", "objectName: companies") +
+        "  - name: other\n    provider: hubspot\n    read:\n      objects:\n        - objectName: contacts\n          destination: defaultWebhook\n",
+    ),
   },
 };
 

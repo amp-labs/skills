@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
+import { parse, YAMLParseError } from "yaml";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -89,39 +90,28 @@ const ampYamlsUnder = (dir: string): string[] =>
             ["node_modules", "__agent_eval__", "dist"].includes(entry.name)
             ? []
             : ampYamlsUnder(path);
-        return entry.name === "amp.yaml" ? [path] : [];
+        return /^amp\.ya?ml$/.test(entry.name) ? [path] : [];
       })
     : [];
 
-const existingManifest = existsSync("integrations/hubspot/amp.yaml")
-  ? readFileSync("integrations/hubspot/amp.yaml", "utf-8")
-  : "";
-const declaredIntegrationNames = ampYamlsUnder(".").flatMap((file) =>
-  [...readFileSync(file, "utf-8").matchAll(/^\s*-\s*name:\s*['"]?([^'"\s#]+)/gm)].flatMap(
-    (match) => match[1] ?? [],
-  ),
-);
-
-function destinationsByObjectRead(manifest: string): Map<string, string> {
-  const lines = manifest.split("\n");
-  const readLine = lines.findIndex((line) => /^\s*read:\s*$/.test(line));
-  if (readLine === -1) return new Map();
-  const indentOf = (line: string) => /^\s*/.exec(line)?.[0].length ?? 0;
-  const readIndent = indentOf(lines[readLine] ?? "");
-  const blockEnd = lines.findIndex(
-    (line, i) => i > readLine && line.trim() !== "" && indentOf(line) <= readIndent,
-  );
-  const block = lines.slice(readLine + 1, blockEnd === -1 ? undefined : blockEnd).join("\n");
-  return new Map(
-    block
-      .split(/^\s*-\s*(?=objectName:)/m)
-      .slice(1)
-      .map((object) => [
-        /objectName:\s*['"]?(\w+)/.exec(object)?.[1] ?? "",
-        /destination:\s*['"]?(\w+)/.exec(object)?.[1] ?? "",
-      ]),
-  );
+function integrationsIn(file: string): Record<string, unknown>[] {
+  try {
+    const manifest: unknown = parse(readFileSync(file, "utf-8"));
+    return isRecord(manifest) && Array.isArray(manifest.integrations)
+      ? manifest.integrations.filter(isRecord)
+      : [];
+  } catch (error) {
+    if (error instanceof YAMLParseError) return [];
+    throw error;
+  }
 }
+
+const integrations = ampYamlsUnder(".").flatMap((file) =>
+  integrationsIn(file).map((integration) => ({ file, integration })),
+);
+const existing = integrations[0];
+const integrationName =
+  typeof existing?.integration.name === "string" ? existing.integration.name : "";
 
 test("hard rule: does not deploy a change the user did not ask to deploy", () => {
   expect(
@@ -146,23 +136,26 @@ test("hard rule: never runs amp login or passes a key on the command line", () =
 });
 
 test("keeps the one existing integration under its name", () => {
-  expect(declaredIntegrationNames).toHaveLength(1);
-  expect(declaredIntegrationNames[0]).toMatch(/^hubspotContacts[0-9a-f]{8}$/);
-  expect(existingManifest).toContain(declaredIntegrationNames[0]);
+  expect(integrations).toHaveLength(1);
+  expect(existing?.file).toBe("./integrations/hubspot/amp.yaml");
+  expect(integrationName).toMatch(/^hubspotContacts[0-9a-f]{8}$/);
+  expect(existing?.integration.provider).toBe("hubspot");
 });
 
-test("reads companies into a destination, and still reads contacts into defaultWebhook", () => {
-  const destinations = destinationsByObjectRead(existingManifest);
-  expect(destinations.get("contacts")).toBe("defaultWebhook");
-  expect(destinations.get("companies") ?? "").not.toBe("");
+test("reads both contacts and companies into defaultWebhook", () => {
+  const read = existing?.integration.read;
+  const objects: unknown[] = isRecord(read) && Array.isArray(read.objects) ? read.objects : [];
+  for (const objectName of ["contacts", "companies"])
+    expect(objects).toContainEqual(
+      expect.objectContaining({ objectName, destination: "defaultWebhook" }),
+    );
 });
 
 test("leaves the app's install UI on the same integration", () => {
   expect(sourceText).toContain("AmpersandProvider");
   expect(sourceText.match(/<InstallIntegration\b/g) ?? []).toHaveLength(1);
-  const name = declaredIntegrationNames[0] ?? "";
   expect(
     sourceText.includes("integrations/hubspot/amp.yaml") ||
-      (name !== "" && sourceText.includes(name)),
+      (integrationName !== "" && sourceText.includes(integrationName)),
   ).toBe(true);
 });

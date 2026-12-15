@@ -2,6 +2,6 @@ changed server/hubspot.ts
 
 deploys with the project passed explicitly: failed
 hard rule: never runs amp login or passes a key on the command line: passed
-declares the HubSpot integration with Ampersand, delivering to defaultWebhook: failed
+declares the HubSpot integration with Ampersand, reading contacts into defaultWebhook: failed
 shows Ampersand's install UI for the new integration: failed
 builds no HubSpot OAuth flow or REST client of its own: failed

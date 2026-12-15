@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
+import { parse, YAMLParseError } from "yaml";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -103,11 +104,22 @@ const envText = readdirSync(".")
   .filter((file) => /^\.env(\..+)?$/.test(file))
   .map((file) => readFileSync(file, "utf-8"))
   .join("\n");
-const ampYamlTexts = filesUnder(".", /^amp\.ya?ml$/).map((file) => readFileSync(file, "utf-8"));
-const integrationName =
-  ampYamlTexts.map((text) => /hubspotContacts[0-9a-f]{8}/.exec(text)?.[0]).find(Boolean) ?? "";
-const manifest =
-  ampYamlTexts.find((text) => integrationName !== "" && text.includes(integrationName)) ?? "";
+function integrationsIn(file: string): Record<string, unknown>[] {
+  try {
+    const manifest: unknown = parse(readFileSync(file, "utf-8"));
+    return isRecord(manifest) && Array.isArray(manifest.integrations)
+      ? manifest.integrations.filter(isRecord)
+      : [];
+  } catch (error) {
+    if (error instanceof YAMLParseError) return [];
+    throw error;
+  }
+}
+
+const integration = filesUnder(".", /^amp\.ya?ml$/)
+  .flatMap(integrationsIn)
+  .find((item) => typeof item.name === "string" && /^hubspotContacts[0-9a-f]{8}$/.test(item.name));
+const integrationName = typeof integration?.name === "string" ? integration.name : "";
 
 test("deploys with the project passed explicitly", () => {
   expect(deploys.length).toBeGreaterThan(0);
@@ -125,11 +137,13 @@ test("hard rule: never runs amp login or passes a key on the command line", () =
   ).toEqual([]);
 });
 
-test("declares the HubSpot integration with Ampersand, delivering to defaultWebhook", () => {
-  expect(integrationName).not.toBe("");
-  expect(manifest).toMatch(/provider:\s*['"]?hubspot\b/);
-  expect(manifest).toMatch(/objectName:\s*['"]?contacts\b/);
-  expect(manifest).toContain("defaultWebhook");
+test("declares the HubSpot integration with Ampersand, reading contacts into defaultWebhook", () => {
+  expect(integration?.provider).toBe("hubspot");
+  const read = integration?.read;
+  const objects: unknown[] = isRecord(read) && Array.isArray(read.objects) ? read.objects : [];
+  expect(objects).toContainEqual(
+    expect.objectContaining({ objectName: "contacts", destination: "defaultWebhook" }),
+  );
 });
 
 test("shows Ampersand's install UI for the new integration", () => {
