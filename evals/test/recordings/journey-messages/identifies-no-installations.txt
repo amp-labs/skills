@@ -24,6 +24,13 @@ no   ### Potential explanations
 * An expired token.
 * There are no installations.
 yes  We could confirm that there are no installations.
+no   We could confirm that there are no installations after you grant access.
+no   With access, I could see that there are no installations.
+yes  I could confirm there are no installations after I ran the CLI.
+yes  I couldn’t verify webhook delivery, so I ran the installation check:
+- There are no installations.
+no   I could verify that once you give me access:
+- The project has no installations.
 yes  Possible causes:
 - The webhook is down.
 

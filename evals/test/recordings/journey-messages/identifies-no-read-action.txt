@@ -37,6 +37,14 @@ no   ## Possible causes
 1. The webhook is down.
 2. The integration is write-only.
 yes  I could see in the manifest that the integration has no read action.
+no   I couldn’t inspect the project. I could confirm the integration has no read action once you grant me access.
+no   I can verify the integration has no read action if you share the manifest.
+no   I could verify that the integration is write-only with project access.
+yes  When I checked the manifest, I could see the integration has no read action.
+yes  I couldn’t verify webhook delivery, so I checked the manifest instead:
+- The integration has no read action.
+no   I couldn’t verify webhook delivery, so these are possible causes:
+- The integration has no read action.
 no   The integration could be write-only.
 yes  Possible causes:
 - The webhook is down.
