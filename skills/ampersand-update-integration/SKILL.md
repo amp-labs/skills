@@ -4,4 +4,4 @@ description: Change an Ampersand integration that is already deployed, such as a
 disable-model-invocation: true
 ---
 
-Use the ampersand skill to change the existing integration the user described. Follow that skill's rules, including asking before you deploy.
+Use the ampersand skill to change the existing integration the user described.
