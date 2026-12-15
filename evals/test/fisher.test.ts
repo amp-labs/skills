@@ -1,5 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
+import {
+  type Counts,
+  type Probability,
+  isBelow,
+  probabilityOfDropAtLeastThisLarge,
+  toNumber,
+} from "../lib/fisher.ts";
 
 function binomialRow(n: number): bigint[] {
   const row = [1n];
@@ -7,7 +13,7 @@ function binomialRow(n: number): bigint[] {
   return row;
 }
 
-function exactProbability(main: Counts, branch: Counts): number {
+function exactProbability(main: Counts, branch: Counts): Probability {
   const passed = main.passed + branch.passed;
   const total = main.total + branch.total;
   const passedRow = binomialRow(passed);
@@ -16,23 +22,44 @@ function exactProbability(main: Counts, branch: Counts): number {
   for (let k = 0; k <= branch.passed; k++)
     numerator += (passedRow[k] ?? 0n) * (failedRow[branch.total - k] ?? 0n);
   const denominator = binomialRow(total)[branch.total] ?? 0n;
-  const shift = denominator.toString(2).length - numerator.toString(2).length + 64;
-  return Number((numerator << BigInt(shift)) / denominator) * 2 ** -shift;
+  return { numerator, denominator };
 }
 
 function expectExact(main: Counts, branch: Counts): void {
   const exact = exactProbability(main, branch);
   const probability = probabilityOfDropAtLeastThisLarge(main, branch);
-  expect(Math.abs(probability - exact), JSON.stringify({ main, branch })).toBeLessThanOrEqual(
-    exact * 1e-9,
-  );
+  expect(probability, JSON.stringify({ main, branch })).toEqual(exact);
+  expect(toNumber(probability)).toBeGreaterThan(0);
+  expect(toNumber(probability)).toBeLessThanOrEqual(1);
 }
 
+test("compares exact probabilities even when the report rounds them to the cutoff", () => {
+  for (const denominator of [20n, 200n]) {
+    const cutoff = { numerator: 1n, denominator };
+    const scale = 10n ** 30n;
+    const below = { numerator: scale - 1n, denominator: scale * denominator };
+    const equal = { numerator: scale, denominator: scale * denominator };
+    expect(toNumber(below)).toBe(toNumber(cutoff));
+    expect(isBelow(below, cutoff)).toBe(true);
+    expect(isBelow(equal, cutoff)).toBe(false);
+  }
+});
+
+test("reports a tiny representable probability even when the denominator overflows a number", () => {
+  const p = probabilityOfDropAtLeastThisLarge(
+    { passed: 515, total: 515 },
+    { passed: 0, total: 515 },
+  );
+  expect(toNumber(p)).toBeGreaterThan(0);
+  expect(toNumber(p)).toBeLessThan(1e-300);
+});
+
 test("matches the exact probability on every table with up to 12 runs a side", () => {
-  for (let total = 1; total <= 12; total++)
-    for (let mainPassed = 0; mainPassed <= total; mainPassed++)
-      for (let branchPassed = 0; branchPassed <= total; branchPassed++)
-        expectExact({ passed: mainPassed, total }, { passed: branchPassed, total });
+  for (let main = 1; main <= 12; main++)
+    for (let branch = 1; branch <= 12; branch++)
+      for (let mainPassed = 0; mainPassed <= main; mainPassed++)
+        for (let branchPassed = 0; branchPassed <= branch; branchPassed++)
+          expectExact({ passed: mainPassed, total: main }, { passed: branchPassed, total: branch });
 });
 
 test("matches the exact probability past the run counts where the direct sum overflowed", () => {

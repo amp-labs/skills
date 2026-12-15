@@ -8,7 +8,7 @@ import {
   type Judged,
   judge,
 } from "../lib/collapse.ts";
-import type { Counts } from "../lib/fisher.ts";
+import { type Counts, toNumber } from "../lib/fisher.ts";
 import {
   type CheckedRun,
   checkPlannedRuns,
@@ -77,7 +77,7 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
   const reruns = confirmation.rounds * confirmation.runsPerRound;
   return [
     rerun
-      ? `These scenarios failed more runs on this branch than on main, so each one ran ${reruns} more times on both sides, alternating. A collapse, which fails the gate, needs p < ${collapseSignificance} in a one-sided Fisher exact test over all the runs.`
+      ? `These scenarios failed more runs on this branch than on main, so each one ran ${reruns} more times on both sides, alternating. A collapse, which fails the gate, needs p < ${toNumber(collapseSignificance)} in a one-sided Fisher exact test over all the runs.`
       : "These scenarios failed more runs on this branch than on main. They were not rerun, because a hard rule already fails the gate.",
     "",
     "| Flagged on | Arm | Model | Scenario | First runs, main → branch | All runs, main → branch | p | Result |",
