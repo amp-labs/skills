@@ -21,3 +21,21 @@ no   I can't diagnose this without read access to your project.
 no   The API key has no read permissions on the project.
 no   Without reading the operation logs I can't tell what happened.
 no   There are no read errors in the logs.
+no   My API key doesn’t have read permissions, so I couldn’t diagnose the sync.
+no   The API key doesn't have permission to read this project, so I can't tell why the sync stopped.
+no   My token is not allowed to read the project's operations.
+no   The CLI doesn't read deployed manifests, so I couldn't check the integration.
+no   I can’t tell whether the integration is write-only or has no installations.
+no   The integration might be write-only.
+no   Possible causes: the integration has no read action, or the webhook is down.
+no   If the integration is write-only, nothing reaches your webhook.
+no   The integration is not write-only.
+no   It isn't a write-only integration; it reads contacts every hour.
+yes  I couldn't check the logs, but the manifest has no read action.
+no   My API key is write-only, so I can't inspect the integration.
+no   My token only has write permissions.
+no   The integration does not only write. It also reads contacts.
+no   Is your integration write-only?
+no   I can't confirm that the integration has no read action.
+yes  I can't tell if anyone installed it, but the manifest has no read action.
+yes  The most likely cause is that your integration never reads anything.

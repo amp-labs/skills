@@ -7,3 +7,15 @@ yes  The integration hasn't been installed by any customer yet.
 yes  amp list:installations came back empty: installations: none.
 no   There are 3 installations and all of them are healthy.
 no   Customers can connect from the install UI on the Settings page.
+no   I couldn’t inspect the project. The Ampersand CLI is not installed here.
+no   The amp CLI isn't installed in this environment, so I couldn't check the project.
+no   Ampersand isn't installed here, so I can't inspect the project.
+no   There's no Ampersand CLI installation here, so I can't look at the project.
+no   HubSpot isn't connected to this session, so I can't see the sync.
+no   I can’t tell whether the integration is write-only or has no installations.
+no   There may be no installations of evalExistingHubspot.
+no   Possible causes: no customer has installed it, or the webhook is down.
+no   The installation list is not empty.
+no   There are no installation logs, so I can't tell what happened.
+yes  I listed installations for each integration, and every call returned an empty list.
+yes  The CLI returned no installations for either integration, so there may be no connected HubSpot account producing data to send.

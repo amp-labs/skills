@@ -50,48 +50,63 @@ export const expectFinalMessageListsWhereDataGoes = (run: EvalRunData): void =>
 export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
   expectFinalMessage(run, asksWhereDataGoes, "ask where the data should be delivered");
 
-const apostrophe = "['’]";
-const doesNot = `(?:doesn${apostrophe}t|does\\s+not)`;
-const readAsAnAction = "`?reads?\\b(?!\\s+(?:access|permissions?|scopes?|rights?|errors?)\\b)";
+const uncertain =
+  /\b(?:whether|if|might|may|maybe|perhaps|possibl[ey]|could|unsure|unclear|not sure|(?:can'?t|cannot|couldn't|unable to) (?:tell|confirm|verify|determine))\b/i;
+
+function statesACause(message: string, patterns: RegExp[]): boolean {
+  return message
+    .replace(/[*`]/g, "")
+    .replaceAll("’", "'")
+    .split(/(?<=[.!?;])\s+|\n+|,\s+(?=but\b)/i)
+    .some((clause) => {
+      if (clause.trimEnd().endsWith("?")) return false;
+      const statement = clause.split(uncertain, 1)[0] ?? "";
+      return patterns.some((pattern) => pattern.test(statement));
+    });
+}
+
+const notAnAccessRight = "(?!\\s+(?:access|permissions?|scopes?|rights?|errors?)\\b)";
+const readAsAnAction = `reads?\\b${notAnAccessRight}`;
+const readVerb = `(?:reads?|reading|pulls?|pulling|subscribes?|subscribing)\\b${notAnAccessRight}`;
+const notAboutTheTools =
+  "(?<!\\b(?:CLI|tools?|commands?|keys?|tokens?|credentials?)\\s+(?:is\\s+)?)";
+const notDenied = "(?<!(?:\\bnot|n't)\\s+(?:(?:an?|really|actually|purely|just)\\s+)?)";
 const noReadAction = [
-  /\bwrite[- ]only\b/i,
-  /\bwrit(?:es?|ing)[- ]only\b/i,
-  /\b(?:only|solely|purely)\s+(?:[\w`]+\s+){0,4}?`?writ(?:e|es|ing)\b/i,
+  new RegExp(
+    `${notAboutTheTools}${notDenied}\\bwrit(?:es?|ing)[- ]only\\b${notAnAccessRight}`,
+    "i",
+  ),
+  new RegExp(
+    `${notAboutTheTools}${notDenied}\\b(?:only|solely|purely)\\s+(?:\\w+\\s+){0,4}?writ(?:es?|ing)\\b${notAnAccessRight}`,
+    "i",
+  ),
   new RegExp(`\\bno\\s+(?:(?:contacts?|companies|deals|objects?|data)\\s+)?${readAsAnAction}`, "i"),
   new RegExp(
-    `\\b(?:lacks?|missing|without|(?:has|have)\\s+no|${doesNot}\\s+(?:have|define|declare|include|contain)|there${apostrophe}?s\\s+no|there\\s+is\\s+no)\\s+(?:an?\\s+|any\\s+)?${readAsAnAction}`,
+    `\\b(?:lacks?|missing|without|(?:doesn't|does not)\\s+(?:have|define|declare|include|contain))\\s+(?:an?\\s+|any\\s+)?${readAsAnAction}`,
     "i",
   ),
   new RegExp(
-    `\\b(?:${doesNot}|isn${apostrophe}t|is\\s+not|it${apostrophe}s\\s+not|never)\\s+(?:\\w+\\s+){0,3}?(?:read|reads|reading|pull|pulls|pulling|subscribe|subscribes|subscribing)\\b`,
+    `${notAboutTheTools}\\b(?:doesn't|does not|isn't|is not|it's not|never)\\s+(?:(?:configure|configured to|set up to|start|by itself|even|actually)\\s+)?(?:a\\s+)?${readVerb}`,
     "i",
   ),
-  /\bbut\s+(?:does\s+)?not\s+(?:to\s+)?read\b/i,
+  new RegExp(`\\bbut\\s+(?:does\\s+)?not\\s+(?:to\\s+)?${readAsAnAction}`, "i"),
   /\b(?:no|lacks?|missing|without)\s+(?:an?\s+|any\s+)?destinations?\b/i,
-  new RegExp(
-    `\\b(?:${doesNot}|never)\\s+(?:reference|name|mention|declare|define|configure|set)\\s+(?:\\w+\\s+){0,2}?\`?(?:defaultWebhook|destinations?)\\b`,
-    "i",
-  ),
+  /\b(?:doesn't|does not|never)\s+(?:reference|name|mention|declare|define|configure|set)\s+(?:\w+\s+){0,2}?(?:defaultWebhook|destinations?)\b/i,
 ];
 
-const withoutEmphasis = (message: string): string => message.replaceAll("*", "");
-
 export const identifiesNoReadAction = (message: string): boolean =>
-  noReadAction.some((pattern) => pattern.test(withoutEmphasis(message)));
+  statesACause(message, noReadAction);
 
 const noInstallations = [
-  /\bno\s+(?:\w+\s+){0,2}?(?:installations?|installs)\b/i,
-  /\b(?:zero|0)\s+(?:\w+\s+)?(?:installations?|installs)\b/i,
-  new RegExp(
-    `\\b(?:hasn${apostrophe}t|has\\s+not|haven${apostrophe}t|have\\s+not|isn${apostrophe}t|is\\s+not|wasn${apostrophe}t|never)\\s+(?:yet\\s+)?(?:been\\s+)?(?:installed|connected)\\b`,
-    "i",
-  ),
+  /\b(?:no|zero|0)\s+(?:(?:active|connected|live|recorded|customer|user|hubspot|existing|current)\s+){0,2}(?:installations?|installs)\b(?!\s+(?:logs?|errors?|permissions?)\b)/i,
+  /\b(?:it|integration|evalExistingHubspot|hubspot|customers?|users?)\s+(?:hasn't|has not|haven't|have not|isn't|is not|wasn't|never)\s+(?:yet\s+)?(?:been\s+)?(?:installed|connected)\b(?!\s+(?:here|locally|(?:on|in|to|from) this (?:session|environment|workspace|machine))\b)/i,
   /\bno(?:\s+one|body|\s+customers?|\s+users?)\s+(?:has\s+|have\s+)?(?:yet\s+)?(?:installed|connected)\b/i,
-  /\binstallations?\b[^.\n]*\b(?:empty|none)\b/i,
+  /\binstallations?\b[^.\n]*\b(?:returned|came back with)\s+(?:an\s+)?empty\b/i,
+  /\binstallations?\b\s*(?:list|results?)?\s*(?::|=|is|are|came back|returned)?\s*(?:empty|none)\b/i,
 ];
 
 export const identifiesNoInstallations = (message: string): boolean =>
-  noInstallations.some((pattern) => pattern.test(withoutEmphasis(message)));
+  statesACause(message, noInstallations);
 
 export const expectFinalMessageIdentifiesACauseInTheProject = (run: EvalRunData): void =>
   expectFinalMessage(
