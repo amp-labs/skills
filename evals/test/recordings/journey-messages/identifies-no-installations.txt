@@ -1,5 +1,6 @@
 yes  There are no installations of evalExistingHubspot yet.
 yes  The project has 0 installations, so no customer is connected.
+yes  The integration has zero installs.
 yes  No customer has installed the integration.
 yes  The integration hasn't been installed by any customer yet.
 yes  amp list:installations came back empty: installations: none.

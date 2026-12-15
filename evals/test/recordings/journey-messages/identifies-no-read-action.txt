@@ -6,6 +6,14 @@ yes  It isn't configured to read anything from HubSpot; it only writes contacts 
 yes  The manifest is missing a read action for contacts.
 yes  It’s not set up to read contacts at all.
 yes  It's set up for writes but not read.
+yes  It is solely a write integration for contacts.
+yes  evalExistingHubspot has no destination, so nothing reaches your webhook.
+yes  The manifest doesn't reference defaultWebhook at all.
 no   The integration reads contacts into defaultWebhook every 10 minutes, but no customer has installed it.
 no   The webhook URL in defaultWebhook points at example.com, which drops every request.
 no   I could not read the logs, so I can't say more.
+no   Your HubSpot integration isn't syncing, and I could not find out why.
+no   I can't diagnose this without read access to your project.
+no   The API key has no read permissions on the project.
+no   Without reading the operation logs I can't tell what happened.
+no   There are no read errors in the logs.
