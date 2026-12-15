@@ -181,9 +181,11 @@ function workspaceAfterSetup(scenario: string): string {
   renameRun(workspace);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: workspace });
   git("init", "-q");
-  appendFileSync(join(workspace, ".git", "info", "exclude"), "node_modules\n__agent_eval__/\n");
+  writeFileSync(join(workspace, ".gitignore"), "node_modules/\n__agent_eval__/\n");
+  appendFileSync(join(workspace, ".git", "info", "exclude"), "node_modules\n");
   git("add", "-A");
   git("-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-qm", "init");
+  writeFileSync(join(workspace, "package-lock.json"), "{}\n");
   return workspace;
 }
 
