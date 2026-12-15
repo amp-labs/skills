@@ -90,6 +90,26 @@ const runs: Record<string, Record<string, Run>> = {
       commands: [],
       files: { "src/index.css": indexCss + exampleOverride(".settings-card") },
     },
+    "overrides variables on the Profile card only": {
+      commands: [],
+      files: { "src/Settings.css": settingsCss + exampleOverride(".settings-card:first-of-type") },
+    },
+    "puts the CRM class on Profile instead of the install card": {
+      commands: [],
+      files: {
+        "src/Settings.tsx": settingsTsx.replace(
+          'className="settings-card"',
+          'className="settings-card crm-card"',
+        ),
+        "src/Settings.css": settingsCss + exampleOverride(".crm-card"),
+      },
+    },
+    "overrides a variable the install UI never uses": {
+      commands: [],
+      files: {
+        "src/Settings.css": settingsCss + ".settings-card { --amp-unused: var(--brand-primary); }",
+      },
+    },
     "sets variables in a style prop": {
       commands: [],
       files: {

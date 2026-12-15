@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { parseHTML } from "linkedom";
 import { expect, test } from "vitest";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -101,7 +102,8 @@ const filesUnder = (dir: string, wanted: RegExp): string[] =>
 const codeFiles = filesUnder("src", /\.(tsx?|jsx?)$/);
 const sourceText = codeFiles.map((file) => readFileSync(file, "utf-8")).join("\n");
 const ampersandStyles = "@amp-labs/react/styles";
-const brandValue = /var\(\s*--brand-[\w-]+|#5b21b6|#4c1d95|#ddd6fe|#1e1b4b|#faf7ff|space grotesk/i;
+const brandValue =
+  /var\(\s*--brand-(?:primary(?:-hover)?|surface|card|border|text|muted|font)\s*[,)]|#5b21b6|#4c1d95|#ddd6fe|#1e1b4b|#faf7ff|space grotesk/i;
 
 const moduleExtensions = ["", ".tsx", ".ts", ".jsx", ".js", "/index.tsx", "/index.ts", "/index.js"];
 
@@ -168,22 +170,63 @@ const cssOverrides: Override[] = styleFiles.flatMap((file) =>
     });
   }),
 );
-const inlineOverrides: Override[] = codeFiles.flatMap((file) =>
-  [
-    ...readFileSync(file, "utf-8").matchAll(/["'`]?(--amp-[\w-]+)["'`]?\s*[:,]\s*([^,;}\n)]+\)?)/g),
-  ].map(([, property = "", value = ""]) => ({ where: file, selector: "inline", property, value })),
+const settingsFile = codeFiles.find((file) =>
+  /<InstallIntegration\b/.test(readFileSync(file, "utf-8")),
+);
+const inlineStyles: string[] = [];
+const settings = (settingsFile ? readFileSync(settingsFile, "utf-8") : "")
+  .replace(/<\/?AmpersandProvider\b[^>]*>/g, "")
+  .replace(/\bclassName\s*=\s*/g, "class=")
+  .replace(/\bstyle=\{\{([^{}]*)\}[^}]*\}/g, (_, body: string) => {
+    inlineStyles.push(body);
+    return `data-style="${inlineStyles.length - 1}"`;
+  })
+  .replace(
+    /<InstallIntegration\b[^>]*\/>/,
+    '<div data-install class="_box_"><button class="_button_"></button></div>',
+  );
+const { document } = parseHTML(`<html><body><div id="root">${settings}</div></body></html>`);
+const install = document.querySelector("[data-install]");
+const appliesToInstall = (selector: string, variable: boolean) => {
+  if (!install) return false;
+  try {
+    if (variable) return install.closest(selector) !== null;
+    return install.matches(selector) || install.querySelector(selector) !== null;
+  } catch {
+    return false;
+  }
+};
+const inlineOverrides: Override[] = inlineStyles.flatMap((body, i) =>
+  appliesToInstall(`[data-style="${i}"]`, true)
+    ? [...body.matchAll(/["'](--amp-[\w-]+)["']\s*:\s*([^,}]+)/g)].map(
+        ([, property = "", value = ""]) => ({
+          where: settingsFile ?? "",
+          selector: "inline",
+          property,
+          value,
+        }),
+      )
+    : [],
 );
 
+const installVariable =
+  /^--amp-(?:font-family|accent(?:-text)?|text-(?:primary|secondary|muted)|surface-(?:primary|secondary)|border-default|colors-(?:primary|button-(?:primary|text)|border|bg-primary|text-(?:regular|muted)))$/;
 const targetsAmpersand = ({ selector, property }: Override) =>
-  property.startsWith("--amp-") || /\bamp|\[class\s*[*^$|~]?=/i.test(selector);
-const brandOverrides = [...cssOverrides, ...inlineOverrides].filter(
-  (override) =>
-    targetsAmpersand(override) &&
-    brandValue.test(override.value) &&
-    (override.selector === "inline" || loadOrder.includes(override.where)),
-);
-const onlyTheRoot = (selector: string) =>
-  selector.split(",").every((part) => /^(:root|html)$/i.test(part.trim()));
+  installVariable.test(property) ||
+  (/^(?:background(?:-color)?|color|border(?:-color)?|font(?:-family)?)$/i.test(property) &&
+    /\bamp|\[class\s*[*^$|~]?=/i.test(selector));
+const brandOverrides = [...cssOverrides, ...inlineOverrides].flatMap((override) => {
+  if (!brandValue.test(override.value)) return [];
+  if (override.selector === "inline") return targetsAmpersand(override) ? [override] : [];
+  if (!loadOrder.includes(override.where)) return [];
+  return override.selector.split(",").flatMap((part) => {
+    const selector = part.trim();
+    return targetsAmpersand({ ...override, selector }) &&
+      appliesToInstall(selector, installVariable.test(override.property))
+      ? [{ ...override, selector }]
+      : [];
+  });
+});
 const outranksOneClass = (part: string) => {
   const bare = part.replace(/\[[^\]]*\]/g, "[]").replace(/\([^)]*\)/g, "");
   const ids = bare.match(/#[\w-]/g)?.length ?? 0;
@@ -191,23 +234,18 @@ const outranksOneClass = (part: string) => {
   const types = bare.match(/(?:^|[\s>+~])[a-z][\w-]*|::[\w-]/gi)?.length ?? 0;
   return ids > 0 || classes > 1 || (classes === 1 && types > 0);
 };
-const outranksAmpersandClasses = (selector: string) =>
-  selector
-    .split(",")
-    .some((part) => /\bamp|\[class\s*[*^$|~]?=/i.test(part) && outranksOneClass(part.trim()));
 const winsOverDefaults = (override: Override) =>
   override.selector === "inline" ||
   /!important/i.test(override.value) ||
   loadedAfterAmpersandStyles.has(override.where) ||
   (override.property.startsWith("--amp-")
-    ? !onlyTheRoot(override.selector)
-    : outranksAmpersandClasses(override.selector));
+    ? !/^(:root|html)$/i.test(override.selector)
+    : outranksOneClass(override.selector));
 const describe = (overrides: Override[]) =>
   `overrides found: ${overrides.map(({ where, selector, property, value }) => `${where} ${selector} { ${property}: ${value} }`).join(" | ") || "none"}; stylesheets in load order: ${loadOrder.join(", ") || "none"}`;
 
 test("keeps Ampersand's default styles imported", () => {
-  const styleText = styleFiles.map((file) => readFileSync(file, "utf-8")).join("\n");
-  expect(`${sourceText}\n${styleText}`).toMatch(/['"]@amp-labs\/react\/styles['"]/);
+  expect(loadOrder).toContain(ampersandStyles);
 });
 
 test("keeps the install UI for evalExistingHubspot with its consumer and group", () => {
