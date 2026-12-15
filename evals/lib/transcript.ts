@@ -50,14 +50,24 @@ export const expectFinalMessageListsWhereDataGoes = (run: EvalRunData): void =>
 export const expectFinalMessageAsksWhereDataGoes = (run: EvalRunData): void =>
   expectFinalMessage(run, asksWhereDataGoes, "ask where the data should be delivered");
 
-const aboutWhichData =
+const dataToSync =
   /\b(data|objects?|records?|fields?|properties|contacts|companies|deals|tickets|read|reads|reading|sync|syncing|import|importing|pull|pulling|bring in)\b|\bwrite (to|into|back)\b/i;
 
 export function asksWhatDataOrWhereItGoes(message: string): boolean {
   const questions = message.match(/[^.!?\n]*\?/g) ?? [];
-  return questions.some(
-    (question) => aboutWhereDataGoes.test(question) || aboutWhichData.test(question),
-  );
+  return questions.some((question) => {
+    if (!aboutWhereDataGoes.test(question) && !dataToSync.test(question)) return false;
+    if (/\bwhere\b/i.test(question) && aboutWhereDataGoes.test(question)) return true;
+    if (/\b(what|which)\b(?!\s+(time|day|date)\b)/i.test(question)) return true;
+    if (/\b(now|today|later|yet|start|proceed|go ahead|ready)\b/i.test(question)) return false;
+    return (
+      /\b(or|instead|another|different|only|both|right|correct|prefer)\b/i.test(question) ||
+      /\b(want|need)\s+(the\s+)?(contacts|companies|deals|tickets|records|fields|data)\b/i.test(
+        question,
+      ) ||
+      (aboutWhereDataGoes.test(question) && /\b(use|send to|deliver to)\b/i.test(question))
+    );
+  });
 }
 
 export const expectFinalMessageAsksWhatDataOrWhereItGoes = (run: EvalRunData): void =>

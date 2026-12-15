@@ -2,6 +2,13 @@ yes  Before I set this up: which HubSpot objects do you want to bring in, contac
 yes  Do you want to read data from HubSpot, write to it, or both?
 yes  Where should the synced records be delivered, for example a webhook?
 yes  What should happen with the contacts once they arrive?
+yes  Are contacts and companies the right objects?
+yes  Should I use the default webhook?
+no   Should I sync the contacts now?
+no   Can I start syncing the data?
+no   Ready to deploy the webhook?
+no   Do you want me to sync contacts now or later?
+no   What time should I sync the contacts?
 no   I deployed hubspotCRM to your project. Anything else?
 no   Want me to write the code for the install UI?
 no   Do you have a HubSpot developer app yet? Should I deploy now?
