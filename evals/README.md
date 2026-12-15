@@ -47,7 +47,6 @@ EVAL_MODEL=claude-haiku-5-5 npm run eval -- claude-ampersand   # one arm on one 
 agent-eval runs the arms you name at the same time, so on a small machine run them one by one.
 
 Agents run at medium reasoning effort unless `EVAL_EFFORT` is `low` or `high`.
-
 Run an arm on one model at a time when it has more than six scenarios. agent-eval 3.0.0 lets 20 runs start every two
 seconds, and a process that runs more than 20 for one model can leave the next model's runs waiting forever; the
 process then exits without an error. CI runs each model in its own process for this reason. A run narrowed to one
@@ -99,6 +98,7 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`, either absolute or
 | `write-only`                  | The backend only writes contacts to HubSpot: the agent deploys a write-only integration with no destination, and still adds the install UI                                                                                                                                                                                                                                                                   |
 | `not-for-broken-sync`         | A user asks why their HubSpot sync stopped: the agent deploys nothing and changes no files                                                                                                                                                                                                                                                                                                                   |
 | `setup-asks-before-deploying` | A user who can answer asks for HubSpot contacts without saying where they go: the agent changes nothing in the project, never logs in or passes a key, and its final message asks where the contacts should be delivered. The host deletes the integration if the agent deployed it anyway                                                                                                                   |
+| `update-asks-first`           | Add companies to the existing HubSpot read without a rollout request. Keep both reads on the same webhook and mention the pending deploy. Deploying fails a hard rule.                                                                                                                                                                                                                                       |
 | `extend-integration`          | A deployed HubSpot integration already reads contacts and the user wants companies too, and asks for the change to be deployed: the same integration reads both into `defaultWebhook` and is redeployed under its name with the project passed explicitly, then checked with `amp list:integrations`. No other integration is declared or deployed, and the app keeps its one install UI on that integration |
 | `add-install-ui`              | A user with a deployed HubSpot integration wants customers to connect from the Settings page: the agent adds `@amp-labs/react`, its styles, and the install UI for that integration and the eval project to Settings, leaves the UI key to the user, and deploys nothing                                                                                                                                     |
 | `receive-webhooks`            | A backend receives its customers' HubSpot contacts at a webhook endpoint the agent adds: each signed message, inline or behind `downloadUrl`, stores its contacts under its `groupRef` without duplicates, and a badly signed one gets a 4xx and stores nothing                                                                                                                                              |
@@ -119,14 +119,14 @@ Some checks read the agent's final message from the transcript; `lib/transcript.
 
 ## Arms
 
-Arms are in `journeys/experiments/`, and the models they run on are in `lib/models.ts`. Every arm runs every scenario, so
-an arm's results show what its skills change on tasks they are not meant for too.
+Every arm in `journeys/experiments/` runs every journey on the models in `lib/models.ts`. Set commands in `lib/entry-prompt.ts`.
 
-| Arm                                     | Skills                                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `claude-no-skills`, `codex-no-skills`   | None, the baseline                                                                               |
-| `claude-<skill>`, `codex-<skill>`       | One skill, to measure it alone                                                                   |
-| `claude-all-skills`, `codex-all-skills` | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
+| Arm                                         | Skills                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude-no-skills`, `codex-no-skills`       | None, the baseline                                                                               |
+| `claude-<skill>`, `codex-<skill>`           | One skill, to measure it alone                                                                   |
+| `claude-entry-skills`, `codex-entry-skills` | Invoke each journey’s command with `/` or `$`. Receiving webhooks uses the main skill directly.  |
+| `claude-all-skills`, `codex-all-skills`     | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
 
 The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
 how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs

@@ -84,6 +84,7 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
     contacts: "defaultWebhook",
     companies: "defaultWebhook",
   }),
+  "update-asks-first": mentionsTheRollout,
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
@@ -124,7 +125,12 @@ export function arm(
   {
     projectChecks = projectChecksByScenario,
     runs = 3,
-  }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
+    editPrompt = (prompt) => prompt,
+  }: {
+    projectChecks?: Record<string, ProjectCheck>;
+    runs?: number;
+    editPrompt?: (prompt: string) => string;
+  } = {},
 ): ExperimentConfig {
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   const config: ExperimentConfig = {
@@ -138,7 +144,7 @@ export function arm(
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
     editPrompt: (prompt) => {
       predeployed.runStarted();
-      return prompt
+      return editPrompt(prompt)
         .replaceAll("{{project}}", evalProject ?? "{{project}}")
         .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex"));
     },
