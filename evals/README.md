@@ -128,9 +128,9 @@ Every arm in `journeys/experiments/` runs every journey on the models in `lib/mo
 | `claude-entry-skills`, `codex-entry-skills` | Invoke each journey’s command with `/` or `$`. Receiving webhooks uses the main skill directly.  |
 | `claude-all-skills`, `codex-all-skills`     | Every folder in `skills/` when the run starts, as `npx skills add amp-labs/skills` installs them |
 
-The all-skills arms read `skills/` at run time, so the same arm measures whatever skills a branch ships, including
-how the skills affect each other. They name no skill, so they don't count as a skill's arm: each new skill still needs
-its own arms, which `npm run check` enforces, and `eval-gate` runs the all-skills arms only when the harness changes.
+The all-skills arms read `skills/` at run time. When a skill changes, the gate runs these plain prompts alongside
+the arms that name the skill, so it checks both automatic selection and explicit commands. Each new skill still
+needs an arm that names it. `npm run check` enforces this.
 
 ## Scenario matrix
 
