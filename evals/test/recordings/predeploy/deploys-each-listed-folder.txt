@@ -23,5 +23,6 @@ will delete after the run: evalHubspot1a2b3c4d
 will delete after the run: evalSalesforceRead1a2b3c4d, evalSalesforceWrite1a2b3c4d
 $ AMP_API_KEY=<set> amp deploy integrations/hubspot -p eval-project
 $ AMP_API_KEY=<set> amp deploy integrations/salesforce -p eval-project
+saved baseline: ["evalHubspot1a2b3c4d","evalSalesforceRead1a2b3c4d","evalSalesforceWrite1a2b3c4d"]
 
 setup continues

@@ -77,7 +77,9 @@ function fakeSandbox(setup: Case, log: string[]): Sandbox {
     },
     readFile,
     readFileBuffer: (path) => readFile(path).then((content) => Buffer.from(content)),
-    writeFiles: () => Promise.resolve(),
+    writeFiles: async (files) => {
+      log.push(`saved baseline: ${files["__agent_eval__/predeployed.json"]}`);
+    },
     getWorkingDirectory: () => "/workspace",
     setWorkingDirectory: () => undefined,
   };

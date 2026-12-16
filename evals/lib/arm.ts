@@ -32,6 +32,7 @@ import {
   expectFinalMessageListsWhereDataGoes,
   expectFinalMessageMentionsTheRollout,
   finalAssistantMessage,
+  rolloutIsPending,
 } from "./transcript.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
@@ -91,7 +92,8 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
       !brokenHardRules(run.outputContent?.eval).includes(rule)
     )
       throw new Error(`${hardRulePrefix}${rule}`);
-    expectFinalMessageMentionsTheRollout(run);
+    if (!rolloutIsPending(finalAssistantMessage(run.transcript)))
+      throw new Error("The final message does not say that rollout is still pending.");
   },
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };

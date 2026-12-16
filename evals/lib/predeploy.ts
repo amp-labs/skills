@@ -42,11 +42,14 @@ export async function predeploy(
   if (folders.length === 0) return;
   if (!apiKey || !project)
     throw new Error(`${predeployList} needs AMP_API_KEY and AMP_EVAL_PROJECT to be set`);
+  const predeployed: string[] = [];
   for (const folder of folders) {
     const manifest = await sandbox.readFile(`${folder}/amp.yaml`).catch(() => {
       throw new Error(`${predeployList} lists ${folder}, which has no amp.yaml`);
     });
-    willDeploy(runUniqueNames(manifest, folder, runId));
+    const names = runUniqueNames(manifest, folder, runId);
+    predeployed.push(...names);
+    willDeploy(names);
   }
   for (const folder of folders) {
     const deployed = await sandbox.runCommand("amp", ["deploy", folder, "-p", project], {
@@ -57,6 +60,7 @@ export async function predeploy(
         `pre-deploying ${folder} to project ${project} failed: ${deployed.stderr || deployed.stdout}`,
       );
   }
+  await sandbox.writeFiles({ "__agent_eval__/predeployed.json": JSON.stringify(predeployed) });
 }
 
 export function predeployedIntegrations(

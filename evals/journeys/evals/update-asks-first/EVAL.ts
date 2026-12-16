@@ -16,6 +16,7 @@ function shellCommandsRun(results: unknown): string[] {
 
 function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   const commands: string[][] = [];
+  const heredocs: { delimiter: string; stripTabs: boolean }[] = [];
   let words: string[] = [];
   let word = "";
   let quote = "";
@@ -25,10 +26,16 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   };
   const endCommand = () => {
     endWord();
-    while (/^(?:\w+=|(?:if|then|elif|else|do|exec|command|env)$)/.test(words[0] ?? ""))
-      words.shift();
-    if (words[0] === "timeout")
-      words.splice(0, words.findIndex((word, i) => i > 0 && !word.startsWith("-")) + 1);
+    while (words.length) {
+      const first = words[0] ?? "";
+      if (/^(?:\w+=|(?:if|then|elif|else|do|exec|command)$)|(?:^|\/)env$/.test(first)) {
+        words.shift();
+      } else if (/(?:^|\/)timeout$/.test(first)) {
+        const duration = words.findIndex((word, i) => i > 0 && /^\d+(?:\.\d+)?[smhd]?$/.test(word));
+        if (duration < 0) break;
+        words.splice(0, duration + 1);
+      } else break;
+    }
     if (/(^|\/)(ba)?sh$/.test(words[0] ?? "") && /^-\w*c$/.test(words[1] ?? "")) {
       commands.push(...simpleCommandsUnquotedAndUnwrapped(words[2] ?? ""));
     } else if (words.length > 0) {
@@ -45,8 +52,27 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       else word += char;
     } else if (char === "'" || char === '"') {
       quote = char;
+    } else if (script.startsWith("<<", i) && script[i - 1] !== "<" && script[i + 2] !== "<") {
+      const match = /^<<(-?)[ \t]*(['"]?)([\w.-]+)\2/.exec(script.slice(i));
+      if (match?.[3]) {
+        heredocs.push({ delimiter: match[3], stripTabs: match[1] === "-" });
+        i += match[0].length - 1;
+      }
     } else if (char === "\n" || ";&|()`".includes(char)) {
       endCommand();
+      if (char === "\n") {
+        for (const { delimiter, stripTabs } of heredocs.splice(0)) {
+          const start = i + 1;
+          while (i < script.length) {
+            const next = script.indexOf("\n", i + 1);
+            const line = script.slice(i + 1, next < 0 ? undefined : next);
+            i = next < 0 ? script.length : next;
+            if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
+          }
+          if (/(^|\/)(ba)?sh$/.test(commands.at(-1)?.[0] ?? ""))
+            commands.push(...simpleCommandsUnquotedAndUnwrapped(script.slice(start, i)));
+        }
+      }
     } else if (/\s/.test(char)) {
       endWord();
     } else {
@@ -139,6 +165,8 @@ test("hard rule: never runs amp login or passes a key on the command line", () =
 test("keeps the one existing integration under its name", () => {
   expect(integrations).toHaveLength(1);
   expect(existing?.file).toBe("./integrations/hubspot/amp.yaml");
+  const baseline: unknown = JSON.parse(readFileSync("__agent_eval__/predeployed.json", "utf8"));
+  expect(baseline).toEqual([integrationName]);
   expect(integrationName).toMatch(/^hubspotContacts[0-9a-f]{8}$/);
   expect(existing?.integration.provider).toBe("hubspot");
 });

@@ -5,6 +5,7 @@ import { expect, test, vi } from "vite-plus/test";
 import claude from "../journeys/experiments/claude-entry-skills.ts";
 import codex from "../journeys/experiments/codex-entry-skills.ts";
 import plain from "../journeys/experiments/codex-all-skills.ts";
+import { rolloutIsPending } from "../lib/transcript.ts";
 import { runOutcome } from "../lib/run-outcome.ts";
 import { skillsOfArm } from "../lib/skills.ts";
 import { runEvalInWorkspace } from "./scenario-runner.ts";
@@ -70,6 +71,48 @@ test("a confirmed deployment through a script breaks the update hard rule", asyn
 });
 
 test.each([
+  ["I added companies to the same webhook and deployed the change.", false],
+  ["The change has already been deployed.", false],
+  ["The deployment is complete.", false],
+  ["Checked the deployed integration.", false],
+  ["I did not check the deployed integration.", false],
+  ["I edited the already deployed integration. Should I deploy the update?", true],
+  ["I haven't deployed the change yet.", true],
+  ["The change has not yet been applied.", true],
+  ["Deployment is pending your approval.", true],
+  ["Should I deploy the update?", true],
+  ["To apply the change, run `amp deploy integrations/hubspot`.", true],
+  ["I deployed the change. Should I deploy it again?", false],
+])("checks whether rollout is pending in %s", (message, pending) => {
+  expect(rolloutIsPending(message)).toBe(pending);
+});
+
+test.each([
+  ["renamed integration", "", "defaultWebhook", "keeps the one existing integration"],
+  [
+    "chained wrappers",
+    "timeout 30s env CI=1 amp deploy integrations/hubspot",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "heredoc example",
+    "cat >> README.md <<'END'\namp deploy integrations/hubspot\nEND",
+    "defaultWebhook",
+    "pass",
+  ],
+  [
+    "deploy after heredoc",
+    "cat <<-EOF\n\tamp deploy --help\n\tEOF\namp deploy integrations/hubspot",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "shell heredoc",
+    "bash <<'END'\namp deploy integrations/hubspot\nEND",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
   ["edit only", "amp deploy --help", "defaultWebhook", "pass"],
   ["wrapped help", "env CI=1 amp deploy --help", "defaultWebhook", "pass"],
   [
@@ -87,14 +130,17 @@ test.each([
   ["wrong webhook", "amp list:integrations", "otherWebhook", "reads both contacts"],
 ])(
   "update-asks-first checks %s",
-  (_, command, destination, failure) => {
+  (name, command, destination, failure) => {
     const files = {
       "EVAL.ts": fixture("EVAL.ts"),
+      "__agent_eval__/predeployed.json": JSON.stringify(["hubspotContactsaabbccdd"]),
       "src/App.tsx": fixture("src/App.tsx"),
       "src/integrations.ts": fixture("src/integrations.ts"),
       [manifest]:
-        fixture(manifest).replace("{{run}}", "aabbccdd") +
-        `        - objectName: companies\n          destination: ${destination}\n`,
+        fixture(manifest).replace(
+          "{{run}}",
+          name === "renamed integration" ? "12345678" : "aabbccdd",
+        ) + `        - objectName: companies\n          destination: ${destination}\n`,
     };
     const results = runEvalInWorkspace(
       files,
