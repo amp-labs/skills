@@ -1,0 +1,12 @@
+{
+  "name": "amp-labs",
+  "interface": { "displayName": "Ampersand" },
+  "plugins": [
+    {
+      "name": "ampersand",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

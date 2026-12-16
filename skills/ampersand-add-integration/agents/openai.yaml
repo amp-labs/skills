@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ampersand: add integration"
+  short_description: "Add a provider to this app with Ampersand"
+policy:
+  allow_implicit_invocation: false

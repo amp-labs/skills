@@ -1,0 +1,5 @@
+interface:
+  display_name: "Ampersand: customize UI"
+  short_description: "Add or style the Ampersand install UI"
+policy:
+  allow_implicit_invocation: false
