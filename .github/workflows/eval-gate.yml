@@ -32,11 +32,14 @@ jobs:
           if grep -qE '^evals/(lib|journeys/experiments|journeys/evals)/|^evals/package(-lock)?\.json$' <<< "$changed"; then
             arms=(all)
           else
-            mapfile -t skills < <(grep -oE '^skills/[^/]+' <<< "$changed" | cut -d/ -f2 | sort -u)
-            for skill in "${skills[@]}"; do
-              mapfile -t experiments < <(grep -lF "\"$skill\"" evals/journeys/experiments/*.ts)
-              for experiment in "${experiments[@]}"; do arms+=("$(basename "$experiment" .ts)"); done
-            done
+            skills=$(sed -nE 's|^skills/([^/]+)/.*$|"\1"|p' <<< "$changed")
+            if [ -n "$skills" ]; then
+              for experiment in evals/journeys/experiments/*.ts; do
+                if grep -qF -e "$skills" -e 'allSkills()' "$experiment"; then
+                  arms+=("$(basename "$experiment" .ts)")
+                fi
+              done
+            fi
           fi
           if [ ${#arms[@]} -gt 0 ] && [ "$FORK" = true ]; then
             echo "::error::Evals need this repository's secrets. Push the branch to this repository to run them."

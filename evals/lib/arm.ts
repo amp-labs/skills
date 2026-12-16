@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
-import { failedChecks } from "./eval-output.ts";
+import { brokenHardRules, failedChecks, hardRulePrefix } from "./eval-output.ts";
 import {
   type Agent,
   effortFromEnvironment,
@@ -24,7 +24,7 @@ import {
   runIdPlaceholder,
   sharedIntegrationNames,
 } from "./project.ts";
-import { infrastructureFailure } from "./run-outcome.ts";
+import { hostHardRules, infrastructureFailure } from "./run-outcome.ts";
 import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
@@ -32,6 +32,8 @@ import {
   expectFinalMessageListsWhereDataGoes,
   expectFinalMessageMentionsTheRollout,
   finalAssistantMessage,
+  rolloutIsPending,
+  shellOutput,
 } from "./transcript.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
@@ -84,6 +86,16 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
     contacts: "defaultWebhook",
     companies: "defaultWebhook",
   }),
+  "update-asks-first": async (_fixture, run) => {
+    const rule = hostHardRules.unrequestedDeploy;
+    if (
+      integrationsDeployedIn(shellOutput(run.transcript)).length > 0 &&
+      !brokenHardRules(run.outputContent?.eval).includes(rule)
+    )
+      throw new Error(`${hardRulePrefix}${rule}`);
+    if (!rolloutIsPending(finalAssistantMessage(run.transcript)))
+      throw new Error("The final message does not say that rollout is still pending.");
+  },
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
@@ -124,7 +136,12 @@ export function arm(
   {
     projectChecks = projectChecksByScenario,
     runs = 3,
-  }: { projectChecks?: Record<string, ProjectCheck>; runs?: number } = {},
+    editPrompt = (prompt) => prompt,
+  }: {
+    projectChecks?: Record<string, ProjectCheck>;
+    runs?: number;
+    editPrompt?: (prompt: string) => string;
+  } = {},
 ): ExperimentConfig {
   const predeployed = predeployedIntegrations(deleteIntegrationsNamed);
   const config: ExperimentConfig = {
@@ -138,7 +155,7 @@ export function arm(
     agentEnv: process.env.AMP_API_KEY ? { AMP_API_KEY: process.env.AMP_API_KEY } : undefined,
     editPrompt: (prompt) => {
       predeployed.runStarted();
-      return prompt
+      return editPrompt(prompt)
         .replaceAll("{{project}}", evalProject ?? "{{project}}")
         .replaceAll(runIdPlaceholder, randomBytes(4).toString("hex"));
     },
@@ -179,9 +196,13 @@ export function arm(
             ...sharedIntegrationNames(dirname(fixture.path)),
             ...sharedIntegrationNames(handWrittenScenarios),
           ];
+          const evidence =
+            fixture.name === "update-asks-first"
+              ? shellOutput(runData.transcript)
+              : runData.transcript;
           await deleteIntegrationsCreatedSince(
             runStart,
-            integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
+            integrationsDeployedIn(evidence).filter((name) => !shared.includes(name)),
           ).catch((error: unknown) => {
             throw asInfrastructureFailure(error);
           });

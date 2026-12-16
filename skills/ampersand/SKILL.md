@@ -75,13 +75,13 @@ Follow these rules, and read the docs page for the details.
 
 ## Webhook handlers
 
-- Verify the Svix signature against the raw request body with the destination's signing secret,
-  kept in an environment variable. Parse the JSON only after verifying.
-- Most results arrive inline in `result`. When `resultInfo.type` is `url`, GET
-  `resultInfo.downloadUrl`: it returns a JSON array of records in the same shape as `result`, and the
-  URL lasts 7 days.
-- Store records under the message's `groupRef`, and upsert by record ID, since messages can repeat.
-- Return a 2xx once the message is stored, and do slow work afterwards.
+- If the user asks only for a webhook endpoint, implement it in the app. Don't create or deploy an
+  integration or change the destination, even if the project is empty.
+- Verify the Svix signature on the raw body before parsing JSON. Read the destination's signing
+  secret from an environment variable.
+- Use inline `result` unless `resultInfo.type` is `url`. Then GET `resultInfo.downloadUrl` within
+  7 days for a JSON array of the same shape.
+- Upsert by record ID under `groupRef` to handle retries. Return 2xx after storing, before slow work.
 
 ## Report
 

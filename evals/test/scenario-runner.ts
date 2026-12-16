@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +26,7 @@ function verdictsIn(report: unknown): string[] {
 
 export function runEvalInWorkspace(files: Record<string, string>, resultsJson: string): string[] {
   const workspace = mkdtempSync(join(tmpdir(), "scenario-checks-"));
+  symlinkSync(new URL("../node_modules", import.meta.url), join(workspace, "node_modules"), "dir");
   const everyFile = {
     ...files,
     "__agent_eval__/results.json": resultsJson,
