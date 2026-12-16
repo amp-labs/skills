@@ -26,6 +26,7 @@ test("both clients invoke installed skills and the all-skills control keeps plai
     expect(skillsOfArm(codex)).toContain(command);
     expect(codexPrompt).toMatch(new RegExp(`^\\$${command} `));
     expect(plain.editPrompt?.(prompt)).not.toMatch(/^[$/]/);
+    if (name === "receive-webhooks") expect(command).toBe("ampersand");
     if (name === "extend-integration" || name === "update-asks-first") {
       expect(command).toBe("ampersand-update-integration");
       expect(codexPrompt).toBe(`$${command} ${plain.editPrompt?.(prompt)}`);
