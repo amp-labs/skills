@@ -1,11 +1,20 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ampersand",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build and maintain Ampersand integrations with the amp CLI: set up a provider, add the React install UI, receive webhooks, and change or fix an integration.",
-  "author": { "name": "Ampersand", "url": "https://www.ampersand.ai" },
+  "author": {
+    "name": "Ampersand",
+    "url": "https://www.ampersand.ai"
+  },
   "homepage": "https://docs.ampersand.ai",
   "repository": "https://github.com/amp-labs/skills",
   "license": "MIT",
-  "keywords": ["ampersand", "integrations", "amp-cli", "hubspot", "salesforce"]
+  "keywords": [
+    "ampersand",
+    "integrations",
+    "amp-cli",
+    "hubspot",
+    "salesforce"
+  ]
 }
