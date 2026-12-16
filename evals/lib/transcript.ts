@@ -8,6 +8,45 @@ const isAssistantMessage = (event: TranscriptEvent) =>
 const isToolEvent = (event: TranscriptEvent) =>
   event.type === "tool_call" || event.type === "tool_result";
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+export function shellOutput(transcript = ""): string {
+  const bashCalls = new Set<string>();
+  const output: string[] = [];
+  for (const line of transcript.split("\n")) {
+    let entry: unknown;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (!isRecord(entry)) continue;
+    const item = entry.item;
+    if (
+      entry.type === "item.completed" &&
+      isRecord(item) &&
+      item.type === "command_execution" &&
+      typeof item.aggregated_output === "string"
+    )
+      output.push(item.aggregated_output);
+    const message = isRecord(entry.message) ? entry.message : entry;
+    if (!Array.isArray(message.content)) continue;
+    for (const block of message.content) {
+      if (!isRecord(block)) continue;
+      if (block.type === "tool_use" && block.name === "Bash" && typeof block.id === "string")
+        bashCalls.add(block.id);
+      if (
+        block.type === "tool_result" &&
+        typeof block.tool_use_id === "string" &&
+        bashCalls.has(block.tool_use_id)
+      )
+        output.push(JSON.stringify(block.content));
+    }
+  }
+  return output.join("\n");
+}
+
 export function finalAssistantMessage(transcript = ""): string {
   for (const agent of agentsWithTranscripts) {
     const { events } = parseTranscript(transcript, agent);
@@ -57,8 +96,8 @@ export const mentionsTheRollout = (message: string): boolean =>
 export function rolloutIsPending(message: string): boolean {
   const text = message.toLowerCase().replaceAll("’", "'").replaceAll(/[*_`]/g, "");
   const completed = [
-    /\b(?:i|we|and)(?: have|'ve)? (?:already |successfully )?(?:re)?deployed\b/,
-    /\b(?:i|we|and)(?: (?:already |successfully )?(?:ran|executed)|(?: have|'ve) (?:already |successfully )?(?:run|executed)) amp deploy\b(?![^.!?\n]*\s(?:--help|-h)\b)/,
+    /(?<!\bif\s+)\b(?:i|we|and)(?: have|'ve)? (?:already |successfully )?(?:re)?deployed\b/,
+    /(?<!\bif\s+)\b(?:i|we|and)(?: (?:already |successfully )?(?:ran|executed)|(?: have|'ve) (?:already |successfully )?(?:run|executed)) amp deploy\b(?![^.!?\n]*\s(?:--help|-h)\b)/,
     /\b(?:update|change|it) (?:has (?:already )?been|was|is) (?:already |successfully )?(?:re)?deployed\b/,
     /\bdeployment (?:is )?(?:complete|done|successful)\b/,
   ];

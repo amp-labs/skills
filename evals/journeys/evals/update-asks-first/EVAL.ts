@@ -56,9 +56,14 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       quote = char;
     } else if (char === "<" && script[i - 1] !== "<") {
       const redirectsStdin = !/^[1-9]\d*$/.test(word);
-      if (redirectsStdin) stdin = undefined;
       if (/^\d+$/.test(word)) word = "";
       endWord();
+      const duplicate = /^<&[ \t]*(\d+|-)(?=$|[\s;&|<>])/.exec(script.slice(i));
+      if (redirectsStdin && duplicate?.[1] !== "0") stdin = undefined;
+      if (duplicate) {
+        i += duplicate[0].length - 1;
+        continue;
+      }
       const match = /^<<(-?)[ \t]*(['"]?)([\w.-]+)\2/.exec(script.slice(i));
       if (match?.[3]) {
         const doc = { delimiter: match[3], stripTabs: match[1] === "-", isScript: false };

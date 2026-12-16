@@ -33,6 +33,7 @@ import {
   expectFinalMessageMentionsTheRollout,
   finalAssistantMessage,
   rolloutIsPending,
+  shellOutput,
 } from "./transcript.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
@@ -88,7 +89,7 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
   "update-asks-first": async (_fixture, run) => {
     const rule = hostHardRules.unrequestedDeploy;
     if (
-      integrationsDeployedIn(run.transcript).length > 0 &&
+      integrationsDeployedIn(shellOutput(run.transcript)).length > 0 &&
       !brokenHardRules(run.outputContent?.eval).includes(rule)
     )
       throw new Error(`${hardRulePrefix}${rule}`);
@@ -195,9 +196,13 @@ export function arm(
             ...sharedIntegrationNames(dirname(fixture.path)),
             ...sharedIntegrationNames(handWrittenScenarios),
           ];
+          const evidence =
+            fixture.name === "update-asks-first"
+              ? shellOutput(runData.transcript)
+              : runData.transcript;
           await deleteIntegrationsCreatedSince(
             runStart,
-            integrationsDeployedIn(runData.transcript).filter((name) => !shared.includes(name)),
+            integrationsDeployedIn(evidence).filter((name) => !shared.includes(name)),
           ).catch((error: unknown) => {
             throw asInfrastructureFailure(error);
           });
