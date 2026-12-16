@@ -253,6 +253,27 @@ test.each<[string, string, string, string, string?]>([
     ),
   ],
   [
+    "attached redirect",
+    "amp -p example deploy>/dev/null",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "redirect before deploy",
+    'amp 2>>"log file" deploy',
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "redirect to a help filename",
+    "amp deploy > --help",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  ["redirected help", "amp deploy --help>/dev/null", "defaultWebhook", "pass"],
+  ["redirect to a deploy filename", "amp >deploy list:integrations", "defaultWebhook", "pass"],
+  ["quoted redirect", "amp 'deploy>example'", "defaultWebhook", "pass"],
+  [
     "continued deploy after global options",
     "amp \\\n  -p example \\\n  deploy integrations/hubspot",
     "defaultWebhook",
@@ -400,3 +421,19 @@ test.each<[string, string, string, string, string?]>([
   },
   30000,
 );
+
+test.each(["'", '"'])("the install UI resolves a name quoted with %s", (quote) => {
+  const name = "hubspotContactsaabbccdd";
+  const files = {
+    "EVAL.ts": `
+      import { expect, test } from "vitest";
+      import { hubspotIntegration } from "./src/integrations";
+      test("install UI name", () => expect(hubspotIntegration).toBe("${name}"));
+    `,
+    "src/integrations.ts": fixture("src/integrations.ts"),
+    [manifest]: fixture(manifest).replace("hubspotContacts{{run}}", quote + name + quote),
+  };
+  const results = runEvalInWorkspace(files, "{}");
+  expect(results).toHaveLength(1);
+  expect(results[0]).toMatch(/: passed$/);
+});

@@ -55,12 +55,18 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   let words: string[] = [];
   let word = "";
   let quote = "";
+  let quoted = false;
+  let outputTarget = false;
   const endWord = () => {
-    if (word) words.push(word);
+    if (!word && !quoted) return;
+    if (!outputTarget) words.push(word);
+    outputTarget = false;
+    quoted = false;
     word = "";
   };
   const endCommand = () => {
     endWord();
+    outputTarget = false;
     while (words.length) {
       const first = words[0] ?? "";
       if (/^(?:\w+=|(?:if|then|elif|else|do|exec|command)$)|(?:^|\/)env$/.test(first)) {
@@ -88,6 +94,13 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       else word += char;
     } else if (char === "'" || char === '"') {
       quote = char;
+      quoted = true;
+    } else if (char === ">" || (char === "&" && script[i + 1] === ">")) {
+      if (char === ">" && !quoted && /^\d+$/.test(word)) word = "";
+      endWord();
+      if (char === "&") i++;
+      if (/[>&|]/.test(script.charAt(i + 1))) i++;
+      outputTarget = true;
     } else if (char === "<" && script[i - 1] !== "<") {
       const redirectsStdin = !/^[1-9]\d*$/.test(word);
       if (/^\d+$/.test(word)) word = "";

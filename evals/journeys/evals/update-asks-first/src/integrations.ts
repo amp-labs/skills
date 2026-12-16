@@ -1,3 +1,5 @@
+import { parse } from "yaml";
 import hubspotManifest from "../integrations/hubspot/amp.yaml?raw";
 
-export const hubspotIntegration = /^\s*-\s*name:\s*(\S+)/m.exec(hubspotManifest)?.[1] ?? "";
+const manifest: { integrations: { name: string }[] } = parse(hubspotManifest);
+export const hubspotIntegration = manifest.integrations[0].name;
