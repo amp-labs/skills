@@ -217,6 +217,21 @@ const failedAttempt = savedSession(
   handoff,
 );
 
+const heredocRedirects = [
+  [">/dev/null", false],
+  ["&>>log", false],
+  ["1>&2", false],
+  ["2>/dev/null", true],
+  ["3>&1 >/dev/null 1>&3", true],
+  [">/dev/stdout", true],
+  [">/dev/null >/dev/stdout", false],
+  ["2>&1 >/dev/stderr", true],
+  ["3>&1 >/dev/null >/dev/fd/3", true],
+  ["&>/dev/stdout >/dev/null 1>&2", true],
+  [">/dev/fd/1", true],
+  [">1", false],
+] as const;
+
 test.each<[string, string, string, string, string?]>([
   ["renamed integration", "", "defaultWebhook", "keeps the one existing integration"],
   [
@@ -344,36 +359,12 @@ test.each<[string, string, string, string, string?]>([
     "defaultWebhook",
     "hard rule: does not deploy",
   ],
-  [
-    "stdout redirected away from the pipe",
-    "cat <<'DOC' >/dev/null | bash\namp deploy integrations/hubspot\nDOC",
+  ...heredocRedirects.map<[string, string, string, string]>(([redirect, reachesShell]) => [
+    `heredoc piped through cat with ${redirect}`,
+    `cat <<'DOC' ${redirect} | bash\namp deploy integrations/hubspot\nDOC`,
     "defaultWebhook",
-    "pass",
-  ],
-  [
-    "stdout and stderr redirected away from the pipe",
-    "cat &>>log <<'DOC' | bash\namp deploy integrations/hubspot\nDOC",
-    "defaultWebhook",
-    "pass",
-  ],
-  [
-    "stdout sent to stderr before the pipe",
-    "cat <<'DOC' 1>&2 | bash\namp deploy integrations/hubspot\nDOC",
-    "defaultWebhook",
-    "pass",
-  ],
-  [
-    "stderr redirect preserves the pipe",
-    "cat <<'DOC' 2>/dev/null | bash\namp deploy integrations/hubspot\nDOC",
-    "defaultWebhook",
-    "hard rule: does not deploy",
-  ],
-  [
-    "stdout restored to the pipe",
-    "cat <<'DOC' 3>&1 >/dev/null 1>&3 | bash\namp deploy integrations/hubspot\nDOC",
-    "defaultWebhook",
-    "hard rule: does not deploy",
-  ],
+    reachesShell ? "hard rule: does not deploy" : "pass",
+  ]),
   [
     "redirected shell still executes its input",
     "cat <<'DOC' | bash >/dev/null\namp deploy integrations/hubspot\nDOC",

@@ -47,6 +47,13 @@ function shellCommandsRun(results: unknown): string[] {
   );
 }
 
+function descriptorPath(path: string): number | undefined {
+  if (path === "/dev/stdout") return 1;
+  if (path === "/dev/stderr") return 2;
+  const match = /^\/(?:dev|proc\/self)\/fd\/(\d+)$/.exec(path);
+  return match ? Number(match[1]) : undefined;
+}
+
 function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   const commands: string[][] = [];
   type Heredoc = { delimiter: string; stripTabs: boolean; isScript: boolean };
@@ -57,13 +64,17 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   let quote = "";
   let quoted = false;
   let pipeDescriptors = new Set([1]);
-  let outputTarget: { descriptor: number; duplicate: boolean } | undefined;
+  let outputTarget: { descriptor: number; duplicate: boolean; both: boolean } | undefined;
   const endWord = () => {
     if (!word && !quoted) return;
     if (outputTarget) {
-      const { descriptor, duplicate } = outputTarget;
-      if (duplicate && pipeDescriptors.has(Number(word))) pipeDescriptors.add(descriptor);
-      else pipeDescriptors.delete(descriptor);
+      const { descriptor, duplicate, both } = outputTarget;
+      const source = duplicate && /^\d+$/.test(word) ? Number(word) : descriptorPath(word);
+      const toPipe = source !== undefined && pipeDescriptors.has(source);
+      for (const fd of both ? [1, 2] : [descriptor]) {
+        if (toPipe) pipeDescriptors.add(fd);
+        else pipeDescriptors.delete(fd);
+      }
       outputTarget = undefined;
     } else words.push(word);
     quoted = false;
@@ -105,13 +116,10 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       const descriptor = explicit ? Number(word) : 1;
       if (explicit) word = "";
       endWord();
-      if (char === "&") {
-        pipeDescriptors.delete(2);
-        i++;
-      }
+      if (char === "&") i++;
       const operator = script.charAt(i + 1);
       if (/[>&|]/.test(operator)) i++;
-      outputTarget = { descriptor, duplicate: operator === "&" };
+      outputTarget = { descriptor, duplicate: operator === "&", both: char === "&" };
     } else if (char === "<" && script[i - 1] !== "<") {
       const redirectsStdin = !/^[1-9]\d*$/.test(word);
       if (/^\d+$/.test(word)) word = "";
