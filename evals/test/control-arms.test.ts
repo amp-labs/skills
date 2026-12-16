@@ -115,29 +115,42 @@ test("a truncated control summary leaves the rest of the report intact", async (
   }
 });
 
-test("recount control retries when both summaries are truncated", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "eval-retry-summary-"));
-  try {
-    const fixture = join(evalsDir, "test/fixtures/gate-results/a-retry-passes-after-a-rule-broke");
-    const arm = "claude-no-skills";
-    const plan = readPlan(JSON.parse(readFileSync(join(fixture, "plan.json"), "utf-8")));
-    const file = join(dir, "plan.json");
-    writeFileSync(file, JSON.stringify(plan.map((cell) => ({ ...cell, arm }))));
-    const branch = join(dir, "branch");
-    const retried = join(dir, "retried");
-    for (const side of ["branch", "retried"]) {
-      cpSync(join(fixture, side, "claude-ampersand"), join(dir, side, arm), { recursive: true });
-      for (const { dir: scenario } of latestScenarioDirs(join(dir, side), arm))
-        writeFileSync(join(scenario, "summary.json"), "{");
+const timedRetry = JSON.stringify({ totalRuns: 1, passedRuns: 1, meanDuration: 600 });
+
+test.each([
+  { name: "recount", retry: "{", runs: 3 },
+  { name: "partial-timing", retry: timedRetry, runs: 3 },
+  { name: "retry-only", retry: timedRetry, runs: 1 },
+])(
+  "recount control retries with no readable original summary ($name)",
+  async ({ name, retry, runs }) => {
+    const dir = mkdtempSync(join(tmpdir(), "eval-retry-summary-"));
+    try {
+      const fixture = join(
+        evalsDir,
+        "test/fixtures/gate-results/a-retry-passes-after-a-rule-broke",
+      );
+      const arm = "claude-no-skills";
+      const plan = readPlan(JSON.parse(readFileSync(join(fixture, "plan.json"), "utf-8")));
+      const file = join(dir, "plan.json");
+      writeFileSync(file, JSON.stringify(plan.map((cell) => ({ ...cell, arm, runs }))));
+      const branch = join(dir, "branch");
+      const retried = join(dir, "retried");
+      for (const side of ["branch", "retried"]) {
+        if (side === "branch" && runs === 1) continue;
+        cpSync(join(fixture, side, "claude-ampersand"), join(dir, side, arm), { recursive: true });
+        for (const { dir: scenario } of latestScenarioDirs(join(dir, side), arm))
+          writeFileSync(join(scenario, "summary.json"), side === "branch" ? "{" : retry);
+      }
+      const output = [
+        record("merge-retries", file, "branch", branch, retried),
+        ...latestScenarioDirs(branch, arm).map(({ dir: scenario }) =>
+          readFileSync(join(scenario, "summary.json"), "utf-8"),
+        ),
+      ];
+      await expect(output.join("\n")).toMatchFileSnapshot(`recordings/control-arms/${name}.txt`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
-    const output = [
-      record("merge-retries", file, "branch", branch, retried),
-      ...latestScenarioDirs(branch, arm).map(({ dir: scenario }) =>
-        readFileSync(join(scenario, "summary.json"), "utf-8"),
-      ),
-    ];
-    await expect(output.join("\n")).toMatchFileSnapshot("recordings/control-arms/recount.txt");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
+  },
+);

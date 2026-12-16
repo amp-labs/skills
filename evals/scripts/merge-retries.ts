@@ -27,6 +27,8 @@ function recount(scenarioDir: string, retriedSummary: string, reportOnly: boolea
     readSummary(join(scenarioDir, "summary.json"), reportOnly) ??
     readSummary(retriedSummary, reportOnly);
   const totalRuns = runs.length;
+  if (reportOnly && isRecord(summary) && summary.totalRuns !== totalRuns)
+    delete summary.meanDuration;
   const counts = {
     totalRuns,
     passedRuns,

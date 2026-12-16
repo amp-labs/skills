@@ -1,0 +1,12 @@
+merge-retries
+exit code: 0
+stdout:
+
+stderr:
+
+{
+  "totalRuns": 1,
+  "passedRuns": 1,
+  "meanDuration": 600,
+  "passRate": "100%"
+}
