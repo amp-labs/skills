@@ -9,7 +9,13 @@ import {
   judge,
 } from "../lib/collapse.ts";
 import type { Counts } from "../lib/fisher.ts";
-import { type CheckedRun, checkPlannedRuns, isInvalid } from "../lib/gate.ts";
+import {
+  type CheckedRun,
+  checkPlannedRuns,
+  countsTowardGate,
+  isControl,
+  isInvalid,
+} from "../lib/gate.ts";
 import { readPlan } from "../lib/plan.ts";
 
 type Verdict = "pass" | "broke" | "invalid";
@@ -95,6 +101,38 @@ function collapses(judged: Judged[], rerun: boolean): string[] {
   ];
 }
 
+function controlReport(controls: CheckedRun[]): string[] {
+  if (controls.length === 0) return [];
+  const invalid = controls.filter(isInvalid);
+  const problems = new Map<string, number>();
+  for (const { side, arm, model, outcome } of invalid) {
+    const key = `${side} · ${arm} · ${model} · ${outcome}`;
+    problems.set(key, (problems.get(key) ?? 0) + 1);
+  }
+  const violationCount = controls.reduce((sum, run) => sum + run.hardRules.length, 0);
+  return [
+    "",
+    "<details>",
+    `<summary>No-skill controls (report only) · ${violationCount} hard-rule violations · ${invalid.length} unusable runs</summary>`,
+    "",
+    ...violations(
+      controls.filter((run) => run.side === "branch"),
+      "this branch",
+      "reported only",
+    ),
+    "",
+    ...violations(
+      controls.filter((run) => run.side === "main"),
+      "main",
+      "reported only",
+    ),
+    "",
+    ...[...problems].map(([problem, count]) => `- ${problem} (${count})`),
+    "",
+    "</details>",
+  ];
+}
+
 const skillsIdenticalFlag = "--skills-identical";
 const args = process.argv.slice(2);
 const skillsIdentical = args.includes(skillsIdenticalFlag);
@@ -109,7 +147,9 @@ if (!planFile || !branchResults || !mainResults || !confirmedBranch || !confirme
 }
 
 const plan = readPlan(JSON.parse(readFileSync(planFile, "utf-8")));
-const runs = checkPlannedRuns(plan, { branch: branchResults, main: mainResults });
+const planned = checkPlannedRuns(plan, { branch: branchResults, main: mainResults });
+const runs = planned.filter(countsTowardGate);
+const controls = planned.filter((run) => isControl(run.arm));
 const flags = collapseFlags(runs);
 const rerun = !brokeAHardRule(runs);
 const confirmed = rerun
@@ -125,7 +165,7 @@ const branch = all.filter((run) => run.side === "branch");
 const main = all.filter((run) => run.side === "main");
 const invalid = all.filter(isInvalid);
 const verdict = verdictOf(
-  branch.some((run) => run.hardRules.length > 0) || judged.some((each) => rerun && each.collapsed),
+  brokeAHardRule(all) || judged.some((each) => rerun && each.collapsed),
   invalid,
 );
 
@@ -135,12 +175,18 @@ const report = [
   ...(skillsIdentical
     ? ["Skills are identical on both sides; this run checks the eval code, not a skill change.", ""]
     : []),
-  ...violations(branch, "this branch", "which fail the gate"),
-  "",
-  ...violations(main, "main", "reported only"),
-  "",
-  ...collapses(judged, rerun),
-  ...invalidRuns(invalid),
+  ...(controls.length > 0 ? ["Only runs with skills count toward the gate.", ""] : []),
+  ...(runs.length === 0 && controls.length > 0
+    ? ["No runs with skills were planned."]
+    : [
+        ...violations(branch, "this branch", "which fail the gate"),
+        "",
+        ...violations(main, "main", "reported only"),
+        "",
+        ...collapses(judged, rerun),
+        ...invalidRuns(invalid),
+      ]),
+  ...controlReport(controls),
 ];
 process.stdout.write(`${report.join("\n")}\n`);
 if (verdict !== "pass") process.exitCode = 1;

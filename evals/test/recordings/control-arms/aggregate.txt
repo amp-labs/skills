@@ -1,0 +1,18 @@
+compare-results
+exit code: 0
+stdout:
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex-no-skills | 27/27 | 3/9 | 0.000 | **dropped** (report only) | - | - → 31.2s | - | - |
+
+stderr:
+
+compare-results
+exit code: 1
+stdout:
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex-no-skills | 27/27 | 3/9 | 0.000 | **dropped** (report only) | - | - → 31.2s | - | - |
+| codex-ampersand | 27/27 | 3/9 | 0.000 | **dropped** | - | - → 31.2s | - | - |
+
+stderr:

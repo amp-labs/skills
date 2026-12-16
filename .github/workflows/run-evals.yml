@@ -101,6 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: evals
+    continue-on-error: &control ${{ matrix.arm == 'claude-no-skills' || matrix.arm == 'codex-no-skills' }}
     strategy:
       fail-fast: false
       matrix:
@@ -244,6 +245,7 @@ jobs:
   retry:
     name: retry (${{ matrix.side }}, ${{ matrix.arm }}, ${{ matrix.models }})
     needs: [plan, retries]
+    continue-on-error: *control
     if: always() && needs.retries.outputs.retries != '' && needs.retries.outputs.retries != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -439,11 +441,11 @@ jobs:
             (cd evals && node scripts/compare-results.ts journeys/results "$RUNNER_TEMP/main/journeys/results" "${branch_arms[@]}") >> summary.md || echo "DROPPED=1" >> "$GITHUB_ENV"
           fi
           printf '\n### This branch\n' >> summary.md
-          (cd evals && node scripts/summarize-results.ts journeys/results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+          (cd evals && node scripts/summarize-results.ts --gate journeys/results "${branch_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           if [ -n "$MAIN_ARMS" ]; then
             read -ra main_arms <<< "$MAIN_ARMS"
             printf '\n### main\n' >> summary.md
-            (cd evals && node scripts/summarize-results.ts "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
+            (cd evals && node scripts/summarize-results.ts --gate "$RUNNER_TEMP/main/journeys/results" "${main_arms[@]}") >> summary.md || echo "MISSING_RESULTS=1" >> "$GITHUB_ENV"
           fi
           cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
@@ -474,10 +476,10 @@ jobs:
       - name: Fail unless the verdict is pass
         run: test -z "$GATE_FAILED"
 
-      - name: Fail if an arm produced no results
+      - name: Fail if a skills arm produced no results
         run: test -z "$MISSING_RESULTS"
 
-      - name: Fail if an arm passed significantly less than on main
+      - name: Fail if a skills arm passed significantly less than on main
         run: test -z "$DROPPED"
 
       - id: done

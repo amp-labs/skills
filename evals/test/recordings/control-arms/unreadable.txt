@@ -1,0 +1,27 @@
+compare-results
+exit code: 0
+stdout:
+| Arm | main | branch | p | Verdict | Not compared | Mean time, main → branch | Mean tokens, main → branch | Mean tool calls, main → branch |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| codex-no-skills | 1/1 | 1/1 | 1.000 | ok (report only) | 1 unreadable, 1 on main | 60.0s → 60.0s | - | 5.0 → 5.0 |
+| codex-all-skills | 2/2 | 2/2 | 1.000 | ok | - | 60.0s → 60.0s | - | 5.0 → 5.0 |
+
+stderr:
+
+summarize-results
+exit code: 0
+stdout:
+No-skill controls are reported only.
+
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+| new-user-starter | codex-no-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+| deploy-integration | codex-no-skills | gpt-6.2-sol | unreadable summary | - | - | - |
+| deploy-integration | codex-all-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+| new-user-starter | codex-all-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+
+stderr:
+
+compare-results exit code: 1, parse error: true
+summarize-results exit code: 1, parse error: true
+summarize-results exit code: 1, parse error: true

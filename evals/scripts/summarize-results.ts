@@ -10,6 +10,7 @@ import {
   onlyModelRun,
   seconds,
 } from "../lib/results.ts";
+import { countsTowardGate, isControl } from "../lib/gate.ts";
 import { scheduledModels } from "../lib/tier-plan.ts";
 
 type Row = {
@@ -59,13 +60,21 @@ async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
   if (plannedModels !== undefined && scheduledModels(arm, plannedModels).length === 0) return [];
   const experiment = await experimentOf(arm);
   const plannedRuns = repetitions === undefined ? 0 : experiment.runs * repetitions;
-  const rows = latestResults(resultsDir, arm).map(({ passedRuns, totalRuns, ...result }) => ({
+  const unreadable: Row[] = [];
+  const rows = latestResults(
+    resultsDir,
+    arm,
+    gate && isControl(arm)
+      ? (where) => unreadable.push({ ...where, result: "unreadable summary", ...unmeasured })
+      : undefined,
+  ).map(({ passedRuns, totalRuns, ...result }) => ({
     ...result,
     result:
       totalRuns < plannedRuns
         ? `${passedRuns}/${totalRuns}, missing ${plannedRuns - totalRuns}`
         : `${passedRuns}/${totalRuns}`,
   }));
+  rows.push(...unreadable);
   if (rows.length === 0)
     return [{ arm, modelDir: "", scenario: "", result: "no results", ...unmeasured }];
   const narrowedTo = onlyModelRun(resultsDir, arm);
@@ -80,15 +89,19 @@ async function armRows(resultsDir: string, arm: string): Promise<Row[]> {
   return [...rows, ...missing];
 }
 
-const [resultsDir = "results", ...arms] = process.argv.slice(2);
+const gate = process.argv[2] === "--gate";
+const [resultsDir = "results", ...arms] = process.argv.slice(gate ? 3 : 2);
 if (arms.length === 0) {
   process.stderr.write("Name at least one arm to summarize.\n");
   process.exit(1);
 }
 const rows = (await Promise.all(arms.map((arm) => armRows(resultsDir, arm)))).flat();
-const incomplete = rows.some((row) => /^no results$|missing/.test(row.result));
+const incomplete = rows.some(
+  (row) => (!gate || countsTowardGate(row)) && /^no results$|missing/.test(row.result),
+);
 
 const table = [
+  ...(gate && arms.some(isControl) ? ["No-skill controls are reported only.", ""] : []),
   "| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |",
   "| --- | --- | --- | --- | --- | --- | --- |",
   ...rows.map(

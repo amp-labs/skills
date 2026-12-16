@@ -1,0 +1,12 @@
+$ node scripts/summarize-results.ts --gate test/fixtures/single-model-results codex-ampersand codex-no-skills
+exit code: 1
+stdout:
+No-skill controls are reported only.
+
+| Scenario | Arm | Model | Passed | Mean time | Mean tokens | Mean tool calls |
+| --- | --- | --- | --- | --- | --- | --- |
+|  | codex-ampersand |  | no results | - | - | - |
+| deploy-integration | codex-no-skills | gpt-6.2-sol | 1/1 | 60.0s | - | 5.0 |
+| new-user-starter | codex-no-skills | gpt-6.2-sol | missing | - | - | - |
+
+stderr:

@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { checkPlannedRuns, isInvalid } from "../lib/gate.ts";
+import { checkPlannedRuns, isControl, isInvalid } from "../lib/gate.ts";
 import { isSide, readPlan } from "../lib/plan.ts";
-import { directories, everyRun, latestScenarioDirs } from "../lib/results.ts";
+import { directories, everyRun, latestScenarioDirs, readSummary } from "../lib/results.ts";
 import { packedOutcome, runOutcome } from "../lib/run-outcome.ts";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -20,11 +20,15 @@ function passed(runDir: string): boolean {
   return outcome === "passed";
 }
 
-function recount(scenarioDir: string, retriedSummary: string): void {
+function recount(scenarioDir: string, retriedSummary: string, reportOnly: boolean): void {
   const runs = directories(scenarioDir).filter((name) => /^run-\d+$/.test(name));
   const passedRuns = runs.filter((run) => passed(join(scenarioDir, run))).length;
-  const summary = readJson(join(scenarioDir, "summary.json")) ?? readJson(retriedSummary);
+  const summary =
+    readSummary(join(scenarioDir, "summary.json"), reportOnly) ??
+    readSummary(retriedSummary, reportOnly);
   const totalRuns = runs.length;
+  if (reportOnly && isRecord(summary) && summary.totalRuns !== totalRuns)
+    delete summary.meanDuration;
   const counts = {
     totalRuns,
     passedRuns,
@@ -73,5 +77,5 @@ for (const cell of plan) {
     rmSync(join(scenarioDir, slot), { recursive: true, force: true });
     renameSync(replacement.dir, join(scenarioDir, slot));
   });
-  recount(scenarioDir, join(dirname(firstRetried.dir), "summary.json"));
+  recount(scenarioDir, join(dirname(firstRetried.dir), "summary.json"), isControl(cell.arm));
 }

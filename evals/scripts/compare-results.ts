@@ -8,6 +8,7 @@ import {
   seconds,
 } from "../lib/results.ts";
 import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
+import { countsTowardGate, isControl } from "../lib/gate.ts";
 
 const significance = 0.05;
 
@@ -19,6 +20,7 @@ type Comparison = {
   branch: Counts;
   mainCosts: Costs;
   branchCosts: Costs;
+  unreadable: number;
   mainWorkloads: number;
   branchWorkloads: number;
   onlyOnBranch: number;
@@ -43,8 +45,14 @@ const costs = (results: ScenarioResult[]): Costs => ({
 });
 
 function compare(branchDir: string, mainDir: string, arm: string): Comparison {
-  const mainResults = latestResults(mainDir, arm);
-  const branchResults = latestResults(branchDir, arm);
+  let unreadable = 0;
+  const onUnreadable = isControl(arm)
+    ? () => {
+        unreadable++;
+      }
+    : undefined;
+  const mainResults = latestResults(mainDir, arm, onUnreadable);
+  const branchResults = latestResults(branchDir, arm, onUnreadable);
   const onMain = new Set(mainResults.map(workload));
   const onBranch = new Set(branchResults.map(workload));
   const inBoth = (result: ScenarioResult): boolean =>
@@ -57,6 +65,7 @@ function compare(branchDir: string, mainDir: string, arm: string): Comparison {
     branch: totals(sharedBranch),
     mainCosts: costs(sharedMain),
     branchCosts: costs(sharedBranch),
+    unreadable,
     mainWorkloads: onMain.size,
     branchWorkloads: onBranch.size,
     onlyOnBranch: onBranch.size - sharedBranch.length,
@@ -76,8 +85,9 @@ function verdict(comparison: Comparison, p: number | null): string {
   return "ok";
 }
 
-function notCompared({ onlyOnBranch, onlyOnMain }: Comparison): string {
+function notCompared({ onlyOnBranch, onlyOnMain, unreadable }: Comparison): string {
   const parts: string[] = [];
+  if (unreadable) parts.push(`${unreadable} unreadable`);
   if (onlyOnBranch > 0) parts.push(`${onlyOnBranch} on this branch`);
   if (onlyOnMain > 0) parts.push(`${onlyOnMain} on main`);
   return parts.join(", ") || "-";
@@ -105,7 +115,8 @@ const rows = arms.map((arm) => {
     comparison.main.total && comparison.branch.total
       ? probabilityOfDropAtLeastThisLarge(comparison.main, comparison.branch)
       : null;
-  return { ...comparison, p, verdict: verdict(comparison, p) };
+  const label = isControl(arm) ? " (report only)" : "";
+  return { ...comparison, p, verdict: verdict(comparison, p) + label };
 });
 
 const table = [
@@ -117,4 +128,5 @@ const table = [
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);
-if (rows.some((row) => row.p !== null && row.p < significance)) process.exitCode = 1;
+if (rows.some((row) => countsTowardGate(row) && row.p !== null && row.p < significance))
+  process.exitCode = 1;
