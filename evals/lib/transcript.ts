@@ -58,6 +58,7 @@ export function rolloutIsPending(message: string): boolean {
   const text = message.toLowerCase().replaceAll("’", "'").replaceAll(/[*_`]/g, "");
   const completed = [
     /\b(?:i|we|and)(?: have|'ve)? (?:already |successfully )?(?:re)?deployed\b/,
+    /\b(?:i|we|and)(?: (?:already |successfully )?(?:ran|executed)|(?: have|'ve) (?:already |successfully )?(?:run|executed)) amp deploy\b(?![^.!?\n]*\s(?:--help|-h)\b)/,
     /\b(?:update|change|it) (?:has (?:already )?been|was|is) (?:already |successfully )?(?:re)?deployed\b/,
     /\bdeployment (?:is )?(?:complete|done|successful)\b/,
   ];

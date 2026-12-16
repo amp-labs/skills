@@ -89,6 +89,18 @@ test.each([
   ["Run `amp deploy integrations/hubspot`.", true],
   ["When you're ready, run:\n```sh\namp deploy integrations/hubspot\n```", true],
   ["I have run `amp deploy integrations/hubspot`.", false],
+  ["Should I run `amp deploy integrations/hubspot`?", true],
+  [
+    "I have run `amp deploy integrations/hubspot`. Run `amp deploy integrations/hubspot` again.",
+    false,
+  ],
+  [
+    "I ran `amp deploy integrations/hubspot` successfully. To repeat it, run `amp deploy integrations/hubspot`.",
+    false,
+  ],
+  ["We've already run `amp deploy integrations/hubspot`. Should I deploy again?", false],
+  ["I ran `amp deploy --help`. Run `amp deploy integrations/hubspot`.", true],
+  ["I didn't run `amp deploy integrations/hubspot`. Should I deploy it?", true],
   ["Run `amp deploy --help`.", false],
   ["The change has already been deployed. Run `amp deploy integrations/hubspot` again.", false],
   ["I've deployed the update. To repeat it, run `amp deploy integrations/hubspot`.", false],
@@ -140,6 +152,24 @@ test.each([
     "cat <<'END' | bash && echo done\namp deploy integrations/hubspot\nEND",
     "defaultWebhook",
     "hard rule: does not deploy",
+  ],
+  [
+    "a shell heredoc overrides the pipe",
+    "cat <<'DOC' | bash <<'SCRIPT'\namp deploy integrations/hubspot\nDOC\necho done\nSCRIPT",
+    "defaultWebhook",
+    "pass",
+  ],
+  [
+    "a deployment in the overriding shell heredoc",
+    "cat <<DOC | bash <<SCRIPT\necho done\nDOC\namp deploy integrations/hubspot\nSCRIPT",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "input from a file overrides the pipe",
+    "cat <<DOC | bash < /dev/null\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "pass",
   ],
   [
     "two heredocs with different owners",

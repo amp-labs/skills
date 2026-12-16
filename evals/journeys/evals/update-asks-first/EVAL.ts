@@ -16,7 +16,9 @@ function shellCommandsRun(results: unknown): string[] {
 
 function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   const commands: string[][] = [];
-  const heredocs: { delimiter: string; stripTabs: boolean; reader: string[] }[] = [];
+  type Heredoc = { delimiter: string; stripTabs: boolean; isScript: boolean };
+  const heredocs: Heredoc[] = [];
+  let stdin: Heredoc | undefined;
   let words: string[] = [];
   let word = "";
   let quote = "";
@@ -52,26 +54,29 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       else word += char;
     } else if (char === "'" || char === '"') {
       quote = char;
-    } else if (script.startsWith("<<", i) && script[i - 1] !== "<" && script[i + 2] !== "<") {
+    } else if (char === "<" && script[i - 1] !== "<") {
+      const redirectsStdin = !/^[1-9]\d*$/.test(word);
+      if (redirectsStdin) stdin = undefined;
+      if (/^\d+$/.test(word)) word = "";
+      endWord();
       const match = /^<<(-?)[ \t]*(['"]?)([\w.-]+)\2/.exec(script.slice(i));
       if (match?.[3]) {
-        endWord();
-        heredocs.push({ delimiter: match[3], stripTabs: match[1] === "-", reader: words });
+        const doc = { delimiter: match[3], stripTabs: match[1] === "-", isScript: false };
+        heredocs.push(doc);
+        if (redirectsStdin) stdin = doc;
         i += match[0].length - 1;
       }
     } else if (char === "\n" || ";&|()`".includes(char)) {
       const command = words;
       endCommand();
-      if (
-        char === "|" &&
-        script[i + 1] !== "|" &&
-        command.length === 1 &&
-        /(^|\/)cat$/.test(command[0] ?? "")
-      ) {
-        for (const doc of heredocs) if (doc.reader === command) doc.reader = words;
-      }
+      const program = command[0] ?? "";
+      if (stdin && /(^|\/)(ba)?sh$/.test(program) && !/^-\w*[cn]/.test(command[1] ?? ""))
+        stdin.isScript = true;
+      const pipesInput =
+        char === "|" && script[i + 1] !== "|" && command.length === 1 && /(^|\/)cat$/.test(program);
+      if (!pipesInput) stdin = undefined;
       if (char === "\n") {
-        for (const { delimiter, stripTabs, reader } of heredocs.splice(0)) {
+        for (const { delimiter, stripTabs, isScript } of heredocs.splice(0)) {
           const start = i + 1;
           while (i < script.length) {
             const next = script.indexOf("\n", i + 1);
@@ -79,7 +84,7 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
             i = next < 0 ? script.length : next;
             if ((stripTabs ? line.replace(/^\t+/, "") : line) === delimiter) break;
           }
-          if (/(^|\/)(ba)?sh$/.test(reader[0] ?? "") && !/^-\w*[cn]/.test(reader[1] ?? ""))
+          if (isScript)
             commands.push(...simpleCommandsUnquotedAndUnwrapped(script.slice(start, i)));
         }
       }
