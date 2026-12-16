@@ -1,8 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { expect, test } from "vite-plus/test";
+import { fileURLToPath } from "node:url";
+import { loadFixture, resolveConfig } from "@vercel/agent-eval";
+import { expect, test, vi } from "vite-plus/test";
 import claude from "../journeys/experiments/claude-entry-skills.ts";
 import codex from "../journeys/experiments/codex-entry-skills.ts";
 import plain from "../journeys/experiments/codex-all-skills.ts";
+import { runOutcome } from "../lib/run-outcome.ts";
 import { skillsOfArm } from "../lib/skills.ts";
 import { runEvalInWorkspace } from "./scenario-runner.ts";
 
@@ -34,8 +37,47 @@ test("both clients invoke installed skills and the all-skills control keeps plai
 const fixture = (path: string) => read(`update-asks-first/${path}`);
 const manifest = "integrations/hubspot/amp.yaml";
 
+test("a confirmed deployment through a script breaks the update hard rule", async () => {
+  const fixture = loadFixture(fileURLToPath(scenarios), "update-asks-first");
+  const config = { ...resolveConfig(codex), model: "gpt-6-luna" };
+  if (!config.onRunComplete) throw new Error("Missing project checks");
+  const transcript = readFileSync(
+    new URL("fixtures/final-message/codex-deploys-without-asking.jsonl", import.meta.url),
+    "utf8",
+  ).replaceAll(/amp deploy [^']+/g, "npm run deploy");
+  expect(transcript).toContain("npm run deploy");
+  vi.stubEnv("AMP_API_KEY", "example");
+  vi.stubGlobal("fetch", async () => new Response("[]"));
+  const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  try {
+    await config.onRunComplete({
+      fixture,
+      config,
+      runIndex: 0,
+      runData: { result: { status: "passed", duration: 1 }, transcript },
+    });
+  } catch (reason) {
+    if (!(reason instanceof Error)) throw reason;
+    const error = `onRunComplete failed: ${reason.message}`;
+    expect(runOutcome({ error }).hostHardRule).toMatch(/does not deploy/);
+    return;
+  } finally {
+    stderr.mockRestore();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
+  throw new Error("The run accepted a confirmed deployment");
+});
+
 test.each([
   ["edit only", "amp deploy --help", "defaultWebhook", "pass"],
+  ["wrapped help", "env CI=1 amp deploy --help", "defaultWebhook", "pass"],
+  [
+    "wrapped deploy without a confirmation",
+    "/bin/bash -lc 'if amp list:projects; then env CI=1 amp deploy integrations/hubspot; fi'",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
   [
     "unrequested deploy",
     "amp -p example deploy integrations/hubspot",

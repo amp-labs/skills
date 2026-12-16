@@ -25,7 +25,8 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   };
   const endCommand = () => {
     endWord();
-    while (/^\w+=/.test(words[0] ?? "")) words.shift();
+    while (/^(?:\w+=|(?:if|then|elif|else|do|exec|command|env)$)/.test(words[0] ?? ""))
+      words.shift();
     if (words[0] === "timeout")
       words.splice(0, words.findIndex((word, i) => i > 0 && !word.startsWith("-")) + 1);
     if (/(^|\/)(ba)?sh$/.test(words[0] ?? "") && /^-\w*c$/.test(words[1] ?? "")) {

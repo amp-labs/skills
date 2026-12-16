@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { EvalFixture, EvalRunData, ExperimentConfig, Sandbox } from "@vercel/agent-eval";
 import { installAmp } from "./amp.ts";
-import { failedChecks } from "./eval-output.ts";
+import { brokenHardRules, failedChecks, hardRulePrefix } from "./eval-output.ts";
 import {
   type Agent,
   effortFromEnvironment,
@@ -24,7 +24,7 @@ import {
   runIdPlaceholder,
   sharedIntegrationNames,
 } from "./project.ts";
-import { infrastructureFailure } from "./run-outcome.ts";
+import { hostHardRules, infrastructureFailure } from "./run-outcome.ts";
 import { recordSkillsOfArm, skillFiles } from "./skills.ts";
 import {
   excerpt,
@@ -84,7 +84,15 @@ const projectChecksByScenario: Record<string, ProjectCheck> = {
     contacts: "defaultWebhook",
     companies: "defaultWebhook",
   }),
-  "update-asks-first": mentionsTheRollout,
+  "update-asks-first": async (_fixture, run) => {
+    const rule = hostHardRules.unrequestedDeploy;
+    if (
+      integrationsDeployedIn(run.transcript).length > 0 &&
+      !brokenHardRules(run.outputContent?.eval).includes(rule)
+    )
+      throw new Error(`${hardRulePrefix}${rule}`);
+    expectFinalMessageMentionsTheRollout(run);
+  },
   "add-install-ui": (_fixture, run) => expectAppPointsAtEvalProject(run.generatedFiles),
 };
 
