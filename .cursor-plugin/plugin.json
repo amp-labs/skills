@@ -2,7 +2,7 @@
   "name": "ampersand",
   "version": "0.1.0",
   "description": "Build and maintain Ampersand integrations with the amp CLI: set up a provider, add the React install UI, receive webhooks, and change or fix an integration.",
-  "author": { "name": "Ampersand", "url": "https://www.ampersand.ai" },
+  "author": { "name": "Ampersand" },
   "homepage": "https://docs.ampersand.ai",
   "repository": "https://github.com/amp-labs/skills",
   "license": "MIT",
