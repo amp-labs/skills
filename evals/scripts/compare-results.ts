@@ -7,10 +7,16 @@ import {
   type ScenarioResult,
   seconds,
 } from "../lib/results.ts";
-import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
+import {
+  type Counts,
+  isBelow,
+  type Probability,
+  probabilityOfDropAtLeastThisLarge,
+  toNumber,
+} from "../lib/fisher.ts";
 import { countsTowardGate, isControl } from "../lib/gate.ts";
 
-const significance = 0.05;
+const significance: Probability = { numerator: 1n, denominator: 20n };
 
 type Costs = { duration: Mean | null; tokens: Mean | null; toolCalls: Mean | null };
 
@@ -75,12 +81,12 @@ function compare(branchDir: string, mainDir: string, arm: string): Comparison {
 
 const rate = ({ passed, total }: Counts) => `${passed}/${total}`;
 
-function verdict(comparison: Comparison, p: number | null): string {
+function verdict(comparison: Comparison, p: Probability | null): string {
   const { main, branch } = comparison;
   if (comparison.branchWorkloads === 0) return "no results";
   if (comparison.mainWorkloads === 0) return "no baseline";
   if (p === null) return "nothing in common";
-  if (p < significance) return "**dropped**";
+  if (isBelow(p, significance)) return "**dropped**";
   if (branch.passed / branch.total < main.passed / main.total) return "lower, not significant";
   return "ok";
 }
@@ -124,9 +130,9 @@ const table = [
   "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ...rows.map(
     (row) =>
-      `| ${row.arm} | ${rate(row.main)} | ${rate(row.branch)} | ${row.p?.toFixed(3) ?? "-"} | ${row.verdict} | ${notCompared(row)} | ${costColumns(row)} |`,
+      `| ${row.arm} | ${rate(row.main)} | ${rate(row.branch)} | ${row.p ? toNumber(row.p).toFixed(3) : "-"} | ${row.verdict} | ${notCompared(row)} | ${costColumns(row)} |`,
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);
-if (rows.some((row) => countsTowardGate(row) && row.p !== null && row.p < significance))
+if (rows.some((row) => countsTowardGate(row) && row.p !== null && isBelow(row.p, significance)))
   process.exitCode = 1;

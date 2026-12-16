@@ -1,9 +1,15 @@
-import { type Counts, probabilityOfDropAtLeastThisLarge } from "./fisher.ts";
+import {
+  type Counts,
+  isBelow,
+  type Probability,
+  probabilityOfDropAtLeastThisLarge,
+  toNumber,
+} from "./fisher.ts";
 import { type CheckedRun, isInvalid } from "./gate.ts";
 import type { PlannedCell, Side } from "./plan.ts";
 
 export const confirmation = { rounds: 2, runsPerRound: 3 };
-export const collapseSignificance = 0.005;
+export const collapseSignificance: Probability = { numerator: 1n, denominator: 200n };
 const cellDrop = 2;
 const scenarioDrop = 3;
 
@@ -102,6 +108,13 @@ export function judge(flag: Flag, first: CheckedRun[], confirmed: CheckedRun[]):
   const p =
     all.branch.total > 0 && all.main.total > 0
       ? probabilityOfDropAtLeastThisLarge(all.main, all.branch)
-      : 1;
-  return { flag, first: before, all, p, complete, collapsed: complete && p < collapseSignificance };
+      : { numerator: 1n, denominator: 1n };
+  return {
+    flag,
+    first: before,
+    all,
+    p: toNumber(p),
+    complete,
+    collapsed: complete && isBelow(p, collapseSignificance),
+  };
 }
