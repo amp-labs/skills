@@ -59,10 +59,19 @@ function toolCallsIn(scenarioDir: string): Mean | null {
   return combinedMean(counts.map((count) => ({ runs: 1, mean: count })));
 }
 
+export function readSummary(path: string, reportOnly: boolean): unknown {
+  try {
+    return readJson(path);
+  } catch (error) {
+    if (!reportOnly) throw error;
+    return null;
+  }
+}
+
 function scenarioResult(
   scenarioDir: string,
+  summary: unknown,
 ): Omit<ScenarioResult, "arm" | "modelDir" | "scenario"> | null {
-  const summary = readJson(join(scenarioDir, "summary.json"));
   if (
     !isRecord(summary) ||
     typeof summary.passedRuns !== "number" ||
@@ -123,9 +132,15 @@ export function latestScenarioDirs(resultsDir: string, arm: string): ScenarioDir
   return [...byModel, ...scenarioDirsIn(runDir, arm, modelOfRun(runDir))];
 }
 
-export const latestResults = (resultsDir: string, arm: string): ScenarioResult[] =>
+export const latestResults = (
+  resultsDir: string,
+  arm: string,
+  onUnreadable?: (where: Omit<ScenarioDir, "dir">) => void,
+): ScenarioResult[] =>
   latestScenarioDirs(resultsDir, arm).flatMap(({ dir, ...where }) => {
-    const result = scenarioResult(dir);
+    const path = join(dir, "summary.json");
+    const result = scenarioResult(dir, readSummary(path, onUnreadable !== undefined));
+    if (!result && onUnreadable && existsSync(path)) onUnreadable(where);
     return result ? [{ ...where, ...result }] : [];
   });
 

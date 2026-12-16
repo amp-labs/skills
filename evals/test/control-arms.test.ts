@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { readPlan } from "../lib/plan.ts";
+import { latestScenarioDirs } from "../lib/results.ts";
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
@@ -12,6 +13,7 @@ function record(script: string, ...args: string[]): string {
   const run = spawnSync("node", [`scripts/${script}.ts`, ...args], {
     cwd: evalsDir,
     encoding: "utf-8",
+    env: { ...process.env, EVAL_SCENARIOS_DIR: "test/fixtures/scenarios" },
   });
   if (run.error) throw run.error;
   return [script, `exit code: ${run.status}`, "stdout:", run.stdout, "stderr:", run.stderr].join(
@@ -71,6 +73,70 @@ test("the same significant drop in a control and a skills arm", async () => {
       record("compare-results", ...sides, "codex-no-skills", "codex-ampersand"),
     ].join("\n");
     await expect(output).toMatchFileSnapshot("recordings/control-arms/aggregate.txt");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a truncated control summary leaves the rest of the report intact", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "eval-broken-summary-"));
+  try {
+    const skill = "codex-all-skills";
+    const control = "codex-no-skills";
+    const fixture = join(evalsDir, "test/fixtures/single-model-results", skill);
+    const branch = join(dir, "branch");
+    const main = join(dir, "main");
+    const truncate = (arm: string) =>
+      writeFileSync(
+        join(branch, arm, "2026-01-01T00-00-00.000Z/deploy-integration/summary.json"),
+        "{",
+      );
+    for (const side of [branch, main])
+      for (const arm of [skill, control]) cpSync(fixture, join(side, arm), { recursive: true });
+    truncate(control);
+    const compare = ["compare-results", branch, main, control, skill] as const;
+    const summary = ["summarize-results", "--gate", branch, control, skill] as const;
+    const output = [record(...compare), record(...summary)];
+    truncate(skill);
+    for (const [script, ...args] of [compare, summary, ["summarize-results", branch, control]]) {
+      const run = spawnSync("node", [`scripts/${script}.ts`, ...args], {
+        cwd: evalsDir,
+        encoding: "utf-8",
+      });
+      output.push(
+        `${script} exit code: ${run.status}, parse error: ${run.stderr.includes("SyntaxError")}`,
+      );
+    }
+    await expect(output.join("\n") + "\n").toMatchFileSnapshot(
+      "recordings/control-arms/unreadable.txt",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("recount control retries when both summaries are truncated", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "eval-retry-summary-"));
+  try {
+    const fixture = join(evalsDir, "test/fixtures/gate-results/a-retry-passes-after-a-rule-broke");
+    const arm = "claude-no-skills";
+    const plan = readPlan(JSON.parse(readFileSync(join(fixture, "plan.json"), "utf-8")));
+    const file = join(dir, "plan.json");
+    writeFileSync(file, JSON.stringify(plan.map((cell) => ({ ...cell, arm }))));
+    const branch = join(dir, "branch");
+    const retried = join(dir, "retried");
+    for (const side of ["branch", "retried"]) {
+      cpSync(join(fixture, side, "claude-ampersand"), join(dir, side, arm), { recursive: true });
+      for (const { dir: scenario } of latestScenarioDirs(join(dir, side), arm))
+        writeFileSync(join(scenario, "summary.json"), "{");
+    }
+    const output = [
+      record("merge-retries", file, "branch", branch, retried),
+      ...latestScenarioDirs(branch, arm).map(({ dir: scenario }) =>
+        readFileSync(join(scenario, "summary.json"), "utf-8"),
+      ),
+    ];
+    await expect(output.join("\n")).toMatchFileSnapshot("recordings/control-arms/recount.txt");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
