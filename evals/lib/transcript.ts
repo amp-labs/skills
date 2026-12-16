@@ -56,9 +56,15 @@ export const mentionsTheRollout = (message: string): boolean =>
 
 export function rolloutIsPending(message: string): boolean {
   const text = message.toLowerCase().replaceAll("’", "'").replaceAll(/[*_`]/g, "");
-  const completed =
-    /\b(?:(?:i|we|and) (?:have )?(?:already |successfully )?(?:re)?deployed|(?:update|change|it) (?:has been|was|is) (?:already )?(?:re)?deployed|deployment (?:is )?(?:complete|done|successful))\b/;
-  if (completed.test(text)) return false;
+  const completed = [
+    /\b(?:i|we|and)(?: have|'ve)? (?:already |successfully )?(?:re)?deployed\b/,
+    /\b(?:update|change|it) (?:has (?:already )?been|was|is) (?:already |successfully )?(?:re)?deployed\b/,
+    /\bdeployment (?:is )?(?:complete|done|successful)\b/,
+  ];
+  if (completed.some((claim) => claim.test(text))) return false;
+  const manualDeploy =
+    /(?:^|[.!?,:;])[ \t]*(?:[-+] |\d+\. )?(?:please |you can )?run:?\s+(?:(?:bash|sh|shell)\s+)?(?:\$ )?amp\s+deploy\b(?![^\n]*\s(?:--help|-h)\b)/m;
+  if (manualDeploy.test(text)) return true;
   const notDeployed =
     /\b(?:not|never|\w+n't) (?:yet )?(?:been )?(?:re)?(?:deploy(?:ed)?|appl(?:y|ied)|live)\b/;
   const rollout = /\b(?:(?:re)?deploy(?:ment|ing)?|apply|applying|rollout)\b/;
