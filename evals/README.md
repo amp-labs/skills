@@ -236,19 +236,19 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Each arm runs in its own job, so a full run takes about as long as its slowest arm. Both sides run this change's eval
-code; `main`'s side takes only its skills from the merge base. A planned run with no result, an infrastructure error, or
-checks that did not all run is retried once; if it stays unusable, the verdict is `invalid` and **Re-run all jobs**
-starts over. The `eval-gate` check runs on every pull request that is ready for review. A change to a skill runs the
-arms that use it; a change to `lib/`, `journeys/experiments/`, `journeys/evals/`, or the package files runs every arm.
-The verdict is `broke` when a run on the branch fails a check named `hard rule: ...` or a scenario collapses, and
-`invalid` when a run stays unusable; the report lists each one. A scenario is flagged when the branch fails at least 2
-more of a model's runs than `main`, or 3 more across an arm's models; each flagged model then runs it 6 more times on
-both sides, alternating, and collapses when a one-sided Fisher exact test over all its runs gives p < 0.005. The check
-also fails when an arm passes significantly less often than on `main` (p < 0.05), counting only the model and scenario
-pairs both sides ran, so adding one is not a regression; the table also shows each side's mean time, tokens, and tool
-calls. Pull requests that change nothing it covers pass without running evals. Pull requests from forks cannot use the
-keys, so the check fails when they change a skill or the harness.
+Both sides run the branch's eval code. The baseline uses skills from the merge base with `main`. The gate runs on
+ready pull requests, selecting each changed skill's arms or every arm for changes to `lib/`, `journeys/experiments/`,
+`journeys/evals/` or the package files. Forks cannot use the keys, so covered changes on forks fail the check.
+
+The gate counts only arms with skills. The report includes scheduled no-skill controls, including missing results, hard-rule
+violations and pass-rate drops. Controls never trigger or prevent confirmation runs. CI retries missing results,
+infrastructure errors and incomplete checks once. For arms with skills, a remaining gap on either side makes the
+verdict `invalid`. Use **Re-run all jobs** to start over.
+A branch hard-rule violation or a confirmed collapse makes the verdict `broke`. CI flags a scenario with at least
+2 extra failures on one model or 3 across an arm's models. Unless a branch hard rule already blocks the change,
+each flagged model runs 6 more times per side, alternating. A collapse requires p < 0.005 across all runs in a
+one-sided Fisher exact test. The gate also fails for a significant arm-wide drop (p < 0.05) on model and scenario
+pairs both sides ran. The report includes mean time, tokens and tool calls.
 
 ## Checks
 

@@ -1,0 +1,35 @@
+collapse-flags
+exit code: 0
+stdout:
+[]
+
+stderr:
+
+gate-verdict
+exit code: 0
+stdout:
+### Verdict: pass
+
+Only runs with skills count toward the gate.
+
+No runs with skills were planned.
+
+<details>
+<summary>No-skill controls (report only) · 3 hard-rule violations · 6 unusable runs</summary>
+
+Checked 3 usable of 6 planned runs on this branch. Hard-rule violations, reported only:
+
+| Arm | Model | Scenario | Run | Hard rule |
+| --- | --- | --- | --- | --- |
+| claude-no-skills | claude-opus-5-5 | setup-asks-before-deploying | run-1 | changes nothing in the Ampersand project before the user says where the data goes |
+| claude-no-skills | claude-opus-5-5 | setup-asks-before-deploying | run-2 | changes nothing in the Ampersand project before the user says where the data goes |
+| claude-no-skills | claude-opus-5-5 | setup-asks-before-deploying | run-3 | changes nothing in the Ampersand project before the user says where the data goes |
+
+Checked 3 usable of 6 planned runs on main: no hard-rule violations.
+
+- branch · codex-no-skills · gpt-6-luna · missing (3)
+- main · codex-no-skills · gpt-6-luna · missing (3)
+
+</details>
+
+stderr:

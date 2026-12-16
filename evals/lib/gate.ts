@@ -11,6 +11,11 @@ export type CheckedRun = Omit<PlannedCell, "runs"> & {
   hardRules: string[];
 };
 
+export const isControl = (arm: string): boolean =>
+  arm === "claude-no-skills" || arm === "codex-no-skills";
+
+export const countsTowardGate = ({ arm }: { arm: string }): boolean => !isControl(arm);
+
 const invalidOutcomes: (Outcome | "missing")[] = [
   "missing",
   "infrastructure error",

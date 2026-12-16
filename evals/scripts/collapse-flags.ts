@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { brokeAHardRule, collapseFlags, confirmationPlan } from "../lib/collapse.ts";
-import { checkPlannedRuns } from "../lib/gate.ts";
+import { checkPlannedRuns, countsTowardGate } from "../lib/gate.ts";
 import { type PlannedCell, readPlan } from "../lib/plan.ts";
 
 const [planFile, branchResults, mainResults] = process.argv.slice(2);
@@ -10,7 +10,9 @@ if (!planFile || !branchResults || !mainResults) {
 }
 
 const plan = readPlan(JSON.parse(readFileSync(planFile, "utf-8")));
-const runs = checkPlannedRuns(plan, { branch: branchResults, main: mainResults });
+const runs = checkPlannedRuns(plan, { branch: branchResults, main: mainResults }).filter(
+  countsTowardGate,
+);
 
 const jobs = new Map<string, PlannedCell[]>();
 const flags = brokeAHardRule(runs) ? [] : collapseFlags(runs);

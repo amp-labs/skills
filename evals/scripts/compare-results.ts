@@ -8,6 +8,7 @@ import {
   seconds,
 } from "../lib/results.ts";
 import { type Counts, probabilityOfDropAtLeastThisLarge } from "../lib/fisher.ts";
+import { countsTowardGate, isControl } from "../lib/gate.ts";
 
 const significance = 0.05;
 
@@ -105,7 +106,8 @@ const rows = arms.map((arm) => {
     comparison.main.total && comparison.branch.total
       ? probabilityOfDropAtLeastThisLarge(comparison.main, comparison.branch)
       : null;
-  return { ...comparison, p, verdict: verdict(comparison, p) };
+  const label = isControl(arm) ? " (report only)" : "";
+  return { ...comparison, p, verdict: verdict(comparison, p) + label };
 });
 
 const table = [
@@ -117,4 +119,5 @@ const table = [
   ),
 ];
 process.stdout.write(`${table.join("\n")}\n`);
-if (rows.some((row) => row.p !== null && row.p < significance)) process.exitCode = 1;
+if (rows.some((row) => countsTowardGate(row) && row.p !== null && row.p < significance))
+  process.exitCode = 1;

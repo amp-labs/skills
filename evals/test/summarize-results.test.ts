@@ -23,6 +23,19 @@ const envs: Record<string, Record<string, string>> = {
 };
 
 const cases: Record<string, string[]> = {
+  "gate-missing-controls": [
+    "--gate",
+    "test/fixtures/single-model-results",
+    "codex-all-skills",
+    "codex-no-skills",
+    "claude-no-skills",
+  ],
+  "gate-missing-skill": [
+    "--gate",
+    "test/fixtures/single-model-results",
+    "codex-ampersand",
+    "codex-no-skills",
+  ],
   "latest-run-per-model": ["test/fixtures/results", "claude-ampersand", "codex-ampersand"],
   "arm-without-results": ["test/fixtures/results", "claude-ampersand", "codex-no-skills"],
   "model-without-results": ["test/fixtures/results", "claude-no-skills"],
