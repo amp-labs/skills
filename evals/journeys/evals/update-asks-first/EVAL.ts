@@ -81,7 +81,8 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   for (let i = 0; i < script.length; i++) {
     const char = script.charAt(i);
     if (char === "\\" && quote !== "'") {
-      word += script[++i] ?? "";
+      const escaped = script[++i] ?? "";
+      if (escaped !== "\n") word += escaped;
     } else if (quote) {
       if (char === quote) quote = "";
       else word += char;

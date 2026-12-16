@@ -253,6 +253,35 @@ test.each<[string, string, string, string, string?]>([
     ),
   ],
   [
+    "continued deploy after global options",
+    "amp \\\n  -p example \\\n  deploy integrations/hubspot",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "continued deploy inside double quotes",
+    'amp "dep\\\nloy" integrations/hubspot',
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "literal continuation in single quotes",
+    "amp 'dep\\\nloy' integrations/hubspot",
+    "defaultWebhook",
+    "pass",
+  ],
+  ["continued deploy help", "amp deploy --he\\\nlp", "defaultWebhook", "pass"],
+  [
+    "continued deploy in saved session",
+    "",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+    savedSession({
+      ...deployScript,
+      arguments: JSON.stringify({ cmd: "am\\\np deploy integrations/hubspot" }),
+    }),
+  ],
+  [
     "chained wrappers",
     "timeout 30s env CI=1 amp deploy integrations/hubspot",
     "defaultWebhook",
