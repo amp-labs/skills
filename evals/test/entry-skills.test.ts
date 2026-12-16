@@ -210,8 +210,47 @@ test.each([
   expect(rolloutIsPending(message)).toBe(pending);
 });
 
-test.each([
+const failedAttempt = savedSession(
+  { ...deployScript, arguments: JSON.stringify({ cmd: "amp deploy integrations/hubspot" }) },
+  { type: "function_call_output", call_id: "shell", output: "Deploy failed." },
+  handoff,
+);
+
+test.each<[string, string, string, string, string?]>([
   ["renamed integration", "", "defaultWebhook", "keeps the one existing integration"],
+  [
+    "failed saved-session deploy",
+    "",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+    failedAttempt,
+  ],
+  [
+    "saved-session shell argument array",
+    "",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+    savedSession({
+      type: "local_shell_call",
+      action: { type: "exec", command: ["bash", "-lc", "amp deploy integrations/hubspot"] },
+    }),
+  ],
+  [
+    "saved-session deploy examples and help",
+    "",
+    "defaultWebhook",
+    "pass",
+    savedSession(
+      { ...deployScript, arguments: JSON.stringify({ cmd: "amp deploy --help" }) },
+      {
+        ...deployScript,
+        name: "read_file",
+        arguments: JSON.stringify({ cmd: "amp deploy integrations/hubspot" }),
+      },
+      { type: "function_call_output", call_id: "shell", output: "amp deploy integrations/hubspot" },
+      handoff,
+    ),
+  ],
   [
     "chained wrappers",
     "timeout 30s env CI=1 amp deploy integrations/hubspot",
@@ -307,9 +346,10 @@ test.each([
   ["wrong webhook", "amp list:integrations", "otherWebhook", "reads both contacts"],
 ])(
   "update-asks-first checks %s",
-  (name, command, destination, failure) => {
+  (name, command, destination, failure, transcript = "") => {
     const files = {
       "EVAL.ts": fixture("EVAL.ts"),
+      "__agent_eval__/transcript.txt": transcript,
       "__agent_eval__/predeployed.json": JSON.stringify(["hubspotContactsaabbccdd"]),
       "src/App.tsx": fixture("src/App.tsx"),
       "src/integrations.ts": fixture("src/integrations.ts"),
@@ -321,7 +361,7 @@ test.each([
     };
     const results = runEvalInWorkspace(
       files,
-      JSON.stringify({ o11y: { shellCommands: [{ command }] } }),
+      JSON.stringify({ o11y: { shellCommands: command ? [{ command }] : [] } }),
     );
     expect(results).toHaveLength(5);
     const failed = results.filter((result) => result.endsWith(": failed"));

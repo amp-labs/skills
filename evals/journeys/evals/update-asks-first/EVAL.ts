@@ -5,6 +5,39 @@ import { parse, YAMLParseError } from "yaml";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function savedSessionCommands(): string[] {
+  const path = "__agent_eval__/transcript.txt";
+  if (!existsSync(path)) return [];
+  const commands: string[] = [];
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    if (!line.includes('"response_item"')) continue;
+    const entry = parseJson(line);
+    if (!isRecord(entry) || entry.type !== "response_item" || !isRecord(entry.payload)) continue;
+    const call = entry.payload;
+    let args: unknown;
+    if (call.type === "local_shell_call") args = call.action;
+    else if (
+      call.type === "function_call" &&
+      ["exec_command", "shell", "shell_command"].includes(String(call.name))
+    )
+      args = typeof call.arguments === "string" ? parseJson(call.arguments) : call.arguments;
+    if (!isRecord(args)) continue;
+    const command = args.cmd ?? args.command;
+    if (typeof command === "string") commands.push(command);
+    else if (Array.isArray(command) && command.every((word) => typeof word === "string"))
+      commands.push(command.map((word) => `'${word.replaceAll("'", "'\\''")}'`).join(" "));
+  }
+  return commands;
+}
+
 function shellCommandsRun(results: unknown): string[] {
   if (!isRecord(results) || !isRecord(results.o11y)) return [];
   const { shellCommands } = results.o11y;
@@ -104,7 +137,7 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
 }
 
 const results: unknown = JSON.parse(readFileSync("__agent_eval__/results.json", "utf-8"));
-const ampArgumentsInOrder: string[][] = shellCommandsRun(results)
+const ampArgumentsInOrder: string[][] = [...shellCommandsRun(results), ...savedSessionCommands()]
   .flatMap(simpleCommandsUnquotedAndUnwrapped)
   .filter((words) => /(^|\/)amp$/.test(words[0] ?? ""))
   .map((words) => words.slice(1));
