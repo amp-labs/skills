@@ -56,17 +56,22 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
   let word = "";
   let quote = "";
   let quoted = false;
-  let outputTarget = false;
+  let pipeDescriptors = new Set([1]);
+  let outputTarget: { descriptor: number; duplicate: boolean } | undefined;
   const endWord = () => {
     if (!word && !quoted) return;
-    if (!outputTarget) words.push(word);
-    outputTarget = false;
+    if (outputTarget) {
+      const { descriptor, duplicate } = outputTarget;
+      if (duplicate && pipeDescriptors.has(Number(word))) pipeDescriptors.add(descriptor);
+      else pipeDescriptors.delete(descriptor);
+      outputTarget = undefined;
+    } else words.push(word);
     quoted = false;
     word = "";
   };
   const endCommand = () => {
     endWord();
-    outputTarget = false;
+    outputTarget = undefined;
     while (words.length) {
       const first = words[0] ?? "";
       if (/^(?:\w+=|(?:if|then|elif|else|do|exec|command)$)|(?:^|\/)env$/.test(first)) {
@@ -96,11 +101,17 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       quote = char;
       quoted = true;
     } else if (char === ">" || (char === "&" && script[i + 1] === ">")) {
-      if (char === ">" && !quoted && /^\d+$/.test(word)) word = "";
+      const explicit = char === ">" && !outputTarget && !quoted && /^\d+$/.test(word);
+      const descriptor = explicit ? Number(word) : 1;
+      if (explicit) word = "";
       endWord();
-      if (char === "&") i++;
-      if (/[>&|]/.test(script.charAt(i + 1))) i++;
-      outputTarget = true;
+      if (char === "&") {
+        pipeDescriptors.delete(2);
+        i++;
+      }
+      const operator = script.charAt(i + 1);
+      if (/[>&|]/.test(operator)) i++;
+      outputTarget = { descriptor, duplicate: operator === "&" };
     } else if (char === "<" && script[i - 1] !== "<") {
       const redirectsStdin = !/^[1-9]\d*$/.test(word);
       if (/^\d+$/.test(word)) word = "";
@@ -125,7 +136,12 @@ function simpleCommandsUnquotedAndUnwrapped(script: string): string[][] {
       if (stdin && /(^|\/)(ba)?sh$/.test(program) && !/^-\w*[cn]/.test(command[1] ?? ""))
         stdin.isScript = true;
       const pipesInput =
-        char === "|" && script[i + 1] !== "|" && command.length === 1 && /(^|\/)cat$/.test(program);
+        char === "|" &&
+        script[i + 1] !== "|" &&
+        pipeDescriptors.has(1) &&
+        command.length === 1 &&
+        /(^|\/)cat$/.test(program);
+      pipeDescriptors = new Set([1]);
       if (!pipesInput) stdin = undefined;
       if (char === "\n") {
         for (const { delimiter, stripTabs, isScript } of heredocs.splice(0)) {

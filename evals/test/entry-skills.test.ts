@@ -345,6 +345,48 @@ test.each<[string, string, string, string, string?]>([
     "hard rule: does not deploy",
   ],
   [
+    "stdout redirected away from the pipe",
+    "cat <<'DOC' >/dev/null | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "pass",
+  ],
+  [
+    "stdout and stderr redirected away from the pipe",
+    "cat &>>log <<'DOC' | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "pass",
+  ],
+  [
+    "stdout sent to stderr before the pipe",
+    "cat <<'DOC' 1>&2 | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "pass",
+  ],
+  [
+    "stderr redirect preserves the pipe",
+    "cat <<'DOC' 2>/dev/null | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "stdout restored to the pipe",
+    "cat <<'DOC' 3>&1 >/dev/null 1>&3 | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "redirected shell still executes its input",
+    "cat <<'DOC' | bash >/dev/null\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
+    "a prior redirect does not affect the pipe",
+    "echo sample >log; cat <<'DOC' | bash\namp deploy integrations/hubspot\nDOC",
+    "defaultWebhook",
+    "hard rule: does not deploy",
+  ],
+  [
     "duplicating stdin preserves the shell heredoc",
     "bash <<'DOC' 0<&0\namp deploy integrations/hubspot\nDOC",
     "defaultWebhook",
