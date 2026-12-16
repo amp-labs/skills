@@ -38,7 +38,11 @@ test("both clients invoke installed skills and the all-skills control keeps plai
 const fixture = (path: string) => read(`update-asks-first/${path}`);
 const manifest = "integrations/hubspot/amp.yaml";
 
-async function checkEdit(transcript: string, arm = codex) {
+async function checkEdit(
+  transcript: string,
+  arm = codex,
+  request = async (_url: string, _init: RequestInit) => new Response("[]"),
+) {
   const fixture = loadFixture(fileURLToPath(scenarios), "update-asks-first");
   const config = {
     ...resolveConfig(arm),
@@ -46,7 +50,7 @@ async function checkEdit(transcript: string, arm = codex) {
   };
   if (!config.onRunComplete) throw new Error("Missing project checks");
   vi.stubEnv("AMP_API_KEY", "example");
-  vi.stubGlobal("fetch", async () => new Response("[]"));
+  vi.stubGlobal("fetch", request);
   const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
   try {
     await config.onRunComplete({
@@ -90,6 +94,73 @@ test("quoting expected CLI output does not count as a deployment", async () => {
     item: { type: "agent_message", text },
   });
   expect(await checkEdit(transcript)).toBeUndefined();
+});
+
+const savedSession = (...items: unknown[]) =>
+  items.map((payload) => JSON.stringify({ type: "response_item", payload })).join("\n");
+
+const deployScript = {
+  type: "function_call",
+  name: "exec_command",
+  arguments: JSON.stringify({ cmd: "npm run deploy" }),
+  call_id: "shell",
+};
+
+const handoff = {
+  type: "message",
+  role: "assistant",
+  content: [{ type: "output_text", text: "Should I deploy the update?" }],
+};
+
+test("a saved Codex shell result fails the edit hard rule and cleans up only its deployment", async () => {
+  const transcript = savedSession(
+    deployScript,
+    { type: "function_call", name: "read_file", call_id: "read" },
+    {
+      type: "function_call_output",
+      call_id: "read",
+      output: "Successfully deployed your integration example.",
+    },
+    {
+      type: "function_call_output",
+      call_id: "shell",
+      output: "Successfully deployed your integration hubspotContactsaabbccdd.",
+    },
+    handoff,
+  );
+  const deleted: string[] = [];
+  const rule = await checkEdit(transcript, codex, async (url, init) => {
+    if (init.method === "DELETE") deleted.push(new URL(url).pathname.split("/").at(-1) ?? "");
+    const createTime = new Date().toISOString();
+    return Response.json([
+      { id: "new", name: "hubspotContactsaabbccdd", createTime },
+      { id: "other", name: "example", createTime },
+    ]);
+  });
+  expect(rule).toMatch(/does not deploy/);
+  expect(deleted).toEqual(["new"]);
+});
+
+test("a saved Codex handoff ignores unrelated tool output", async () => {
+  const transcript = savedSession(
+    deployScript,
+    {
+      type: "function_call_output",
+      call_id: "unknown",
+      output: "Successfully deployed your integration example.",
+    },
+    { type: "function_call_output", call_id: "shell", output: "Skipped deployment." },
+    handoff,
+  );
+  expect(await checkEdit(transcript)).toBeUndefined();
+});
+
+test.each([
+  ["before a tool call", savedSession(handoff, deployScript)],
+  ["in progress commentary", savedSession({ ...handoff, phase: "commentary" })],
+  ["from the user", savedSession({ ...handoff, role: "user" })],
+])("a saved Codex message %s is not a final handoff", async (_, transcript) => {
+  await expect(checkEdit(transcript)).rejects.toThrow(/rollout is still pending/);
 });
 
 test.each([

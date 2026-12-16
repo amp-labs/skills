@@ -11,9 +11,7 @@ const isToolEvent = (event: TranscriptEvent) =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-export function shellOutput(transcript = ""): string {
-  const bashCalls = new Set<string>();
-  const output: string[] = [];
+function* transcriptEntries(transcript: string) {
   for (const line of transcript.split("\n")) {
     let entry: unknown;
     try {
@@ -21,7 +19,29 @@ export function shellOutput(transcript = ""): string {
     } catch {
       continue;
     }
-    if (!isRecord(entry)) continue;
+    if (isRecord(entry)) yield entry;
+  }
+}
+
+const codexShellTools = new Set(["exec_command", "write_stdin", "shell", "shell_command"]);
+
+export function shellOutput(transcript = ""): string {
+  const bashCalls = new Set<string>();
+  const codexCalls = new Set<string>();
+  const output: string[] = [];
+  for (const entry of transcriptEntries(transcript)) {
+    const call = entry.payload;
+    if (entry.type === "response_item" && isRecord(call) && typeof call.call_id === "string") {
+      if (
+        call.type === "local_shell_call" ||
+        (call.type === "function_call" &&
+          typeof call.name === "string" &&
+          codexShellTools.has(call.name))
+      )
+        codexCalls.add(call.call_id);
+      if (call.type === "function_call_output" && codexCalls.delete(call.call_id))
+        output.push(typeof call.output === "string" ? call.output : JSON.stringify(call.output));
+    }
     const item = entry.item;
     if (
       entry.type === "item.completed" &&
@@ -59,7 +79,20 @@ export function finalAssistantMessage(transcript = ""): string {
       .join("\n")
       .trim();
   }
-  return "";
+  const messages: string[] = [];
+  for (const entry of transcriptEntries(transcript)) {
+    const item = entry.payload;
+    if (entry.type !== "response_item" || !isRecord(item)) continue;
+    if (item.type === "message" && item.role === "assistant" && Array.isArray(item.content)) {
+      if (item.phase === "commentary") continue;
+      for (const part of item.content)
+        if (isRecord(part) && part.type === "output_text" && typeof part.text === "string")
+          messages.push(part.text);
+    } else if (item.type !== "reasoning") {
+      messages.length = 0;
+    }
+  }
+  return messages.join("\n").trim();
 }
 
 const aboutWhereDataGoes =
