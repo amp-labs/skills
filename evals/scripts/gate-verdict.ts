@@ -174,7 +174,7 @@ const report = [
   "",
   ...(skillsIdentical
     ? [
-        "This branch's skills are the same as main's, so only the branch ran and nothing is compared. Hard rules and unusable runs still count.",
+        "This branch's skills are unchanged since the merge base with main, so only the branch ran and nothing is compared. Hard rules and unusable runs still count.",
         "",
       ]
     : []),

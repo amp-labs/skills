@@ -26,7 +26,7 @@ on:
         description: For journeys, the scenarios to run, separated by spaces. Empty runs them all
         default: ""
       compare:
-        description: For journeys, also run each arm on main and compare
+        description: For journeys, also run each arm on main and compare, if the branch changes skills/
         type: boolean
         default: false
   pull_request:

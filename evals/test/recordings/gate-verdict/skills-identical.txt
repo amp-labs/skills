@@ -3,7 +3,7 @@ exit code: 1
 stdout:
 ### Verdict: broke
 
-This branch's skills are the same as main's, so only the branch ran and nothing is compared. Hard rules and unusable runs still count.
+This branch's skills are unchanged since the merge base with main, so only the branch ran and nothing is compared. Hard rules and unusable runs still count.
 
 Checked 3 usable of 3 planned runs on this branch. Hard-rule violations, which fail the gate:
 

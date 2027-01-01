@@ -227,14 +227,14 @@ Maintainers can run the evals on GitHub with the keys in the `evals` environment
 table; transcripts stay out of CI because the repository is public.
 
 - Run the `evals` workflow from the Actions tab, with the arms to run or `all`, and the reasoning effort. `models` and
-  `scenarios` narrow the run, and `compare` also runs each arm on `main`, as a pull request does.
+  `scenarios` narrow the run, and `compare` also runs each arm on `main` if the branch changes `skills/`.
 - To run the scenario matrix or the routing check, set `tier` to `matrix` or `routing`, with, the arms from that tier's
   `experiments/` and the models to run. `scripts/plan-tier.ts` rejects a model `lib/models.ts` doesn't list and runs
   each arm only on the requested models of its agent, so with only Claude models the Codex arms are left out of both
   the run and the report. For `matrix`, `runs` repeats each scenario. Each routing arm's report is built on its runner, so transcripts never
   leave it.
-- Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
-  and comments both tables. Remove and add the label again to rerun.
+- Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch, and on
+  `main` if `skills/` changed, and comments the tables. Remove and add the label again to rerun.
 
 Both sides run the branch's eval code, `main`'s with the skills from the merge base. If `skills/` is unchanged, only the
 branch runs. The gate runs on ready pull requests: each changed skill's arms, or every arm for changes to the package

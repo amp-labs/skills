@@ -57,7 +57,7 @@ test.each([
   await expect(recording).toMatchFileSnapshot(`recordings/collapse-flags/${name}.txt`);
 });
 
-test("a run whose skills are the same as main's judges only the branch", async () => {
+test("a run whose skills are unchanged since the merge base judges only the branch", async () => {
   const results = "test/fixtures/gate-results/one-branch-run-breaks-a-rule";
   const plan = readPlan(JSON.parse(readFileSync(join(evalsDir, results, "plan.json"), "utf-8")));
   const planFile = join(mkdtempSync(join(tmpdir(), "branch-only-")), "plan.json");
