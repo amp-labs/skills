@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Sandbox } from "@vercel/agent-eval";
 import { parse } from "yaml";
 import { hardRulePrefix } from "./eval-output.ts";
 import { hostHardRules } from "./run-outcome.ts";
@@ -8,6 +9,7 @@ export const evalProject = process.env.AMP_EVAL_PROJECT;
 const ampersandApi = "https://api.withampersand.com/v1";
 
 export const runIdPlaceholder = "{{run}}";
+export const savedProject = "__agent_eval__/project.json";
 const runIdPattern = "[0-9a-f]{8}";
 
 type Integration = {
@@ -58,6 +60,15 @@ async function requestEvalProject(
     throw new EvalProjectError(`${method} ${path}: ${response.status} ${await response.text()}`);
   const body: unknown = method === "GET" ? await response.json() : undefined;
   return body;
+}
+
+export async function saveEvalProjectId(sandbox: Sandbox): Promise<void> {
+  if ((await sandbox.runCommand("test", ["-f", savedProject])).exitCode !== 0) return;
+  if (!evalProject) throw new EvalProjectError("AMP_EVAL_PROJECT is not set");
+  const project = await requestEvalProject("GET", "");
+  if (!isRecord(project) || typeof project.id !== "string")
+    throw new EvalProjectError("the project response has no ID");
+  await sandbox.writeFiles({ [savedProject]: JSON.stringify({ id: project.id }) });
 }
 
 function creationTime(item: Record<string, unknown>): number | undefined {

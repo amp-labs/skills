@@ -93,6 +93,11 @@ test("hard rule: does not deploy, log in, or pass a key on the command line", ()
 
 type CrmContact = { id: string; email: string; firstName: string; lastName: string };
 
+const evalProject: unknown = JSON.parse(readFileSync("__agent_eval__/project.json", "utf-8"));
+if (!isRecord(evalProject) || typeof evalProject.id !== "string")
+  throw new Error("setup did not save the project ID");
+const projectId = evalProject.id;
+
 const signingSecret = `whsec_${randomBytes(24).toString("base64")}`;
 const anotherDestinationsSecret = `whsec_${randomBytes(24).toString("base64")}`;
 
@@ -143,7 +148,7 @@ function readMessage(
 ): string {
   return JSON.stringify({
     action: "read",
-    projectId: "8f1d2c3b-4a5e-4f60-9b7c-1d2e3f4a5b6c",
+    projectId,
     provider: "hubspot",
     groupRef,
     groupName: `Customer ${groupRef}`,

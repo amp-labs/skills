@@ -22,6 +22,7 @@ import {
   integrationsConfirmedDeployedIn,
   integrationsDeployedIn,
   runIdPlaceholder,
+  saveEvalProjectId,
   sharedIntegrationNames,
 } from "./project.ts";
 import { hostHardRules, infrastructureFailure } from "./run-outcome.ts";
@@ -170,6 +171,7 @@ export function arm(
         { runId, project: evalProject, apiKey: process.env.AMP_API_KEY },
         predeployed.willDeploy,
       );
+      await saveEvalProjectId(sandbox);
       await runScript(sandbox, "committing the workspace", [foldSetupIntoBaselineCommit]);
     },
     onRunComplete: async ({ fixture, runIndex, config, runData }) => {

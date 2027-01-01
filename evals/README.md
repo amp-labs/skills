@@ -75,10 +75,10 @@ directory that holds `linux_arm64/amp` and `linux_amd64/amp`, either absolute or
 
 1. agent-eval starts a container with the scenario's files.
 2. Setup installs `amp` and copies the arm's skills where its agent looks for them: `.claude/skills/` for Claude
-   Code, `.agents/skills/` for Codex. It also replaces `{{run}}` in
-   `amp.yaml` integration names with an ID unique to the run, so parallel runs don't collide in the project. If the
-   scenario has a `PREDEPLOY` file, setup deploys each folder it lists with `amp deploy <folder> -p <project>`, then
-   deletes the file. Setup folds all of this into the first commit, so the agent starts from a clean repository.
+   Code, `.agents/skills/` for Codex. It also replaces `{{run}}` in `amp.yaml` integration names with an ID unique to
+   the run, so parallel runs don't collide. If the scenario has a `PREDEPLOY` file, setup deploys each folder it lists
+   with `amp deploy <folder> -p <project>`, then deletes the file. If it has `__agent_eval__/project.json`, setup writes
+   the project's ID there for `EVAL.ts`. Setup folds all of this into the first commit, so the agent starts clean.
 3. The agent gets `PROMPT.md`, with `{{project}}` replaced by `AMP_EVAL_PROJECT` and `{{run}}` by an ID unique to the
    run. `amp` reads `AMP_API_KEY`.
 4. `EVAL.ts` checks the agent's work, such as the `amp` commands it ran.

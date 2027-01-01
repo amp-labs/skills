@@ -8,7 +8,7 @@ import {
   type ProjectCheck,
 } from "./arm.ts";
 import { axisNames, type Combination, samplePairwise } from "./matrix.ts";
-import { expectDeployedThenDelete, integrationsDeployedIn } from "./project.ts";
+import { expectDeployedThenDelete, integrationsDeployedIn, savedProject } from "./project.ts";
 import type { IntegrationSpec } from "./scenario-checks.ts";
 
 const handWrittenScenarios = fileURLToPath(new URL("../journeys/evals/", import.meta.url));
@@ -282,7 +282,7 @@ function workspaceFiles(combination: Combination): Files {
     combination.app === "starter"
       ? templateFiles("new-user-starter")
       : combination.app === "backend"
-        ? templateFiles("receive-webhooks")
+        ? templateFiles("receive-webhooks", (path) => path === savedProject)
         : existing === undefined
           ? templateFiles("new-user-own-app")
           : reactAppWithInstallUi(existing);
