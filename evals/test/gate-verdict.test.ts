@@ -1,7 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
+import { readPlan } from "../lib/plan.ts";
 
 const evalsDir = fileURLToPath(new URL("../", import.meta.url));
 
@@ -54,22 +57,23 @@ test.each([
   await expect(recording).toMatchFileSnapshot(`recordings/collapse-flags/${name}.txt`);
 });
 
-test("a run whose skills are identical on both sides says so", async () => {
-  const results = "test/fixtures/gate-results/asks-first";
-  const args = [
-    "--skills-identical",
-    `${results}/plan.json`,
-    `${results}/branch`,
-    `${results}/main`,
-    `${results}/confirmed/branch`,
-    `${results}/confirmed/main`,
-  ];
-  const run = spawnSync("node", ["scripts/gate-verdict.ts", ...args], {
-    cwd: evalsDir,
-    encoding: "utf-8",
-  });
+test("a run whose skills are the same as main's judges only the branch", async () => {
+  const results = "test/fixtures/gate-results/one-branch-run-breaks-a-rule";
+  const plan = readPlan(JSON.parse(readFileSync(join(evalsDir, results, "plan.json"), "utf-8")));
+  const planFile = join(mkdtempSync(join(tmpdir(), "branch-only-")), "plan.json");
+  writeFileSync(planFile, JSON.stringify(plan.filter((cell) => cell.side === "branch")));
+  const noResults = "test/fixtures/gate-results/none";
+  const args = [`${results}/branch`, noResults, noResults, noResults];
+  const run = spawnSync(
+    "node",
+    ["scripts/gate-verdict.ts", "--skills-identical", planFile, ...args],
+    {
+      cwd: evalsDir,
+      encoding: "utf-8",
+    },
+  );
   const recording = [
-    `$ node scripts/gate-verdict.ts ${args.join(" ")}`,
+    `$ node scripts/gate-verdict.ts --skills-identical <the branch's plan> ${args.join(" ")}`,
     `exit code: ${run.status}`,
     "stdout:",
     run.stdout,

@@ -173,17 +173,19 @@ const report = [
   `### Verdict: ${verdict}`,
   "",
   ...(skillsIdentical
-    ? ["Skills are identical on both sides; this run checks the eval code, not a skill change.", ""]
+    ? [
+        "This branch's skills are the same as main's, so only the branch ran and nothing is compared. Hard rules and unusable runs still count.",
+        "",
+      ]
     : []),
   ...(controls.length > 0 ? ["Only runs with skills count toward the gate.", ""] : []),
   ...(runs.length === 0 && controls.length > 0
     ? ["No runs with skills were planned."]
     : [
         ...violations(branch, "this branch", "which fail the gate"),
-        "",
-        ...violations(main, "main", "reported only"),
-        "",
-        ...collapses(judged, rerun),
+        ...(skillsIdentical
+          ? []
+          : ["", ...violations(main, "main", "reported only"), "", ...collapses(judged, rerun)]),
         ...invalidRuns(invalid),
       ]),
   ...controlReport(controls),

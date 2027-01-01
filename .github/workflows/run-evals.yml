@@ -51,7 +51,8 @@ jobs:
           node-version: "24"
           working-directory: evals
 
-      # Both sides run this change's eval code; main's side differs only in its skills, from the merge base
+      # Both sides run this change's eval code; main's side differs only in its skills, from the merge base.
+      # With the same skills, both sides would be the same runs, so only the branch's side is planned.
       - id: plan
         env:
           ARMS: ${{ inputs.arms }}
@@ -77,8 +78,11 @@ jobs:
             base_sha=$(git merge-base HEAD origin/main)
             mkdir -p main-skills
             git archive "$base_sha" skills | tar -x -C main-skills
-            if git diff --quiet "$base_sha" HEAD -- skills; then skills_changed=false; fi
-            main_cells=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" node scripts/plan-cells.ts main "${branch_arms[@]}")
+            if git diff --quiet "$base_sha" HEAD -- skills; then
+              skills_changed=false
+            else
+              main_cells=$(cd evals && EVAL_SKILLS_ROOT="$GITHUB_WORKSPACE/main-skills/skills" node scripts/plan-cells.ts main "${branch_arms[@]}")
+            fi
           fi
           main_arms=()
           for arm in "${branch_arms[@]}"; do
@@ -430,7 +434,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main"
           for archive in "$RUNNER_TEMP"/confirmations/confirm-*/summaries.tgz; do tar xzf "$archive" -C "$RUNNER_TEMP/confirmed"; done
           identical=()
-          if [ -n "$MAIN_ARMS" ] && [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
+          if [ "$SKILLS_CHANGED" = false ]; then identical=(--skills-identical); fi
           (cd evals && node scripts/gate-verdict.ts "${identical[@]}" "$RUNNER_TEMP/plan.json" journeys/results "$RUNNER_TEMP/main/journeys/results" \
             "$RUNNER_TEMP/confirmed/branch" "$RUNNER_TEMP/confirmed/main") > summary.md || true
           verdict=$(sed -n 's/^### Verdict: //p' summary.md)

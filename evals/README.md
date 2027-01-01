@@ -236,9 +236,9 @@ table; transcripts stay out of CI because the repository is public.
 - Add the `run-evals` label to a pull request from this repository. It runs every arm on the branch and on `main`,
   and comments both tables. Remove and add the label again to rerun.
 
-Both sides run the branch's eval code. The baseline uses skills from the merge base with `main`. The gate runs on
-ready pull requests, selecting each changed skill's arms or every arm for changes to `lib/`, `journeys/experiments/`,
-`journeys/evals/` or the package files. Forks cannot use the keys, so covered changes on forks fail the check.
+Both sides run the branch's eval code, `main`'s with the skills from the merge base. If `skills/` is unchanged, only the
+branch runs. The gate runs on ready pull requests: each changed skill's arms, or every arm for changes to the package
+files, `journeys/` or `lib/`, except the files that judge results. Covered changes on forks fail, as forks have no keys.
 
 The gate counts only arms with skills. The report includes scheduled no-skill controls, including missing results, hard-rule
 violations and pass-rate drops. Controls never trigger or prevent confirmation runs. CI retries missing results,
